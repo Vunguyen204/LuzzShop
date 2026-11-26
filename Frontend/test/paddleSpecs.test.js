@@ -7,6 +7,7 @@ import {
   localizeApiMessage,
   missingLabel,
   validateRadarScores,
+  weightDataStatus,
 } from "../src/config/paddleSpecs.js";
 
 test("rubric v1.1 payload preserves missing axes as null", () => {
@@ -39,4 +40,12 @@ test("Vietnamese labels hide internal field and missing codes", () => {
   assert.equal(fieldLabel("swing_weight"), "Quán tính vung vợt");
   assert.equal(missingLabel("uncovered_technical_field.swing_weight"), "Thiếu nguồn đã xác minh cho Quán tính vung vợt");
   assert.equal(localizeApiMessage("static_weight_min_g phải lớn hơn 0"), "Trọng lượng tối thiểu (g) phải lớn hơn 0");
+  assert.equal(localizeApiMessage("average_weight_g phải lớn hơn 0"), "Trọng lượng trung bình (g) phải lớn hơn 0");
+});
+
+test("weight data status distinguishes range, average, both and missing", () => {
+  assert.equal(weightDataStatus({}), "Chưa có dữ liệu");
+  assert.equal(weightDataStatus({ average_weight_g: 229.63 }), "Có trọng lượng trung bình");
+  assert.equal(weightDataStatus({ static_weight_min_g: 220, static_weight_max_g: 230 }), "Có khoảng trọng lượng");
+  assert.equal(weightDataStatus({ static_weight_min_g: 220, static_weight_max_g: 230, average_weight_g: 225 }), "Có khoảng và trọng lượng trung bình");
 });

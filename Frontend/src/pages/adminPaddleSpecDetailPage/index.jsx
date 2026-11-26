@@ -13,7 +13,7 @@ import {
   SOURCE_TYPE_LABELS, TECHNICAL_FIELD_KEYS, TECHNICAL_FIELDS, TECHNICAL_GROUPS,
   buildRadarPayload, createEmptyScores, createEmptyTechnical,
   fieldLabel, isTechnicalSource, missingLabel, radarStatusLabel, sourceStatusLabel,
-  statusLabel, validateRadarScores,
+  statusLabel, validateRadarScores, weightDataStatus,
 } from "../../config/paddleSpecs";
 import "./style.scss";
 
@@ -186,6 +186,7 @@ const AdminPaddleSpecDetailPage = () => {
 
       {activeTab === "technical" && <form className="paddle-panel" onSubmit={saveTechnical}>
         <div className="paddle-panel__heading"><div><h3>Thông số kỹ thuật có kiểm chứng</h3><p>Chỉ nhập giá trị xuất hiện trong nguồn. Trường chưa biết để trống; hệ thống không tự điền hoặc suy đoán.</p></div><AdminButton type="submit" variant="primary" icon="fa-floppy-disk" loading={saving === "technical"}>Lưu thông số</AdminButton></div>
+        <div className="paddle-message" role="status"><i className="fa-solid fa-weight-hanging" /> Dữ liệu trọng lượng: {weightDataStatus(technical)}. Khoảng và trung bình là hai cách công bố khác nhau, không tự thay thế cho nhau.</div>
         <div className="paddle-technical-groups">
           {TECHNICAL_GROUPS.map((group) => <section className="paddle-field-group" key={group.key}><header><h4>{group.title}</h4><p>{group.description}</p></header><div className="paddle-form-grid">
             {group.fields.map((field) => <label key={field.key}><span>{field.label}<InfoTip text={field.tooltip} /></span>{field.type === "shape" ? (

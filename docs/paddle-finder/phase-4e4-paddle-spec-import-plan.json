@@ -1,0 +1,232 @@
+{
+  "phase": "4E.4",
+  "generated_on": "2026-11-25",
+  "production_write_authorized": false,
+  "policy": {
+    "import_via": "ADMIN_API",
+    "new_spec_status": "DRAFT",
+    "new_source_status": "PENDING",
+    "auto_verify_source": false,
+    "auto_confirm_spec": false,
+    "auto_create_radar": false,
+    "unknown_values": null
+  },
+  "products": [
+    {
+      "product_id": 7,
+      "sku": "SPY027279",
+      "product_name": "Vợt Pickleball Sypik Triton 5 Pro Ultimate 16mm",
+      "brand": "Sypik",
+      "model_version": "Triton 5 Pro Ultimate 16mm",
+      "identity_status": "EXACT",
+      "operation": "PRESERVE_EXISTING",
+      "current_snapshot": {
+        "verification_status": "DRAFT",
+        "data_completeness": 77.5,
+        "verified_source_count": 1,
+        "technical": {
+          "static_weight_min_g": 223.96,
+          "static_weight_max_g": 235.3,
+          "average_weight_g": null,
+          "core_thickness_mm": 16,
+          "paddle_length_mm": 417.83,
+          "paddle_width_mm": 189.99,
+          "handle_length_mm": 144.78,
+          "grip_circumference_mm": 104.78,
+          "face_material": "Raw Carbon Fiber T700",
+          "core_material": "Polypropylene Honeycomb",
+          "construction": null,
+          "paddle_shape": "ELONGATED",
+          "balance_point_mm": null,
+          "swing_weight": null,
+          "twist_weight": null
+        }
+      },
+      "proposed_technical_payload": null,
+      "proposed_source_payload": null,
+      "source_reference": {
+        "url": "https://sypik.com/product/vot-sypik-triton-5-pro-ultimate-bac",
+        "status": "VERIFIED_EXISTING",
+        "supported_fields": [
+          "static_weight_min_g", "static_weight_max_g", "core_thickness_mm",
+          "paddle_width_mm", "paddle_length_mm", "handle_length_mm",
+          "paddle_shape", "face_material", "core_material", "grip_circumference_mm"
+        ]
+      },
+      "admin_decision": "Đối chiếu hồ sơ hiện hữu; không import lại. Admin có thể xác nhận thông số nếu nguồn vẫn khớp."
+    },
+    {
+      "product_id": 18,
+      "sku": "JOO-004",
+      "product_name": "Vợt Pickleball Joola Scorpeus Pro V Collin Johns Club Green 16mm",
+      "brand": "JOOLA",
+      "model_version": "Scorpeus Pro V Collin Johns 16mm",
+      "identity_status": "EXACT",
+      "operation": "INSERT_NEW_DRAFT",
+      "manufacturer_original": {
+        "weight": "8.2 oz average",
+        "core_thickness": "16 mm",
+        "length": "16 in",
+        "width": "8 in",
+        "handle_length": "5.25 in",
+        "grip_circumference": "4.25 in"
+      },
+      "proposed_technical_payload": {
+        "static_weight_min_g": null,
+        "static_weight_max_g": null,
+        "average_weight_g": 232.47,
+        "core_thickness_mm": 16,
+        "paddle_length_mm": 406.4,
+        "paddle_width_mm": 203.2,
+        "handle_length_mm": 133.35,
+        "grip_circumference_mm": 107.95,
+        "face_material": "Textured Carbon Fiber",
+        "core_material": "PP core + CF + EVA foam",
+        "construction": "KineticFrame",
+        "paddle_shape": "STANDARD",
+        "balance_point_mm": null,
+        "swing_weight": null,
+        "twist_weight": null
+      },
+      "proposed_source_payload": {
+        "source_type": "MANUFACTURER",
+        "source_title": "JOOLA Scorpeus Pro V Pickleball Paddle",
+        "source_locator": "https://joola.com/products/scorpeus-pro-v-pickleball-paddle",
+        "publisher": "JOOLA",
+        "published_at": null,
+        "accessed_at": "2026-11-25T00:00:00.000Z",
+        "supported_fields": [
+          "average_weight_g", "core_thickness_mm", "paddle_length_mm", "paddle_width_mm",
+          "handle_length_mm", "grip_circumference_mm", "face_material", "core_material",
+          "construction", "paddle_shape"
+        ],
+        "evidence_note": "Nguồn chính thức JOOLA cho đúng Scorpeus Pro V Collin Johns 16mm. Trọng lượng công bố là average; không chuyển thành min/max.",
+        "is_primary": true
+      },
+      "keep_null": ["static_weight_min_g", "static_weight_max_g", "balance_point_mm", "swing_weight", "twist_weight", "all_radar_fields"]
+    },
+    {
+      "product_id": 20,
+      "sku": "JOO-006",
+      "product_name": "Vợt Pickleball Joola Graf Pro V Steffi Graf Seaside Green 16mm",
+      "brand": "JOOLA",
+      "model_version": "Graf Pro V Steffi Graf 16mm",
+      "identity_status": "EXACT",
+      "operation": "INSERT_NEW_DRAFT",
+      "manufacturer_original": {
+        "weight": "8.1 oz average",
+        "core_thickness": "16 mm",
+        "length": "16.5 in",
+        "width": "7.5 in",
+        "handle_length": "5.5 in",
+        "grip_circumference": "4.125 in"
+      },
+      "proposed_technical_payload": {
+        "static_weight_min_g": null,
+        "static_weight_max_g": null,
+        "average_weight_g": 229.63,
+        "core_thickness_mm": 16,
+        "paddle_length_mm": 419.1,
+        "paddle_width_mm": 190.5,
+        "handle_length_mm": 139.7,
+        "grip_circumference_mm": 104.78,
+        "face_material": "Textured Carbon Fiber",
+        "core_material": "PP core + CF + EVA foam",
+        "construction": "KineticFrame",
+        "paddle_shape": "ELONGATED",
+        "balance_point_mm": null,
+        "swing_weight": null,
+        "twist_weight": null
+      },
+      "proposed_source_payload": {
+        "source_type": "MANUFACTURER",
+        "source_title": "JOOLA Graf Pro V Pickleball Paddle",
+        "source_locator": "https://joola.com/collections/all/products/joola-graf-pro-v-pickleball-paddle-1",
+        "publisher": "JOOLA",
+        "published_at": null,
+        "accessed_at": "2026-11-25T00:00:00.000Z",
+        "supported_fields": [
+          "average_weight_g", "core_thickness_mm", "paddle_length_mm", "paddle_width_mm",
+          "handle_length_mm", "grip_circumference_mm", "face_material", "core_material",
+          "construction", "paddle_shape"
+        ],
+        "evidence_note": "Nguồn chính thức JOOLA cho đúng Graf Pro V Steffi Graf 16mm. Trọng lượng công bố là average; không chuyển thành min/max.",
+        "is_primary": true
+      },
+      "keep_null": ["static_weight_min_g", "static_weight_max_g", "balance_point_mm", "swing_weight", "twist_weight", "all_radar_fields"]
+    },
+    {
+      "product_id": 21,
+      "sku": "JOO-007",
+      "product_name": "Vợt Pickleball Joola Perseus Pro V Simone Jardim Breeze Blue 16mm",
+      "brand": "JOOLA",
+      "model_version": "Perseus Pro V Simone Jardim 16mm",
+      "identity_status": "EXACT",
+      "operation": "INSERT_NEW_DRAFT",
+      "manufacturer_original": {
+        "weight": "8.1 oz average",
+        "core_thickness": "16 mm",
+        "length": "16.5 in",
+        "width": "7.5 in",
+        "handle_length": "5.5 in",
+        "grip_circumference": "4.125 in"
+      },
+      "proposed_technical_payload": {
+        "static_weight_min_g": null,
+        "static_weight_max_g": null,
+        "average_weight_g": 229.63,
+        "core_thickness_mm": 16,
+        "paddle_length_mm": 419.1,
+        "paddle_width_mm": 190.5,
+        "handle_length_mm": 139.7,
+        "grip_circumference_mm": 104.78,
+        "face_material": "Textured Carbon Fiber",
+        "core_material": "PP core + CF + EVA foam",
+        "construction": "KineticFrame",
+        "paddle_shape": "ELONGATED",
+        "balance_point_mm": null,
+        "swing_weight": null,
+        "twist_weight": null
+      },
+      "proposed_source_payload": {
+        "source_type": "MANUFACTURER",
+        "source_title": "JOOLA Perseus Pro V Pickleball Paddle",
+        "source_locator": "https://joola.com/collections/holiday-deals/products/joola-perseus-pro-v-pickleball-paddle-1",
+        "publisher": "JOOLA",
+        "published_at": null,
+        "accessed_at": "2026-11-25T00:00:00.000Z",
+        "supported_fields": [
+          "average_weight_g", "core_thickness_mm", "paddle_length_mm", "paddle_width_mm",
+          "handle_length_mm", "grip_circumference_mm", "face_material", "core_material",
+          "construction", "paddle_shape"
+        ],
+        "evidence_note": "Nguồn chính thức JOOLA cho đúng Perseus Pro V Simone Jardim 16mm. Trọng lượng công bố là average; không chuyển thành min/max.",
+        "is_primary": true
+      },
+      "keep_null": ["static_weight_min_g", "static_weight_max_g", "balance_point_mm", "swing_weight", "twist_weight", "all_radar_fields"]
+    }
+  ],
+  "retailer_candidates_requiring_admin_approval": [
+    {
+      "product_id": 11,
+      "product_name": "Vợt Pickleball Sypik Triton Pro 16mm (TLG Sign)",
+      "url": "https://shopvnb.com/vot-pickleball-sypik-triton-pro-16mm-tlg-sign.html",
+      "candidate_fields": ["static_weight_min_g", "static_weight_max_g", "core_thickness_mm", "paddle_length_mm", "paddle_width_mm", "handle_length_mm", "grip_circumference_mm", "face_material", "core_material", "paddle_shape"],
+      "decision_required": "Xác nhận đúng model TLG Sign và phân loại/độ tin cậy của ShopVNB."
+    },
+    {
+      "product_id": 13,
+      "product_name": "Vợt Pickleball Sypik Triton Pro 16mm",
+      "url": "https://shopvnb.com/vot-pickleball-sypik-triton-pro-16mm.html",
+      "candidate_fields": ["static_weight_min_g", "static_weight_max_g", "core_thickness_mm", "paddle_length_mm", "paddle_width_mm", "handle_length_mm", "grip_circumference_mm", "face_material", "core_material", "paddle_shape"],
+      "decision_required": "Xác nhận đúng model và phân loại/độ tin cậy của ShopVNB."
+    }
+  ],
+  "blocked": [
+    {
+      "product_id": 10,
+      "status": "BLOCKED_CONFLICT",
+      "reason": "Thông số kích thước và cán xung đột giữa 11SPORT và Decathlon Malaysia."
+    }
+  ]
+}

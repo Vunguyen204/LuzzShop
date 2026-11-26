@@ -110,6 +110,8 @@ before(async () => {
   for (const statement of splitMigration(migration)) await db.query(statement);
   const migration002 = fs.readFileSync(path.join(__dirname, "../../Database/migrations/002_separate_technical_radar_invalidation.up.sql"), "utf8");
   for (const statement of splitMigration(migration002)) await db.query(statement);
+  const migration004 = fs.readFileSync(path.join(__dirname, "../../Database/migrations/004_support_average_paddle_weight.up.sql"), "utf8");
+  for (const statement of splitMigration(migration004)) await db.query(statement);
 
   await db.query("INSERT INTO roles VALUES (1,'Admin'),(2,'Customer')");
   await db.query(`INSERT INTO users (user_id,full_name,email,password,role_id) VALUES
@@ -122,9 +124,10 @@ before(async () => {
     (product_id,category_id,brand_id,product_name,slug,sku,description,price,image_url,status) VALUES
     (101,1,1,'Test Paddle','test-paddle','PAD-101','Synthetic integration fixture',3000000,'paddle.jpg',1),
     (102,2,1,'Test Shoe','test-shoe','SHOE-102','Synthetic integration fixture',1000000,'shoe.jpg',1),
-    (103,1,1,'Second Paddle','second-paddle','PAD-103','Synthetic integration fixture',4000000,'paddle-2.jpg',1)`);
+    (103,1,1,'Second Paddle','second-paddle','PAD-103','Synthetic integration fixture',4000000,'paddle-2.jpg',1),
+    (104,1,1,'Average Paddle','average-paddle','PAD-104','Average-weight fixture',4500000,'paddle-3.jpg',1)`);
   await db.query(`INSERT INTO product_variants (variant_id,product_id,stock,status) VALUES
-    (201,101,5,1),(202,102,5,1),(203,103,0,1)`);
+    (201,101,5,1),(202,102,5,1),(203,103,0,1),(204,104,5,1)`);
 
   adminToken = jwt.sign({ id: 1 }, process.env.JWT_SECRET, { expiresIn: "1h" });
   userToken = jwt.sign({ id: 2 }, process.env.JWT_SECRET, { expiresIn: "1h" });
@@ -150,7 +153,7 @@ test("Paddle Specs endpoints require authentication and Admin role", async () =>
   assert.equal(guest.status, 401);
   assert.equal(user.status, 403);
   assert.equal(admin.status, 200);
-  assert.equal(admin.body.length, 2);
+  assert.equal(admin.body.length, 3);
 });
 
 test("Admin can create one spec only for a paddle product", async () => {

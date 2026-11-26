@@ -27,6 +27,7 @@ const SCORE_FIELDS = SCORE_AXES.map((axis) => `${axis}_score`);
 const TECHNICAL_FIELDS = [
   "static_weight_min_g",
   "static_weight_max_g",
+  "average_weight_g",
   "core_thickness_mm",
   "paddle_length_mm",
   "paddle_width_mm",

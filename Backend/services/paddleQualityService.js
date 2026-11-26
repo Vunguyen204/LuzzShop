@@ -11,7 +11,7 @@ const {
 const isPresent = (value) => value !== null && value !== undefined && value !== "";
 
 const FIELD_WEIGHTS = Object.freeze({
-  static_weight_min_g: 7.5, static_weight_max_g: 7.5,
+  static_weight_min_g: 7.5, static_weight_max_g: 7.5, average_weight_g: 15,
   core_thickness_mm: 7.5, core_material: 7.5,
   face_material: 7.5, construction: 7.5,
   paddle_length_mm: 7, paddle_width_mm: 7, handle_length_mm: 7,
@@ -26,7 +26,9 @@ const calculateTechnicalCompleteness = (product, spec) => {
   if (!spec) return { value: 0, breakdown: {} };
   const breakdown = {
     identity: product?.category_slug === "vot-pickleball" ? 5 : 0,
-    weight: (isPresent(spec.static_weight_min_g) ? 7.5 : 0) + (isPresent(spec.static_weight_max_g) ? 7.5 : 0),
+    weight: isPresent(spec.average_weight_g)
+      ? 15
+      : (isPresent(spec.static_weight_min_g) ? 7.5 : 0) + (isPresent(spec.static_weight_max_g) ? 7.5 : 0),
     core: (isPresent(spec.core_thickness_mm) ? 7.5 : 0) + (isPresent(spec.core_material) ? 7.5 : 0),
     face_construction: (isPresent(spec.face_material) ? 7.5 : 0) + (isPresent(spec.construction) ? 7.5 : 0),
     dimensions_shape: ["paddle_length_mm", "paddle_width_mm", "handle_length_mm", "grip_circumference_mm", "paddle_shape"]
@@ -49,8 +51,15 @@ const evaluateTechnicalEvidence = (spec, sources) => {
   const uncoveredFields = populated.filter((field) => !verifiedCoverage.has(field));
   const pendingRelevantSources = sources.filter((source) =>
     source.verification_status === "PENDING" && sourceSupportsAny(source, populatedSet));
-  const denominator = populated.reduce((sum, field) => sum + (FIELD_WEIGHTS[field] || 0), 0);
-  const coveredWeight = populated.reduce((sum, field) => sum + (verifiedCoverage.has(field) ? FIELD_WEIGHTS[field] || 0 : 0), 0);
+  const weightFields = ["static_weight_min_g", "static_weight_max_g", "average_weight_g"];
+  const populatedWeightFields = weightFields.filter((field) => isPresent(spec?.[field]));
+  const nonWeightFields = populated.filter((field) => !weightFields.includes(field));
+  const denominator = (populatedWeightFields.length ? 15 : 0)
+    + nonWeightFields.reduce((sum, field) => sum + (FIELD_WEIGHTS[field] || 0), 0);
+  const weightCovered = populatedWeightFields.length > 0
+    && populatedWeightFields.every((field) => verifiedCoverage.has(field));
+  const coveredWeight = (weightCovered ? 15 : 0)
+    + nonWeightFields.reduce((sum, field) => sum + (verifiedCoverage.has(field) ? FIELD_WEIGHTS[field] || 0 : 0), 0);
   const coverage = denominator ? Number((coveredWeight * 100 / denominator).toFixed(2)) : 0;
   const verifiedTechnicalSources = verifiedSources.filter((source) => sourceSupportsAny(source, populatedSet));
   const blockers = [];
@@ -126,7 +135,9 @@ const evaluateRecommendation = (product, spec, technicalEvidence) => {
     .filter((field) => isPresent(spec?.[field]));
   const missing = [];
   if (!technicalVerified) missing.push("technical_verified");
-  if (!isPresent(spec?.static_weight_min_g) || !isPresent(spec?.static_weight_max_g)) missing.push("recommendation.weight_range");
+  const hasWeightRange = isPresent(spec?.static_weight_min_g) && isPresent(spec?.static_weight_max_g);
+  const hasAverageWeight = isPresent(spec?.average_weight_g);
+  if (!hasWeightRange && !hasAverageWeight) missing.push("recommendation.weight");
   if (!isPresent(spec?.core_thickness_mm)) missing.push("recommendation.core_thickness_mm");
   if (dimensions.length < 2) missing.push("recommendation.dimensions_shape>=2");
   if (!["face_material", "core_material", "construction"].some((field) => isPresent(spec?.[field]))) {

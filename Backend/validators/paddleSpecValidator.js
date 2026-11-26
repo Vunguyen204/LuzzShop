@@ -65,7 +65,7 @@ const validateTechnical = (body) => {
   if (!Object.keys(body).length) throw new ValidationError("Cần cung cấp ít nhất một thông số kỹ thuật");
   const result = {};
   const positive = new Set([
-    "static_weight_min_g", "static_weight_max_g", "core_thickness_mm", "paddle_length_mm",
+    "static_weight_min_g", "static_weight_max_g", "average_weight_g", "core_thickness_mm", "paddle_length_mm",
     "paddle_width_mm", "handle_length_mm", "grip_circumference_mm", "balance_point_mm",
   ]);
   const nonNegative = new Set(["swing_weight", "twist_weight"]);
@@ -83,6 +83,13 @@ const validateTechnical = (body) => {
   const max = hasOwn(result, "static_weight_max_g") ? result.static_weight_max_g : undefined;
   if (min !== undefined && max !== undefined && min !== null && max !== null && min > max) {
     throw new ValidationError("static_weight_min_g không được lớn hơn static_weight_max_g");
+  }
+  const average = hasOwn(result, "average_weight_g") ? result.average_weight_g : undefined;
+  if (average !== undefined && average !== null && min !== undefined && min !== null && average < min) {
+    throw new ValidationError("average_weight_g không được nhỏ hơn static_weight_min_g");
+  }
+  if (average !== undefined && average !== null && max !== undefined && max !== null && average > max) {
+    throw new ValidationError("average_weight_g không được lớn hơn static_weight_max_g");
   }
   const length = result.paddle_length_mm;
   const handle = result.handle_length_mm;

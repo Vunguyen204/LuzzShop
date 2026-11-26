@@ -8,6 +8,7 @@ export const TECHNICAL_GROUPS = [
     fields: [
       { key: "static_weight_min_g", label: "Trọng lượng tối thiểu", unit: "g", type: "number", tooltip: "Khối lượng tĩnh nhỏ nhất được công bố cho vợt." },
       { key: "static_weight_max_g", label: "Trọng lượng tối đa", unit: "g", type: "number", tooltip: "Khối lượng tĩnh lớn nhất được công bố cho vợt." },
+      { key: "average_weight_g", label: "Trọng lượng trung bình", unit: "g", type: "number", tooltip: "Nhập trọng lượng trung bình nếu nhà sản xuất công bố thông số này. Không sử dụng giá trị trung bình để thay thế trọng lượng tối thiểu và tối đa." },
       { key: "core_thickness_mm", label: "Độ dày lõi", unit: "mm", type: "number", tooltip: "Độ dày phần lõi vợt, tính bằng milimét." },
       { key: "paddle_length_mm", label: "Chiều dài vợt", unit: "mm", type: "number" },
       { key: "paddle_width_mm", label: "Chiều rộng vợt", unit: "mm", type: "number" },
@@ -142,6 +143,7 @@ export const missingLabel = (code) => {
     pending_technical_evidence: "Còn nguồn kỹ thuật đang chờ xác minh",
     technical_verified: "Thông số kỹ thuật chưa được xác nhận",
     "recommendation.weight_range": "Thiếu khoảng trọng lượng",
+    "recommendation.weight": "Cần khoảng trọng lượng hoặc trọng lượng trung bình",
     "recommendation.core_thickness_mm": "Thiếu độ dày lõi",
     "recommendation.dimensions_shape>=2": "Cần ít nhất hai thông tin kích thước hoặc hình dáng",
     "recommendation.material_or_construction": "Thiếu vật liệu hoặc kết cấu",
@@ -153,6 +155,15 @@ export const missingLabel = (code) => {
 };
 
 export const createEmptyTechnical = () => Object.fromEntries(TECHNICAL_FIELD_KEYS.map((key) => [key, ""]));
+export const weightDataStatus = (values = {}) => {
+  const hasRange = values.static_weight_min_g !== null && values.static_weight_min_g !== undefined && values.static_weight_min_g !== ""
+    && values.static_weight_max_g !== null && values.static_weight_max_g !== undefined && values.static_weight_max_g !== "";
+  const hasAverage = values.average_weight_g !== null && values.average_weight_g !== undefined && values.average_weight_g !== "";
+  if (hasRange && hasAverage) return "Có khoảng và trọng lượng trung bình";
+  if (hasRange) return "Có khoảng trọng lượng";
+  if (hasAverage) return "Có trọng lượng trung bình";
+  return EMPTY_VALUE_LABEL;
+};
 export const createEmptyScores = () => Object.fromEntries(RADAR_AXES.map(({ key }) => [key, {
   score: "", reason: "", sourceIds: [], method: "", confidence: "", limitations: "",
 }]));

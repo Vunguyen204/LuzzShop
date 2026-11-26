@@ -16,7 +16,9 @@ const uatFixturePassword = process.env.PADDLE_UAT_FIXTURE_PASSWORD;
 
 if (production !== "luzzshop") throw new Error("Safety stop: DB_NAME must be exactly luzzshop");
 if (!safeName.test(clone) || clone === production) throw new Error("Safety stop: invalid UAT clone name");
-if (!uatFixturePassword) throw new Error("Safety stop: PADDLE_UAT_FIXTURE_PASSWORD is required");
+if (mode === "setup" && !uatFixturePassword) {
+  throw new Error("Safety stop: PADDLE_UAT_FIXTURE_PASSWORD is required for setup");
+}
 
 const splitMigration = (sql) => {
   const statements = [];
@@ -98,6 +100,15 @@ async function main() {
       await test.query("SET FOREIGN_KEY_CHECKS=1");
       const migrationPath = path.join(__dirname, "../migrations/002_separate_technical_radar_invalidation.up.sql");
       for (const statement of splitMigration(fs.readFileSync(migrationPath, "utf8"))) await test.query(statement);
+      const appliedMigrations = ["002"];
+      if (process.env.GUEST_CHECKOUT_UAT === "1") {
+        const guestMigrationPath = path.join(__dirname, "../migrations/003_support_guest_checkout.up.sql");
+        for (const statement of splitMigration(fs.readFileSync(guestMigrationPath, "utf8"))) await test.query(statement);
+        appliedMigrations.push("003");
+      }
+      const averageWeightMigrationPath = path.join(__dirname, "../migrations/004_support_average_paddle_weight.up.sql");
+      for (const statement of splitMigration(fs.readFileSync(averageWeightMigrationPath, "utf8"))) await test.query(statement);
+      appliedMigrations.push("004");
 
       const passwordHash = await bcrypt.hash(uatFixturePassword, 10);
       await test.query(
@@ -125,7 +136,8 @@ async function main() {
       );
       if (triggers.length !== 4) throw new Error(`Expected four migration 002 triggers, found ${triggers.length}`);
       process.stdout.write(`${JSON.stringify({
-        mode, clone, tables: tables.length, productionCounts, triggers: triggers.length, targets,
+        mode, clone, tables: tables.length, productionCounts, triggers: triggers.length,
+        appliedMigrations, targets,
         adminEmail: "uat.admin@luzzshop.test", userEmail: "uat.user@luzzshop.test",
       })}\n`);
     } catch (error) {
