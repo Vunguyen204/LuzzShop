@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Breadcrumb from "../../components/Breadcrumb";
 import Toast from "../../components/Toast";
+import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
 function CheckoutPage() {
-  const navigate = useNavigate();
-  const [useDefaultInfo, setUseDefaultInfo] = useState(true);
+  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const [useDefaultInfo, setUseDefaultInfo] = useState(Boolean(user));
   const [toast, setToast] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [completedOrder, setCompletedOrder] = useState(null);
+  const checkoutToken = useRef(globalThis.crypto.randomUUID());
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -20,8 +24,6 @@ function CheckoutPage() {
   });
 
   const [formData, setFormData] = useState(() => {
-    const user = JSON.parse(localStorage.getItem("user"));
-
     return {
       full_name: user?.full_name || "",
       phone: user?.phone || "",
@@ -58,27 +60,56 @@ function CheckoutPage() {
       return;
     }
 
+    if (isSubmitting || completedOrder) return;
+    setIsSubmitting(true);
     try {
-      const res = await axios.post("http://localhost:5000/api/orders", {
-        full_name: formData.full_name,
-        phone: formData.phone,
-        address: formData.address,
-        note: formData.note,
-        items: cartItems,
-      });
+      const res = await axios.post(
+        apiUrl("/api/orders"),
+        {
+          full_name: formData.full_name,
+          phone: formData.phone,
+          address: formData.address,
+          note: formData.note,
+          items: cartItems,
+        },
+        { headers: { "X-Checkout-Token": checkoutToken.current } },
+      );
 
       localStorage.removeItem("cart");
       window.dispatchEvent(new Event("cartUpdated"));
 
       showToast(res.data.message, "success");
-
-      setTimeout(() => {
-        navigate("/products");
-      }, 1200);
+      setCompletedOrder({
+        orderId: res.data.order_id,
+        totalAmount: res.data.total_amount,
+      });
     } catch (error) {
       showToast(error.response?.data?.message || "Đặt hàng thất bại", "error");
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
+  if (completedOrder) {
+    return (
+      <div className="checkout-page">
+        <Breadcrumb />
+        <section className="checkout-success" aria-live="polite">
+          <span className="checkout-success__icon" aria-hidden="true">✓</span>
+          <h2>Đặt hàng thành công</h2>
+          <p>Mã đơn hàng của bạn là <strong>#{completedOrder.orderId}</strong>.</p>
+          <p>
+            Tổng thanh toán khi nhận hàng: {Number(completedOrder.totalAmount).toLocaleString("vi-VN")}đ.
+          </p>
+          <p>Vui lòng lưu mã đơn hàng để đối chiếu khi cần hỗ trợ.</p>
+          <div className="checkout-success__actions">
+            <Link to="/products">Tiếp tục mua sắm</Link>
+            {user && <Link to="/profile">Xem đơn hàng của tôi</Link>}
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="checkout-page">
@@ -96,15 +127,20 @@ function CheckoutPage() {
         <form className="checkout-form" onSubmit={handleOrder}>
           <h2>Thông tin giao hàng</h2>
 
-          <div className="shipping-option">
+          {!user && (
+            <p className="guest-checkout-note">
+              Bạn đang đặt hàng với tư cách khách vãng lai. Đã có tài khoản?{" "}
+              <Link to="/login">Đăng nhập</Link>. Giỏ hàng hiện tại vẫn được giữ lại.
+            </p>
+          )}
+
+          {user && <div className="shipping-option">
             <label>
               <input
                 type="radio"
                 name="shippingInfo"
                 checked={useDefaultInfo}
                 onChange={() => {
-                  const user = JSON.parse(localStorage.getItem("user"));
-
                   setUseDefaultInfo(true);
 
                   setFormData((prev) => ({
@@ -136,7 +172,7 @@ function CheckoutPage() {
               />
               <span>Nhập thông tin giao hàng khác</span>
             </label>
-          </div>
+          </div>}
 
           <input
             type="text"
@@ -180,7 +216,9 @@ function CheckoutPage() {
             </label>
           </div>
 
-          <button type="submit">Đặt hàng</button>
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Đang tạo đơn hàng..." : "Đặt hàng"}
+          </button>
         </form>
 
         <div className="order-summary">
@@ -189,7 +227,7 @@ function CheckoutPage() {
           {cartItems.map((item) => (
             <div className="order-item" key={getCartKey(item)}>
               <img
-                src={`http://localhost:5000${item.image_url}`}
+                src={assetUrl(item.image_url)}
                 alt={item.product_name}
               />
 

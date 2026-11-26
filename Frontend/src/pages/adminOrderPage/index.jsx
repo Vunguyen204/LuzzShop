@@ -163,7 +163,10 @@ const AdminOrderPage = () => {
           {filteredOrders.map((order) => (
             <tr key={order.order_id}>
               <td>#DH{order.order_id}</td>
-              <td>{order.full_name}</td>
+              <td>
+                {order.full_name}
+                {!order.user_id && <span className="admin-order-guest">Khách vãng lai</span>}
+              </td>
               <td>{order.phone}</td>
               <td>{Number(order.total_amount).toLocaleString()}đ</td>
               <td>{order.payment_method}</td>
@@ -213,6 +216,7 @@ const AdminOrderPage = () => {
               <div className="admin-order-detail__info">
                 <p>
                   <strong>Khách hàng:</strong> {selectedOrder.full_name}
+                  {!selectedOrder.user_id && " (Khách vãng lai)"}
                 </p>
                 <p>
                   <strong>SĐT:</strong> {selectedOrder.phone}

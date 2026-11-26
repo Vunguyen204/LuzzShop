@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
 const { authenticate, optionalAuthenticate, requireAdmin, requireSelfOrAdmin } = require("../middleware/authMiddleware");
+const { orderRateLimit } = require("../middleware/orderRateLimit");
 const promiseDb = db.promise();
 const allowedStatuses = new Set(["Pending", "Confirmed", "Shipping", "Completed", "Cancelled"]);
 const allowedTransitions = {
@@ -21,11 +22,39 @@ const priceToCents = (value) => {
 
 const centsToDecimal = (cents) => (cents / 100).toFixed(2);
 
-router.post("/", optionalAuthenticate, async (req, res) => {
-  const { full_name, phone, address, note, items } = req.body;
-  if (!full_name || !phone || !address || !Array.isArray(items) || !items.length) {
-    return res.status(400).json({ message: "Thiếu thông tin đặt hàng" });
+const checkoutTokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const phonePattern = /^\+?[0-9][0-9 .()-]{7,19}$/;
+
+const validateCheckout = (body, checkoutToken) => {
+  const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const address = typeof body.address === "string" ? body.address.trim() : "";
+  const note = typeof body.note === "string" ? body.note.trim() : "";
+
+  if (!checkoutTokenPattern.test(checkoutToken || "")) {
+    return { error: "Mã chống trùng đơn hàng không hợp lệ. Vui lòng tải lại trang thanh toán." };
   }
+  if (fullName.length < 2 || fullName.length > 100) {
+    return { error: "Họ tên người nhận phải có từ 2 đến 100 ký tự." };
+  }
+  if (!phonePattern.test(phone)) return { error: "Số điện thoại người nhận không hợp lệ." };
+  if (address.length < 10 || address.length > 1000) {
+    return { error: "Địa chỉ giao hàng phải có từ 10 đến 1000 ký tự." };
+  }
+  if (note.length > 2000) return { error: "Ghi chú đơn hàng không được vượt quá 2000 ký tự." };
+  if (!Array.isArray(body.items) || !body.items.length || body.items.length > 50) {
+    return { error: "Giỏ hàng phải có từ 1 đến 50 sản phẩm." };
+  }
+
+  return { fullName, phone, address, note };
+};
+
+router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
+  const checkoutToken = req.get("X-Checkout-Token");
+  const validated = validateCheckout(req.body || {}, checkoutToken);
+  if (validated.error) return res.status(400).json({ message: validated.error });
+  const { fullName, phone, address, note } = validated;
+  const { items } = req.body;
   const normalized = [];
   const seen = new Set();
   for (const item of items) {
@@ -47,6 +76,19 @@ router.post("/", optionalAuthenticate, async (req, res) => {
   try {
     connection = await promiseDb.getConnection();
     await connection.beginTransaction();
+    const [existingOrders] = await connection.query(
+      "SELECT order_id, total_amount FROM orders WHERE checkout_token = ? LIMIT 1",
+      [checkoutToken],
+    );
+    if (existingOrders.length) {
+      await connection.commit();
+      return res.json({
+        message: "Đơn hàng đã được tiếp nhận trước đó.",
+        order_id: existingOrders[0].order_id,
+        total_amount: existingOrders[0].total_amount,
+        duplicate: true,
+      });
+    }
     const verified = [];
     for (const item of normalized) {
       const [rows] = await connection.query(
@@ -76,9 +118,9 @@ router.post("/", optionalAuthenticate, async (req, res) => {
     const totalAmount = centsToDecimal(totalCents);
     const [orderResult] = await connection.query(
       `INSERT INTO orders
-       (user_id, full_name, phone, total_amount, status, shipping_address, note, payment_method)
-       VALUES (?, ?, ?, ?, 'Pending', ?, ?, 'COD')`,
-      [req.user?.user_id || null, full_name, phone, totalAmount, address, note || null],
+       (user_id, full_name, phone, total_amount, status, shipping_address, note, payment_method, checkout_token)
+       VALUES (?, ?, ?, ?, 'Pending', ?, ?, 'COD', ?)`,
+      [req.user?.user_id || null, fullName, phone, totalAmount, address, note || null, checkoutToken],
     );
     const details = verified.map((item) => [
       orderResult.insertId, item.product_id, item.variant_id, item.product_name, item.sku,
@@ -99,6 +141,27 @@ router.post("/", optionalAuthenticate, async (req, res) => {
     res.json({ message: "Đặt hàng thành công", order_id: orderResult.insertId, total_amount: totalAmount });
   } catch (error) {
     if (connection) await connection.rollback().catch(() => {});
+    if (error.code === "ER_DUP_ENTRY" && checkoutToken) {
+      const [existing] = await promiseDb.query(
+        "SELECT order_id, total_amount FROM orders WHERE checkout_token = ? LIMIT 1",
+        [checkoutToken],
+      ).catch(() => [[]]);
+      if (existing.length) {
+        return res.json({
+          message: "Đơn hàng đã được tiếp nhận trước đó.",
+          order_id: existing[0].order_id,
+          total_amount: existing[0].total_amount,
+          duplicate: true,
+        });
+      }
+    }
+    if (!error.status) {
+      console.error("Create order transaction failed", {
+        code: error.code || "UNKNOWN",
+        errno: error.errno ?? null,
+        sqlState: error.sqlState || null,
+      });
+    }
     res.status(error.status || 500).json({ message: error.status ? error.message : "Lỗi tạo đơn hàng" });
   } finally {
     connection?.release();

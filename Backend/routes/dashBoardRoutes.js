@@ -21,7 +21,6 @@ router.get("/", (req, res) => {
     if (err) {
       return res.status(500).json({
         message: "Lỗi lấy dữ liệu dashboard",
-        error: err,
       });
     }
 
@@ -33,6 +32,7 @@ router.get("/recent-orders", (req, res) => {
   const sql = `
     SELECT 
       order_id,
+      user_id,
       full_name,
       order_date,
       total_amount,
@@ -46,7 +46,6 @@ router.get("/recent-orders", (req, res) => {
     if (err) {
       return res.status(500).json({
         message: "Lỗi lấy đơn hàng gần đây",
-        error: err,
       });
     }
 
@@ -71,7 +70,6 @@ router.get("/revenue-by-month", (req, res) => {
     if (err) {
       return res.status(500).json({
         message: "Lỗi lấy doanh thu theo tháng",
-        error: err,
       });
     }
 

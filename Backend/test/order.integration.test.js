@@ -1,6 +1,7 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const mysql = require("mysql2/promise");
 const jwt = require("jsonwebtoken");
 require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
@@ -34,9 +35,13 @@ const orderBody = (productId, variantId, quantity, overrides = {}) => ({
 });
 
 const request = async (url, options = {}) => {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (url === "/api/orders" && options.method === "POST" && !headers["X-Checkout-Token"]) {
+    headers["X-Checkout-Token"] = crypto.randomUUID();
+  }
   const response = await fetch(`${baseUrl}${url}`, {
     ...options,
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    headers,
   });
   const text = await response.text();
   return { status: response.status, body: text ? JSON.parse(text) : null };
@@ -110,6 +115,7 @@ before(async () => {
       shipping_address VARCHAR(255) NOT NULL,
       note TEXT,
       payment_method VARCHAR(30) NOT NULL,
+      checkout_token CHAR(36) NULL UNIQUE,
       order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB`,
     `CREATE TABLE order_details (
@@ -193,6 +199,45 @@ test("guest COD order uses database price and keeps user_id null", async () => {
   assert.equal(Number(details[0].price), 125000.55);
   assert.equal(Number(details[0].subtotal), 250001.1);
   assert.equal(await stockOf(201), 3);
+});
+
+test("checkout token makes accidental retries idempotent", async () => {
+  const checkoutToken = crypto.randomUUID();
+  const options = {
+    method: "POST",
+    headers: { "X-Checkout-Token": checkoutToken },
+    body: JSON.stringify(orderBody(101, 201, 1)),
+  };
+  const first = await request("/api/orders", options);
+  const retry = await request("/api/orders", options);
+  assert.equal(first.status, 200);
+  assert.equal(retry.status, 200);
+  assert.equal(retry.body.duplicate, true);
+  assert.equal(retry.body.order_id, first.body.order_id);
+  const [[count]] = await db.query("SELECT COUNT(*) AS count FROM orders WHERE checkout_token = ?", [checkoutToken]);
+  assert.equal(Number(count.count), 1);
+  assert.equal(await stockOf(201), 2);
+});
+
+test("checkout validates recipient data and rejects invalid authentication instead of downgrading to guest", async () => {
+  const invalidName = await request("/api/orders", {
+    method: "POST", body: JSON.stringify(orderBody(101, 201, 1, { full_name: "X" })),
+  });
+  const invalidPhone = await request("/api/orders", {
+    method: "POST", body: JSON.stringify(orderBody(101, 201, 1, { phone: "abc" })),
+  });
+  const invalidAddress = await request("/api/orders", {
+    method: "POST", body: JSON.stringify(orderBody(101, 201, 1, { address: "short" })),
+  });
+  const invalidToken = await request("/api/orders", {
+    method: "POST",
+    headers: { Authorization: "Bearer invalid-token" },
+    body: JSON.stringify(orderBody(101, 201, 1)),
+  });
+  assert.equal(invalidName.status, 400);
+  assert.equal(invalidPhone.status, 400);
+  assert.equal(invalidAddress.status, 400);
+  assert.equal(invalidToken.status, 401);
 });
 
 test("authenticated order derives owner from JWT and validates variant, status, quantity and stock", async () => {
@@ -306,4 +351,17 @@ test("completed and cancelled orders are terminal and cannot restore stock", asy
   assert.equal(cancelCompleted.status, 400);
   assert.equal(reopenCompleted.status, 400);
   assert.equal(await stockOf(207), 1);
+});
+
+test("checkout rate limit rejects excessive create-order requests", async () => {
+  let limitedResponse = null;
+  for (let attempt = 0; attempt < 35 && !limitedResponse; attempt += 1) {
+    const response = await request("/api/orders", {
+      method: "POST",
+      body: JSON.stringify(orderBody(101, 201, 1, { phone: "invalid" })),
+    });
+    if (response.status === 429) limitedResponse = response;
+  }
+  assert.equal(limitedResponse?.status, 429);
+  assert.match(limitedResponse?.body?.message || "", /quá nhiều yêu cầu/);
 });
