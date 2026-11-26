@@ -263,6 +263,109 @@ test("Admin directly confirms technical specs without Radar", async () => {
   assert.ok(confirmed.body.spec.reviewed_at);
 });
 
+test("Public Paddle Finder validates input and recommends only eligible in-stock paddles", async () => {
+  const beforeCounts = {};
+  for (const table of ["products", "product_variants", "paddle_specs", "paddle_spec_sources"]) {
+    const [[row]] = await db.query(`SELECT COUNT(*) count FROM ${table}`);
+    beforeCounts[table] = Number(row.count);
+  }
+
+  const payload = {
+    answers: {
+      skill_level: "INTERMEDIATE",
+      play_style: "BALANCED",
+      sport_background: "NONE",
+      primary_priority: "REACH",
+      weight_preference: "MEDIUM",
+      budget_vnd: 5_000_000,
+    },
+    top_k: 3,
+  };
+  const response = await request("/api/paddle-finder/recommendations", {
+    method: "POST", body: JSON.stringify(payload),
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.algorithm.version, "finder-spec-v1.0");
+  assert.equal(response.body.algorithm.radar_used, false);
+  assert.deepEqual(response.body.results.map((item) => item.product_id), [101]);
+  assert.equal(response.body.results[0].suitability.not_a_probability, true);
+  assert.equal(response.body.results[0].quality.radar_status, "UNSCORED");
+  assert.ok(response.body.results[0].sources.length > 0);
+  assert.equal(new Set(response.body.results.map((item) => item.product_id)).size, response.body.results.length);
+
+  const invalid = await request("/api/paddle-finder/recommendations", {
+    method: "POST", body: JSON.stringify({ ...payload, answers: { ...payload.answers, budget_vnd: -1 } }),
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.body.error.code, "VALIDATION_ERROR");
+  assert.equal(JSON.stringify(invalid.body).toLowerCase().includes("sql"), false);
+
+  const empty = await request("/api/paddle-finder/recommendations", {
+    method: "POST", body: JSON.stringify({ ...payload, answers: { ...payload.answers, budget_vnd: 1 } }),
+  });
+  assert.equal(empty.status, 200);
+  assert.equal(empty.body.results.length, 0);
+  assert.equal(empty.body.empty_result.code, "NO_CANDIDATE");
+
+  for (const table of Object.keys(beforeCounts)) {
+    const [[row]] = await db.query(`SELECT COUNT(*) count FROM ${table}`);
+    assert.equal(Number(row.count), beforeCounts[table], `Finder must not write ${table}`);
+  }
+});
+
+test("Average weight is independently evidenced, eligible, and invalidates technical verification", async () => {
+  await request("/api/admin/paddle-specs/104", { method: "POST", headers: auth(adminToken), body: "{}" });
+  const invalid = await request("/api/admin/paddle-specs/104/technical", {
+    method: "PUT", headers: auth(adminToken),
+    body: JSON.stringify({ static_weight_min_g: 220, static_weight_max_g: 230, average_weight_g: 240 }),
+  });
+  assert.equal(invalid.status, 400);
+
+  const payload = {
+    average_weight_g: 229.63, core_thickness_mm: 16,
+    paddle_length_mm: 419.1, paddle_width_mm: 190.5,
+    face_material: "Official textured carbon",
+  };
+  const technical = await request("/api/admin/paddle-specs/104/technical", {
+    method: "PUT", headers: auth(adminToken), body: JSON.stringify(payload),
+  });
+  assert.equal(technical.status, 200);
+  assert.equal(Number(technical.body.spec.average_weight_g), 229.63);
+  assert.equal(technical.body.quality.breakdown.weight, 15);
+
+  const source = await request("/api/admin/paddle-specs/104/sources", {
+    method: "POST", headers: auth(adminToken), body: JSON.stringify({
+      source_type: "MANUFACTURER", source_title: "Average-weight manufacturer source",
+      source_locator: "https://example.invalid/paddle-104", accessed_at: "2026-11-25T10:00:00Z",
+      supported_fields: Object.keys(payload), evidence_note: "Isolated average-weight evidence",
+    }),
+  });
+  const averageSourceId = Number(source.body.source_id);
+  await request(`/api/admin/paddle-specs/104/sources/${averageSourceId}/review`, {
+    method: "POST", headers: auth(adminToken), body: JSON.stringify({ decision: "VERIFIED" }),
+  });
+  const confirmed = await request("/api/admin/paddle-specs/104/confirm", {
+    method: "POST", headers: auth(adminToken), body: "{}",
+  });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.body.quality.technical_evidence_coverage, 100);
+  assert.equal(confirmed.body.quality.recommendation_eligible, true);
+  assert.equal(confirmed.body.quality.finder_ready, true);
+
+  const radarOnly = await request("/api/admin/paddle-specs/104/scores", {
+    method: "PUT", headers: auth(adminToken),
+    body: JSON.stringify({ rubric_version: "v1.1", score_rationale: {} }),
+  });
+  assert.equal(radarOnly.body.spec.verification_status, "VERIFIED");
+
+  const changed = await request("/api/admin/paddle-specs/104/technical", {
+    method: "PUT", headers: auth(adminToken), body: JSON.stringify({ average_weight_g: 230 }),
+  });
+  assert.equal(changed.status, 200);
+  assert.equal(changed.body.spec.verification_status, "IN_REVIEW");
+  assert.equal(changed.body.quality.finder_ready, false);
+});
+
 test("Radar v1.1 can be PARTIAL then READY without revoking technical VERIFIED", async () => {
   const partialRationale = {
     power: {
