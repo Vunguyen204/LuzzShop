@@ -1,0 +1,7 @@
+import axios from "./http";
+import { apiUrl } from "../config/api";
+
+export const getPaddleRecommendations = async (payload, { signal, timeout = 15_000 } = {}) => {
+  const response = await axios.post(apiUrl("/api/paddle-finder/recommendations"), payload, { signal, timeout });
+  return response.data;
+};

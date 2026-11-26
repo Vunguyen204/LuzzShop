@@ -11,6 +11,7 @@ import NewsPage from "../pages/newsPage";
 import AboutUsPage from "../pages/aboutUsPage";
 import ContactUsPage from "../pages/contactUsPage";
 import WishListPage from "../pages/wishListPage";
+import PaddleFinderPage from "../pages/paddleFinderPage";
 
 import DashBoardPage from "../pages/adminDashBoardPage";
 import AdminMenuPage from "../pages/adminMenuPage";
@@ -40,6 +41,7 @@ export const ROUTERS = {
     ABOUTUS: "/aboutus",
     CONTACTUS: "/contactus",
     WISHLIST: "/wishlist",
+    PADDLE_FINDER: "/paddle-finder",
   },
 
   ADMIN: {
@@ -112,6 +114,10 @@ export const userRoutes = [
   {
     path: ROUTERS.USER.WISHLIST,
     component: WishListPage,
+  },
+  {
+    path: ROUTERS.USER.PADDLE_FINDER,
+    component: PaddleFinderPage,
   },
 ];
 
