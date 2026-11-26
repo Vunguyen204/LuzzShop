@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 const AdminMenuPage = () => {
@@ -17,7 +18,7 @@ const AdminMenuPage = () => {
 
   const fetchMenus = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/menus");
+      const res = await axios.get(apiUrl("/api/menus"));
       setMenus(res.data);
     } catch (error) {
       console.log("Lỗi lấy menu:", error);
@@ -65,17 +66,33 @@ const AdminMenuPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const normalizedSlug = formData.slug.trim().replace(/\/+$/, "") || "/";
+    const hasDuplicateSlug = menus.some(
+      (menu) =>
+        Number(menu.menu_id) !== Number(editingId) &&
+        (menu.slug.trim().replace(/\/+$/, "") || "/").toLowerCase() ===
+          normalizedSlug.toLowerCase(),
+    );
+
+    if (hasDuplicateSlug) {
+      alert("Slug menu đã tồn tại");
+      return;
+    }
+
     setIsSaving(true);
+
+    const payload = { ...formData, slug: normalizedSlug };
 
     try {
       if (editingId) {
         await axios.put(
-          `http://localhost:5000/api/menus/${editingId}`,
-          formData,
+          apiUrl(`/api/menus/${editingId}`),
+          payload,
         );
         alert("Cập nhật menu thành công");
       } else {
-        await axios.post("http://localhost:5000/api/menus", formData);
+        await axios.post(apiUrl("/api/menus"), payload);
         alert("Thêm menu thành công");
       }
 
@@ -83,7 +100,7 @@ const AdminMenuPage = () => {
       fetchMenus();
     } catch (error) {
       console.log("Lỗi lưu menu:", error);
-      alert("Lưu menu thất bại");
+      alert(error.response?.data?.message || "Lưu menu thất bại");
     } finally {
       setIsSaving(false);
     }
@@ -105,7 +122,7 @@ const AdminMenuPage = () => {
     if (!window.confirm("Bạn có chắc muốn xóa menu này không?")) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/menus/${id}`);
+      await axios.delete(apiUrl(`/api/menus/${id}`));
       alert("Xóa menu thành công");
       fetchMenus();
     } catch (error) {

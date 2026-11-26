@@ -108,6 +108,14 @@
           &:hover::after {
             width: 100%;
           }
+
+          &.is-active > a {
+            color: var(--primary-color);
+          }
+
+          &.is-active::after {
+            width: 100%;
+          }
         }
       }
     }

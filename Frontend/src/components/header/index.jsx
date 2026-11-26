@@ -1,8 +1,7 @@
 import { memo, useEffect, useState, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./style.scss";
-import { Link } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import { ROUTERS } from "../../routes";
 import { apiUrl } from "../../config/api";
@@ -11,6 +10,12 @@ const getCartCount = () => {
   const cart = JSON.parse(localStorage.getItem("cart")) || [];
   return cart.reduce((sum, item) => sum + Number(item.quantity), 0);
 };
+
+const normalizeMenuPath = (value = "/") => {
+  const pathname = String(value).split(/[?#]/, 1)[0] || "/";
+  return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+};
+
 const Header = () => {
   const [user, setUser] = useState(null);
   const [menus, setMenus] = useState([]);
@@ -18,6 +23,7 @@ const Header = () => {
   const [categories, setCategories] = useState([]);
   const [keyword, setKeyword] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
   const userMenuRef = useRef(null);
 
   const [cartCount, setCartCount] = useState(getCartCount);
@@ -122,20 +128,21 @@ const Header = () => {
         <nav className="header-main__menu">
           <ul>
             {menus.length > 0 ? (
-              menus.map((menu) => (
-                <li
-                  key={menu.menu_id}
-                  className={
-                    menu.menu_name === "Sản phẩm" ? "has-dropdown" : ""
-                  }
-                >
-                  <Link
-                    to={menu.menu_name === "Sản phẩm" ? "/products" : menu.slug}
-                  >
-                    {menu.menu_name}
-                  </Link>
+              menus.map((menu) => {
+                const hasProductDropdown = menu.menu_name === "Sản phẩm";
+                const menuPath = hasProductDropdown ? "/products" : menu.slug;
+                const isActive = normalizeMenuPath(location.pathname) === normalizeMenuPath(menuPath);
 
-                  {menu.menu_name === "Sản phẩm" && (
+                return (
+                  <li
+                    key={menu.menu_id}
+                    className={`${hasProductDropdown ? "has-dropdown" : ""}${isActive ? " is-active" : ""}`}
+                  >
+                    <Link to={menuPath} aria-current={isActive ? "page" : undefined}>
+                      {menu.menu_name}
+                    </Link>
+
+                    {hasProductDropdown && (
                     <div className="product-dropdown">
                       {categories.map((category) => (
                         <Link
@@ -146,9 +153,10 @@ const Header = () => {
                         </Link>
                       ))}
                     </div>
-                  )}
-                </li>
-              ))
+                    )}
+                  </li>
+                );
+              })
             ) : (
               <li>
                 <span>Chưa có menu</span>
