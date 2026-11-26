@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useCallback } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
 function AdminVariantPage() {
@@ -30,16 +31,16 @@ function AdminVariantPage() {
     if (!imageUrl) return "";
 
     if (imageUrl.startsWith("/uploads")) {
-      return `http://localhost:5000${imageUrl}`;
+      return assetUrl(imageUrl);
     }
 
-    return `http://localhost:5000/uploads/products/${product?.brand_slug}/${imageUrl}`;
+    return assetUrl(`/uploads/products/${product?.brand_slug}/${imageUrl}`);
   };
 
   const fetchProduct = useCallback(async () => {
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/products/${productId}`,
+        apiUrl(`/api/products/${productId}`),
       );
       setProduct(res.data);
     } catch (error) {
@@ -54,7 +55,7 @@ function AdminVariantPage() {
 
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/product-variants/${productId}`,
+        apiUrl(`/api/product-variants/${productId}`),
       );
       setVariants(res.data);
     } catch (error) {
@@ -112,7 +113,7 @@ function AdminVariantPage() {
         uploadData.append("image", selectedFile);
 
         const uploadRes = await axios.post(
-          "http://localhost:5000/api/product-variants/upload/image",
+          apiUrl("/api/product-variants/upload/image"),
           uploadData,
           {
             headers: {
@@ -134,12 +135,12 @@ function AdminVariantPage() {
 
       if (editingId) {
         await axios.put(
-          `http://localhost:5000/api/product-variants/${editingId}`,
+          apiUrl(`/api/product-variants/${editingId}`),
           payload,
         );
         alert("Cập nhật biến thể thành công");
       } else {
-        await axios.post("http://localhost:5000/api/product-variants", payload);
+        await axios.post(apiUrl("/api/product-variants"), payload);
         alert("Thêm biến thể thành công");
       }
 
@@ -158,7 +159,7 @@ function AdminVariantPage() {
     setDeletingId(id);
 
     try {
-      await axios.delete(`http://localhost:5000/api/product-variants/${id}`);
+      await axios.delete(apiUrl(`/api/product-variants/${id}`));
       alert("Xóa biến thể thành công");
       fetchVariants();
     } catch (error) {

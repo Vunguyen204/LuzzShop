@@ -1,8 +1,8 @@
 import http from "./http";
+import { apiUrl } from "../config/api";
 import { localizeApiMessage, missingLabel } from "../config/paddleSpecs";
 
-const API_ORIGIN = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-const BASE_URL = `${API_ORIGIN}/api/admin/paddle-specs`;
+const BASE_URL = apiUrl("/api/admin/paddle-specs");
 
 export const listPaddleSpecs = () => http.get(BASE_URL).then(({ data }) => data);
 export const getPaddleSpec = (productId) => http.get(`${BASE_URL}/${productId}`).then(({ data }) => data);

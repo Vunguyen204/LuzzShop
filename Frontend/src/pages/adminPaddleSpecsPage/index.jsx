@@ -6,9 +6,10 @@ import {
   CONFIDENCE_LABELS, VERIFICATION_STATUS_LABELS,
   radarStatusLabel, statusLabel,
 } from "../../config/paddleSpecs";
+import { assetUrl } from "../../config/api";
 import "./style.scss";
 
-const imageUrl = (path) => path ? `http://localhost:5000${path}` : "/images/no-image.png";
+const imageUrl = (path) => assetUrl(path, "/images/no-image.png");
 
 const AdminPaddleSpecsPage = () => {
   const [items, setItems] = useState([]);

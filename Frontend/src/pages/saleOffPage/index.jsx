@@ -4,6 +4,7 @@ import ProductCard from "../../components/ProductCard";
 import Breadcrumb from "../../components/Breadcrumb";
 import Toast from "../../components/toast";
 import ProductFilter from "../../components/productFilter";
+import { apiUrl } from "../../config/api";
 import "../productPage/style.scss";
 
 function SaleOffPage() {
@@ -44,21 +45,21 @@ function SaleOffPage() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/products")
+      .get(apiUrl("/api/products"))
       .then((res) => setProducts(res.data))
       .catch((err) => console.log("Lỗi lấy sản phẩm:", err));
   }, []);
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/categories")
+      .get(apiUrl("/api/categories"))
       .then((res) => setCategories(res.data))
       .catch((err) => console.log("Lỗi lấy danh mục:", err));
   }, []);
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/brands")
+      .get(apiUrl("/api/brands"))
       .then((res) => setBrands(res.data))
       .catch((err) => console.log("Lỗi lấy thương hiệu:", err));
   }, []);

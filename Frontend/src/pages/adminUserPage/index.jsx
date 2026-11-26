@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 const AdminUserPage = () => {
@@ -25,7 +26,7 @@ const AdminUserPage = () => {
 
   const fetchUsers = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/users");
+      const res = await axios.get(apiUrl("/api/users"));
       setUsers(res.data);
     } catch (error) {
       console.log("Lỗi lấy người dùng:", error);
@@ -34,7 +35,7 @@ const AdminUserPage = () => {
 
   const fetchRoles = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/users/roles");
+      const res = await axios.get(apiUrl("/api/users/roles"));
       setRoles(res.data);
     } catch (error) {
       console.log("Lỗi lấy quyền:", error);
@@ -87,7 +88,7 @@ const AdminUserPage = () => {
     setIsSaving(true);
 
     try {
-      await axios.put(`http://localhost:5000/api/users/${editingId}`, formData);
+      await axios.put(apiUrl(`/api/users/${editingId}`), formData);
 
       alert("Cập nhật người dùng thành công");
       resetForm();
@@ -104,7 +105,7 @@ const AdminUserPage = () => {
     if (!window.confirm("Bạn có chắc muốn xóa người dùng này không?")) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/users/${id}`);
+      await axios.delete(apiUrl(`/api/users/${id}`));
 
       alert("Xóa người dùng thành công");
       fetchUsers();

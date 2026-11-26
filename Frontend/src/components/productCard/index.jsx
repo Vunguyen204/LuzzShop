@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
 function ProductCard({ product, showToast }) {
@@ -21,7 +22,7 @@ function ProductCard({ product, showToast }) {
       }
 
       const res = await axios.get(
-        `http://localhost:5000/api/products/${product.product_id}`,
+        apiUrl(`/api/products/${product.product_id}`),
       );
 
       const variant = res.data.variants?.[0];
@@ -94,7 +95,7 @@ function ProductCard({ product, showToast }) {
       if (!user) return;
 
       const res = await axios.get(
-        `http://localhost:5000/api/wishlist/check/${user.user_id}/${product.product_id}`,
+        apiUrl(`/api/wishlist/check/${user.user_id}/${product.product_id}`),
       );
 
       setIsLiked(res.data.liked);
@@ -116,13 +117,13 @@ function ProductCard({ product, showToast }) {
     try {
       if (isLiked) {
         await axios.delete(
-          `http://localhost:5000/api/wishlist/${user.user_id}/${product.product_id}`,
+          apiUrl(`/api/wishlist/${user.user_id}/${product.product_id}`),
         );
 
         setIsLiked(false);
         showToast("Đã xóa khỏi danh sách yêu thích", "success");
       } else {
-        await axios.post("http://localhost:5000/api/wishlist", {
+        await axios.post(apiUrl("/api/wishlist"), {
           user_id: user.user_id,
           product_id: product.product_id,
         });
@@ -154,7 +155,7 @@ function ProductCard({ product, showToast }) {
           )}
 
           <img
-            src={`http://localhost:5000${product.image_url}`}
+            src={assetUrl(product.image_url, "/images/no-image.png")}
             alt={product.product_name}
             loading="lazy"
             decoding="async"

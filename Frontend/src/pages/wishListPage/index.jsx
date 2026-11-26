@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Toast from "../../components/toast";
+import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
 const WishlistPage = () => {
@@ -24,7 +25,7 @@ const WishlistPage = () => {
 
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/wishlist/${user.user_id}`,
+        apiUrl(`/api/wishlist/${user.user_id}`),
       );
 
       setWishlist(res.data);
@@ -44,7 +45,7 @@ const WishlistPage = () => {
   const handleRemoveWishlist = async (productId) => {
     try {
       await axios.delete(
-        `http://localhost:5000/api/wishlist/${user.user_id}/${productId}`,
+        apiUrl(`/api/wishlist/${user.user_id}/${productId}`),
       );
 
       setWishlist((prev) =>
@@ -71,7 +72,7 @@ const WishlistPage = () => {
       }
 
       const res = await axios.get(
-        `http://localhost:5000/api/products/${product.product_id}`,
+        apiUrl(`/api/products/${product.product_id}`),
       );
 
       const variant = res.data.variants?.[0];
@@ -191,7 +192,7 @@ const WishlistPage = () => {
                   className="wishlist-item__image"
                 >
                   <img
-                    src={`http://localhost:5000${item.image_url}`}
+                    src={assetUrl(item.image_url, "/images/no-image.png")}
                     alt={item.product_name}
                   />
                 </Link>

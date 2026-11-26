@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
 const AdminOrderPage = () => {
@@ -13,7 +14,7 @@ const AdminOrderPage = () => {
 
   const fetchOrders = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/orders");
+      const res = await axios.get(apiUrl("/api/orders"));
       setOrders(res.data);
     } catch (error) {
       console.log("Lỗi lấy đơn hàng:", error);
@@ -30,7 +31,7 @@ const AdminOrderPage = () => {
 
   const handleViewOrder = async (id) => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/orders/${id}`);
+      const res = await axios.get(apiUrl(`/api/orders/${id}`));
       setSelectedOrder(res.data.order);
       setOrderItems(res.data.items);
     } catch (error) {
@@ -45,7 +46,7 @@ const AdminOrderPage = () => {
 
   const updateStatus = async (id, status) => {
     try {
-      await axios.put(`http://localhost:5000/api/orders/${id}/status`, {
+      await axios.put(apiUrl(`/api/orders/${id}/status`), {
         status,
       });
 
@@ -267,7 +268,7 @@ const AdminOrderPage = () => {
                       <td>
                         {item.image_url && (
                           <img
-                            src={`http://localhost:5000${item.image_url}`}
+                            src={assetUrl(item.image_url)}
                             alt={item.product_name}
                           />
                         )}

@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
+import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
 const ProfilePage = () => {
@@ -25,7 +26,7 @@ const ProfilePage = () => {
   const handleUpdateProfile = async () => {
     try {
       await axios.put(
-        `http://localhost:5000/api/users/${user.user_id}`,
+        apiUrl(`/api/users/${user.user_id}`),
         formData,
       );
 
@@ -73,7 +74,7 @@ const ProfilePage = () => {
       setSelectedOrder(order);
 
       const res = await axios.get(
-        `http://localhost:5000/api/orders/${order.order_id}/detail`,
+        apiUrl(`/api/orders/${order.order_id}/detail`),
       );
 
       setOrderDetails(res.data);
@@ -87,7 +88,7 @@ const ProfilePage = () => {
 
     try {
       await axios.patch(
-        `http://localhost:5000/api/orders/${order.order_id}/cancel`,
+        apiUrl(`/api/orders/${order.order_id}/cancel`),
         {},
       );
 
@@ -109,7 +110,7 @@ const ProfilePage = () => {
     if (!user?.user_id) return;
 
     axios
-      .get(`http://localhost:5000/api/orders/user/${user.user_id}`)
+      .get(apiUrl(`/api/orders/user/${user.user_id}`))
       .then((res) => setOrders(res.data))
       .catch((err) => console.log(err));
   }, [user]);
@@ -291,7 +292,7 @@ const ProfilePage = () => {
                         <tr key={item.order_detail_id}>
                           <td>
                             <img
-                              src={`http://localhost:5000/uploads/products/${item.brand_slug}/${item.image_url}`}
+                              src={assetUrl(`/uploads/products/${item.brand_slug}/${item.image_url}`)}
                               alt={item.product_name}
                             />
                           </td>

@@ -5,6 +5,7 @@ import "./style.scss";
 import { Link } from "react-router-dom";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import { ROUTERS } from "../../routes";
+import { apiUrl } from "../../config/api";
 
 const getCartCount = () => {
   const cart = JSON.parse(localStorage.getItem("cart")) || [];
@@ -28,7 +29,7 @@ const Header = () => {
   useEffect(() => {
     const fetchMenus = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/menus/active");
+        const res = await axios.get(apiUrl("/api/menus/active"));
         setMenus(res.data);
       } catch (error) {
         console.error("Lỗi khi lấy menu:", error);
@@ -41,7 +42,7 @@ const Header = () => {
     const fetchCategories = async () => {
       try {
         const res = await axios.get(
-          "http://localhost:5000/api/categories/parents",
+          apiUrl("/api/categories/parents"),
         );
         setCategories(res.data);
       } catch (error) {

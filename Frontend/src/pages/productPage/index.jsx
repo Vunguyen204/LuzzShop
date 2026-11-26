@@ -5,6 +5,7 @@ import ProductCard from "../../components/ProductCard";
 import Breadcrumb from "../../components/Breadcrumb";
 import Toast from "../../components/toast";
 import ProductFilter from "../../components/productFilter";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 function ProductPage() {
@@ -42,8 +43,8 @@ function ProductPage() {
     const fetchProducts = async () => {
       try {
         const url = keyword
-          ? `http://localhost:5000/api/products/search/${encodeURIComponent(keyword)}`
-          : "http://localhost:5000/api/products";
+          ? apiUrl(`/api/products/search/${encodeURIComponent(keyword)}`)
+          : apiUrl("/api/products");
 
         const res = await axios.get(url);
 
@@ -58,7 +59,7 @@ function ProductPage() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/categories")
+      .get(apiUrl("/api/categories"))
       .then((res) => setCategories(res.data))
       .catch((err) => console.log("Lỗi lấy danh mục:", err));
   }, []);
@@ -85,7 +86,7 @@ function ProductPage() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/brands")
+      .get(apiUrl("/api/brands"))
       .then((res) => setBrands(res.data))
       .catch((err) => console.log("Lỗi lấy thương hiệu:", err));
   }, []);

@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 const AdminBrandPage = () => {
@@ -16,7 +17,7 @@ const AdminBrandPage = () => {
 
   const fetchbrands = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/brands");
+      const res = await axios.get(apiUrl("/api/brands"));
       setBrands(res.data);
     } catch (error) {
       console.log("Lỗi lấy thương hiệu:", error);
@@ -60,12 +61,12 @@ const AdminBrandPage = () => {
     try {
       if (editingId) {
         await axios.put(
-          `http://localhost:5000/api/brands/${editingId}`,
+          apiUrl(`/api/brands/${editingId}`),
           formData,
         );
         alert("Cập nhật thương hiệu thành công");
       } else {
-        await axios.post("http://localhost:5000/api/brands", formData);
+        await axios.post(apiUrl("/api/brands"), formData);
         alert("Thêm thương hiệu thành công");
       }
 
@@ -94,7 +95,7 @@ const AdminBrandPage = () => {
     if (!window.confirm("Bạn có chắc muốn xóa thương hiệu này không?")) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/brands/${id}`);
+      await axios.delete(apiUrl(`/api/brands/${id}`));
       alert("Xóa thương hiệu thành công");
       fetchbrands();
     } catch (error) {

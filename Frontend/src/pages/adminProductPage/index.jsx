@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
 const AdminProductPage = () => {
@@ -40,7 +41,7 @@ const AdminProductPage = () => {
     setLoadError("");
 
     try {
-      const res = await axios.get("http://localhost:5000/api/products/admin");
+      const res = await axios.get(apiUrl("/api/products/admin"));
       setProducts(res.data);
     } catch (error) {
       console.error("Không thể tải danh sách sản phẩm:", error);
@@ -51,12 +52,12 @@ const AdminProductPage = () => {
   };
 
   const fetchCategories = async () => {
-    const res = await axios.get("http://localhost:5000/api/categories");
+    const res = await axios.get(apiUrl("/api/categories"));
     setCategories(res.data);
   };
 
   const fetchBrands = async () => {
-    const res = await axios.get("http://localhost:5000/api/brands");
+    const res = await axios.get(apiUrl("/api/brands"));
     setBrands(res.data);
   };
 
@@ -140,7 +141,7 @@ const AdminProductPage = () => {
         uploadData.append("image", selectedFile);
 
         const uploadRes = await axios.post(
-          "http://localhost:5000/api/products/upload",
+          apiUrl("/api/products/upload"),
           uploadData,
           {
             headers: {
@@ -159,12 +160,12 @@ const AdminProductPage = () => {
 
       if (editingId) {
         await axios.put(
-          `http://localhost:5000/api/products/${editingId}`,
+          apiUrl(`/api/products/${editingId}`),
           payload,
         );
         alert("Cập nhật sản phẩm thành công");
       } else {
-        await axios.post("http://localhost:5000/api/products", payload);
+        await axios.post(apiUrl("/api/products"), payload);
         alert("Thêm sản phẩm thành công");
       }
 
@@ -182,7 +183,7 @@ const AdminProductPage = () => {
   //   if (!window.confirm("Bạn có chắc muốn xóa sản phẩm này không?")) return;
 
   //   try {
-  //     await axios.delete(`http://localhost:5000/api/products/${id}`);
+  //     await axios.delete(apiUrl(`/api/products/${id}`));
   //     alert("Xóa sản phẩm thành công");
   //     fetchProducts();
   //   } catch (error) {
@@ -197,7 +198,7 @@ const AdminProductPage = () => {
 
     try {
       await axios.patch(
-        `http://localhost:5000/api/products/${product.product_id}/status`,
+        apiUrl(`/api/products/${product.product_id}/status`),
         { status: newStatus },
       );
 
@@ -574,7 +575,7 @@ const AdminProductPage = () => {
                 {product.image_url && (
                   <img
                     className="admin-table__image"
-                    src={`http://localhost:5000${product.image_url}`}
+                    src={assetUrl(product.image_url, "/images/no-image.png")}
                     alt={product.product_name}
                     loading="lazy"
                   />

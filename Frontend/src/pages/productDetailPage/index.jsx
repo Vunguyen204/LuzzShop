@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import Breadcrumb from "../../components/Breadcrumb";
 import Toast from "../../components/Toast";
+import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
 function ProductDetailPage() {
@@ -25,8 +26,8 @@ function ProductDetailPage() {
 
   useEffect(() => {
     axios
-      // .get(`http://localhost:5000/api/products/${id}`)
-      .get(`http://localhost:5000/api/products/slug/${slug}`)
+      // .get(apiUrl(`/api/products/${id}`))
+      .get(apiUrl(`/api/products/slug/${slug}`))
       .then((res) => {
         setProduct(res.data);
 
@@ -171,14 +172,14 @@ function ProductDetailPage() {
             )}
 
             <img
-              src={`http://localhost:5000${currentImage}`}
+              src={assetUrl(currentImage)}
               alt={product.product_name}
             />
           </div>
 
           <div className="thumb-list">
             <img
-              src={`http://localhost:5000${currentImage}`}
+              src={assetUrl(currentImage)}
               alt={product.product_name}
             />
           </div>
@@ -372,7 +373,7 @@ function ProductDetailPage() {
               </p>
 
               <img
-                src={`http://localhost:5000${currentImage}`}
+                src={assetUrl(currentImage)}
                 alt={product.product_name}
               />
             </>

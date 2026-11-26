@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 const DashBoardPage = () => {
@@ -17,7 +18,7 @@ const DashBoardPage = () => {
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/dashboard/")
+      .get(apiUrl("/api/dashboard/"))
       .then((res) => {
         setDashboard(res.data);
       })
@@ -26,7 +27,7 @@ const DashBoardPage = () => {
       });
 
     axios
-      .get("http://localhost:5000/api/dashboard/recent-orders")
+      .get(apiUrl("/api/dashboard/recent-orders"))
       .then((res) => {
         setRecentOrders(res.data);
       })
@@ -35,7 +36,7 @@ const DashBoardPage = () => {
       });
 
     axios
-      .get("http://localhost:5000/api/dashboard/revenue-by-month")
+      .get(apiUrl("/api/dashboard/revenue-by-month"))
       .then((res) => {
         setRevenueByMonth(res.data);
       })
@@ -107,7 +108,10 @@ const DashBoardPage = () => {
             {recentOrders.map((order) => (
               <tr key={order.order_id}>
                 <td>#DH{order.order_id}</td>
-                <td>{order.full_name}</td>
+                <td>
+                  {order.full_name}
+                  {!order.user_id && " · Khách vãng lai"}
+                </td>
                 <td>
                   {new Date(order.order_date).toLocaleDateString("vi-VN")}
                 </td>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 function CategorySection() {
@@ -8,7 +9,7 @@ function CategorySection() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/categories/parents")
+      .get(apiUrl("/api/categories/parents"))
       .then((res) => setCategories(res.data))
       .catch((err) => console.log(err));
   }, []);

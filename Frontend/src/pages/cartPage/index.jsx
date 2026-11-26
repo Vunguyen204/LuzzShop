@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Breadcrumb from "../../components/Breadcrumb";
 import Toast from "../../components/Toast";
+import { assetUrl } from "../../config/api";
 import "./style.scss";
 
 function CartPage() {
@@ -106,7 +107,7 @@ function CartPage() {
                     <tr key={cartKey}>
                       <td className="product-info">
                         <img
-                          src={`http://localhost:5000${item.image_url}`}
+                          src={assetUrl(item.image_url)}
                           alt={item.product_name}
                         />
 

@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 const AdminCategoryPage = () => {
@@ -19,7 +20,7 @@ const AdminCategoryPage = () => {
 
   const fetchCategories = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/categories");
+      const res = await axios.get(apiUrl("/api/categories"));
       setCategories(res.data);
     } catch (error) {
       console.log("Lỗi lấy danh mục:", error);
@@ -66,12 +67,12 @@ const AdminCategoryPage = () => {
     try {
       if (editingId) {
         await axios.put(
-          `http://localhost:5000/api/categories/${editingId}`,
+          apiUrl(`/api/categories/${editingId}`),
           formData,
         );
         alert("Cập nhật danh mục thành công");
       } else {
-        await axios.post("http://localhost:5000/api/categories", formData);
+        await axios.post(apiUrl("/api/categories"), formData);
         alert("Thêm danh mục thành công");
       }
 
@@ -103,7 +104,7 @@ const AdminCategoryPage = () => {
     if (!window.confirm("Bạn có chắc muốn xóa danh mục này không?")) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/categories/${id}`);
+      await axios.delete(apiUrl(`/api/categories/${id}`));
       alert("Xóa danh mục thành công");
       fetchCategories();
     } catch (error) {

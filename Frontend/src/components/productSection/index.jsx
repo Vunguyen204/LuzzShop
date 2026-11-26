@@ -3,6 +3,7 @@ import axios from "axios";
 import ProductCard from "../ProductCard";
 import { Link } from "react-router-dom";
 import Toast from "../../components/Toast";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 function ProductSection() {
@@ -19,7 +20,7 @@ function ProductSection() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/products/featured")
+      .get(apiUrl("/api/products/featured"))
       .then((res) => {
         setProducts(res.data);
       })

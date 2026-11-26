@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 function Footer() {
@@ -8,7 +9,7 @@ function Footer() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/categories")
+      .get(apiUrl("/api/categories"))
       .then((res) => setCategories(res.data))
       .catch((err) => console.log(err));
   }, []);
