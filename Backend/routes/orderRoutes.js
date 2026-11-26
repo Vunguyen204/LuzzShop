@@ -71,6 +71,9 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
     seen.add(variantId);
     normalized.push({ variantId, productId, quantity });
   }
+  // Every checkout locks inventory in the same order. This prevents two
+  // multi-item carts from forming a variant A -> B / B -> A deadlock cycle.
+  normalized.sort((left, right) => left.variantId - right.variantId);
 
   let connection;
   try {
@@ -101,16 +104,36 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
          WHERE pv.variant_id = ? AND pv.product_id = ? FOR UPDATE`,
         [item.variantId, item.productId],
       );
-      if (!rows.length || Number(rows[0].status) !== 1) {
+      verified.push({ ...(rows[0] || {}), quantity: item.quantity });
+    }
+
+    // A concurrent request with the same token may have committed while this
+    // transaction waited for an inventory row. A locking read is a current
+    // read in InnoDB, so it preserves idempotency even under REPEATABLE READ.
+    const [concurrentOrders] = await connection.query(
+      "SELECT order_id, total_amount FROM orders WHERE checkout_token = ? LIMIT 1 FOR UPDATE",
+      [checkoutToken],
+    );
+    if (concurrentOrders.length) {
+      await connection.commit();
+      return res.json({
+        message: "Đơn hàng đã được tiếp nhận trước đó.",
+        order_id: concurrentOrders[0].order_id,
+        total_amount: concurrentOrders[0].total_amount,
+        duplicate: true,
+      });
+    }
+
+    for (const product of verified) {
+      if (!product.variant_id || Number(product.status) !== 1) {
         throw Object.assign(new Error("Sản phẩm hoặc biến thể không còn khả dụng"), { status: 400 });
       }
-      const product = rows[0];
-      if (Number(product.stock) < item.quantity) {
+      if (Number(product.stock) < product.quantity) {
         throw Object.assign(new Error(`${product.product_name} không đủ tồn kho`), { status: 400 });
       }
       const priceCents = priceToCents(product.price);
       if (priceCents === null) throw new Error("Giá sản phẩm không hợp lệ");
-      verified.push({ ...product, quantity: item.quantity, priceCents });
+      product.priceCents = priceCents;
     }
 
     const totalCents = verified.reduce((sum, item) => sum + item.priceCents * item.quantity, 0);

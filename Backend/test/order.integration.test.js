@@ -160,7 +160,9 @@ before(async () => {
      (204, 104, 'White', 'M', 5, 'cancel-v.jpg'),
      (205, 105, 'Green', 'L', 4, 'admin-v.jpg'),
      (206, 106, 'Gray', 'M', 2, 'off-v.jpg'),
-     (207, 105, 'Yellow', 'XL', 2, 'terminal-v.jpg')`,
+     (207, 105, 'Yellow', 'XL', 2, 'terminal-v.jpg'),
+     (208, 105, 'Orange', 'A', 1, 'lock-a.jpg'),
+     (209, 105, 'Purple', 'B', 1, 'lock-b.jpg')`,
   );
 
   userToken = jwt.sign({ id: 2 }, process.env.JWT_SECRET, { expiresIn: "1h" });
@@ -271,6 +273,38 @@ test("two concurrent requests cannot oversell a one-unit variant", async () => {
   assert.equal(await stockOf(203), 0);
   const [rows] = await db.query("SELECT COUNT(*) AS count FROM order_details WHERE variant_id = 203");
   assert.equal(Number(rows[0].count), 1);
+});
+
+test("concurrent retries with one checkout token create one order and decrement stock once", async () => {
+  const checkoutToken = crypto.randomUUID();
+  const options = {
+    method: "POST",
+    headers: { "X-Checkout-Token": checkoutToken },
+    body: JSON.stringify(orderBody(101, 201, 1)),
+  };
+  const results = await Promise.all([request("/api/orders", options), request("/api/orders", options)]);
+  assert.deepEqual(results.map((item) => item.status).sort(), [200, 200]);
+  assert.equal(results.filter((item) => item.body.duplicate === true).length, 1);
+  assert.equal(new Set(results.map((item) => item.body.order_id)).size, 1);
+  assert.equal(await stockOf(201), 1);
+  const [[orderCount]] = await db.query("SELECT COUNT(*) count FROM orders WHERE checkout_token = ?", [checkoutToken]);
+  assert.equal(Number(orderCount.count), 1);
+});
+
+test("opposite cart item order uses deterministic locks without deadlock", async () => {
+  const first = orderBody(105, 208, 1);
+  first.items.push({ product_id: 105, variant_id: 209, quantity: 1 });
+  const second = orderBody(105, 209, 1);
+  second.items.push({ product_id: 105, variant_id: 208, quantity: 1 });
+  const results = await Promise.all([
+    request("/api/orders", { method: "POST", body: JSON.stringify(first) }),
+    request("/api/orders", { method: "POST", body: JSON.stringify(second) }),
+  ]);
+  assert.deepEqual(results.map((item) => item.status).sort(), [200, 400]);
+  assert.equal(await stockOf(208), 0);
+  assert.equal(await stockOf(209), 0);
+  const [[details]] = await db.query("SELECT COUNT(*) count FROM order_details WHERE variant_id IN (208,209)");
+  assert.equal(Number(details.count), 2);
 });
 
 test("owner can cancel once, stock is restored once, and another user is forbidden", async () => {
