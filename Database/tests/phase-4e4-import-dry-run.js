@@ -55,6 +55,13 @@ async function waitForServer(child) {
       host: process.env.DB_HOST, port: process.env.DB_PORT ? Number(process.env.DB_PORT) : undefined,
       user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: clone,
     });
+    // Production may already contain the approved import. Reconstruct the
+    // pre-import state only in this disposable clone so the dry-run remains
+    // repeatable and still exercises create + idempotency behavior.
+    await cloneDb.query(`DELETE s FROM paddle_spec_sources s
+      JOIN paddle_specs p ON p.paddle_spec_id=s.paddle_spec_id
+      WHERE p.product_id IN (18,20,21)`);
+    await cloneDb.query("DELETE FROM paddle_specs WHERE product_id IN (18,20,21)");
     const [[adminUser]] = await cloneDb.query("SELECT user_id FROM users WHERE role_id=1 ORDER BY user_id LIMIT 1");
     const before = {};
     for (const id of [7, 18, 20, 21]) {
