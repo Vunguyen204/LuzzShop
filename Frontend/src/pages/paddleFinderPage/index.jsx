@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getPaddleRecommendations } from "../../api/paddleFinderApi";
 import PaddleFinderQuestion from "../../components/paddleFinderQuestion";
 import PaddleRecommendationCard from "../../components/paddleRecommendationCard";
+import FinderAdvisor from "../../components/finderAdvisor";
 import { FINDER_DEFAULT_ANSWERS, FINDER_QUESTIONS, answerSummary, buildFinderPayload, nextFinderStep, preserveBackendOrder, previousFinderStep, validateFinderStep } from "../../config/paddleFinder";
 import "./style.scss";
 
@@ -77,6 +78,7 @@ function PaddleFinderPage() {
         <div className="finder-summary">{summary.map((item) => <span key={item.key}><b>{item.label.replace("?", "")}</b>{item.value}</span>)}</div>
         {response?.results?.length > 0 ? <div className="finder-results__list">{response.results.map((item, index, list) => <PaddleRecommendationCard key={item.product_id} recommendation={item} equivalentScore={(index > 0 && list[index - 1].suitability?.score === item.suitability?.score) || (index < list.length - 1 && list[index + 1].suitability?.score === item.suitability?.score)} />)}</div> : <div className="finder-empty"><div aria-hidden="true"><i className="fa-solid fa-magnifying-glass" /></div><h2>{response?.empty_result?.message || "Hiện chưa có vợt đáp ứng ngân sách và điều kiện tư vấn của bạn."}</h2><p>Hãy thử điều chỉnh ngân sách hoặc một vài lựa chọn để xem thêm sản phẩm phù hợp.</p><div><button onClick={editAnswers}>Chỉnh ngân sách hoặc nhu cầu</button><button className="is-secondary" onClick={reset}>Khảo sát lại</button><Link to="/category/vot-pickleball">Xem danh mục vợt</Link></div></div>}
         {response?.limitations?.length > 0 && <footer className="finder-results__limitations"><strong>Lưu ý khi tham khảo</strong><p>Gợi ý dựa trên nhu cầu bạn đã chọn và những thông số sản phẩm hiện có. Hãy xem chi tiết sản phẩm hoặc thử cầm vợt thực tế trước khi quyết định.</p></footer>}
+        <FinderAdvisor key={response?.context_fingerprint} answers={buildFinderPayload(answers).answers} recommendation={response} onRefresh={submit} />
       </section>}
     </div>
   );

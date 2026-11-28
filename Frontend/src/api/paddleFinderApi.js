@@ -5,3 +5,8 @@ export const getPaddleRecommendations = async (payload, { signal, timeout = 15_0
   const response = await axios.post(apiUrl("/api/paddle-finder/recommendations"), payload, { signal, timeout });
   return response.data;
 };
+
+export const askPaddleAdvisor = async (payload, { signal, timeout = 18_000 } = {}) => {
+  const response = await axios.post(apiUrl("/api/paddle-finder/advisor"), payload, { signal, timeout });
+  return response.data;
+};

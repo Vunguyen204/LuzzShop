@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
+import ChatbotWidget from "../../components/chatbotWidget";
 import "./style.scss";
 
 function UserLayout() {
@@ -13,6 +14,7 @@ function UserLayout() {
       </main>
 
       <Footer />
+      <ChatbotWidget />
     </>
   );
 }
