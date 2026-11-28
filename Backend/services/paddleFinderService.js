@@ -3,6 +3,7 @@ const { calculateQuality } = require("./paddleQualityService");
 const { scoreCandidate, compareRanked } = require("./paddleScoringService");
 const { explainRecommendation } = require("./paddleExplanationService");
 const { CONFIG } = require("../config/paddleFinderRules");
+const { createContextFingerprint } = require("./paddleContextFingerprintService");
 
 const bump = (object, key) => { object[key] = (object[key] || 0) + 1; };
 
@@ -81,6 +82,7 @@ const recommend = async ({ answers, top_k: topK }) => {
       : { code: "NO_CANDIDATE", message: "Chưa có vợt đã xác minh, còn hàng và nằm trong điều kiện đã chọn.", reasons: exclusions,
         suggestions: [{ action: "INCREASE_BUDGET", user_must_confirm: true }, { action: "CHANGE_PREFERENCES", user_must_confirm: true }] };
   }
+  response.context_fingerprint = createContextFingerprint(response);
   return response;
 };
 

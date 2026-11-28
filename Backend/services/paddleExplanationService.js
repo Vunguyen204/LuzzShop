@@ -30,6 +30,7 @@ const explainRecommendation = (candidate, suitability) => {
   const sources = candidate.sources.filter((source) => source.verification_status === "VERIFIED" && source.supported_fields.some((field) => usedFields.has(field)))
     .map((source) => ({
       source_id: source.paddle_spec_source_id, title: source.source_title, url: source.source_locator,
+      verification_status: source.verification_status,
       supported_fields: source.supported_fields.filter((field) => usedFields.has(field)),
     }));
   const missingSpecs = TECHNICAL_FIELDS.filter((field) => candidate.spec[field] == null);

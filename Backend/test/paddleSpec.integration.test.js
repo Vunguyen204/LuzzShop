@@ -291,7 +291,34 @@ test("Public Paddle Finder validates input and recommends only eligible in-stock
   assert.equal(response.body.results[0].suitability.not_a_probability, true);
   assert.equal(response.body.results[0].quality.radar_status, "UNSCORED");
   assert.ok(response.body.results[0].sources.length > 0);
+  assert.match(response.body.context_fingerprint, /^advisor-context-v1:[a-f0-9]{64}$/);
   assert.equal(new Set(response.body.results.map((item) => item.product_id)).size, response.body.results.length);
+
+  const advisorDisabled = await request("/api/paddle-finder/advisor", {
+    method: "POST", body: JSON.stringify({
+      ...payload, question: "Vì sao cây này phù hợp?", context_fingerprint: response.body.context_fingerprint,
+    }),
+  });
+  assert.equal(advisorDisabled.status, 200);
+  assert.equal(advisorDisabled.body.status, "ADVISOR_DISABLED");
+  assert.equal(advisorDisabled.body.mode, "TEMPLATE_FALLBACK");
+
+  const changedContext = await request("/api/paddle-finder/advisor", {
+    method: "POST", body: JSON.stringify({
+      ...payload, question: "Vì sao cây này phù hợp?", context_fingerprint: `advisor-context-v1:${"0".repeat(64)}`,
+    }),
+  });
+  assert.equal(changedContext.status, 409);
+  assert.equal(changedContext.body.error.code, "CONTEXT_CHANGED");
+
+  const unsupportedHistory = await request("/api/paddle-finder/advisor", {
+    method: "POST", body: JSON.stringify({
+      ...payload, question: "Giải thích kết quả", context_fingerprint: response.body.context_fingerprint,
+      history: [{ role: "user", content: "Hội thoại cũ" }],
+    }),
+  });
+  assert.equal(unsupportedHistory.status, 400);
+  assert.equal(unsupportedHistory.body.error.code, "VALIDATION_ERROR");
 
   const invalid = await request("/api/paddle-finder/recommendations", {
     method: "POST", body: JSON.stringify({ ...payload, answers: { ...payload.answers, budget_vnd: -1 } }),
