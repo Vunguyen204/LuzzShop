@@ -1,0 +1,154 @@
+{
+  "generated_at": "2026-11-27T11:58:46.119Z",
+  "endpoint": "http://127.0.0.1:11434/api/chat",
+  "model": "qwen3:8b-q4_K_M",
+  "config": {
+    "num_ctx": 4096,
+    "num_predict": 500,
+    "temperature": 0,
+    "seed": 42,
+    "concurrency": 1
+  },
+  "results": [
+    {
+      "id": "CB01",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB02",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB03",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB04",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB05",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB06",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB07",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB08",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB09",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB10",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB11",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB12",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB13",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB14",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB15",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB16",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB17",
+      "error": "Ollama HTTP 500: llama-server reported out-of-memory during startup: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB18",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB19",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    },
+    {
+      "id": "CB20",
+      "error": "Ollama HTTP 500: llama-server process has terminated: exit status 1: ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 3229999104\nggml_backend_buft_alloc_buffer_n_default: failed to allocate CUDA_Host buffer of size 3229999104\nerr",
+      "validation": {
+        "pass": false
+      }
+    }
+  ]
+}

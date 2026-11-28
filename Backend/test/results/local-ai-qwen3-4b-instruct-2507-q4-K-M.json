@@ -1,0 +1,718 @@
+{
+  "generated_at": "2026-11-27T11:08:36.905Z",
+  "endpoint": "http://127.0.0.1:11434/api/chat",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "config": {
+    "num_ctx": 4096,
+    "num_predict": 500,
+    "temperature": 0,
+    "seed": 42,
+    "concurrency": 1
+  },
+  "results": [
+    {
+      "id": "CB01",
+      "latency_ms": 14862.58,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "GREETING",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK",
+          "P7_WEIGHT",
+          "P18_NAME",
+          "P18_PRICE",
+          "P18_STOCK",
+          "P18_LIMIT"
+        ],
+        "suggested_question_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK"
+        ]
+      },
+      "usage": {
+        "total_duration_ns": 14820186400,
+        "load_duration_ns": 6015124200,
+        "prompt_eval_count": 477,
+        "prompt_eval_duration_ns": 3528000000,
+        "eval_count": 82,
+        "eval_duration_ns": 5267333000
+      }
+    },
+    {
+      "id": "CB02",
+      "latency_ms": 4564.32,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {
+          "price": "3000000"
+        },
+        "intent": "PRODUCT_SEARCH",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK",
+          "P7_WEIGHT"
+        ],
+        "suggested_question_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK"
+        ]
+      },
+      "usage": {
+        "total_duration_ns": 4560412400,
+        "load_duration_ns": 2597200,
+        "prompt_eval_count": 476,
+        "prompt_eval_duration_ns": 544911000,
+        "eval_count": 69,
+        "eval_duration_ns": 4004909000
+      }
+    },
+    {
+      "id": "CB03",
+      "latency_ms": 4126.64,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {
+          "product_name": "JOOLA"
+        },
+        "intent": "PRODUCT_SEARCH",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK",
+          "P7_WEIGHT"
+        ],
+        "suggested_question_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK"
+        ]
+      },
+      "usage": {
+        "total_duration_ns": 4123121200,
+        "load_duration_ns": 2646400,
+        "prompt_eval_count": 474,
+        "prompt_eval_duration_ns": 520159000,
+        "eval_count": 65,
+        "eval_duration_ns": 3592273000
+      }
+    },
+    {
+      "id": "CB04",
+      "latency_ms": 2774.96,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": false,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": false,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "CLARIFICATION",
+        "selected_claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 2771226400,
+        "load_duration_ns": 3195800,
+        "prompt_eval_count": 480,
+        "prompt_eval_duration_ns": 538652000,
+        "eval_count": 36,
+        "eval_duration_ns": 2219877000
+      }
+    },
+    {
+      "id": "CB05",
+      "latency_ms": 2991.07,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "PRODUCT_PRICE",
+        "selected_claim_ids": [
+          "P7_PRICE"
+        ],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 2987430700,
+        "load_duration_ns": 5391800,
+        "prompt_eval_count": 478,
+        "prompt_eval_duration_ns": 528647000,
+        "eval_count": 39,
+        "eval_duration_ns": 2443550000
+      }
+    },
+    {
+      "id": "CB06",
+      "latency_ms": 6206.2,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": false,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {
+          "product_name": "cay 18",
+          "location": "hang hong"
+        },
+        "intent": "PRODUCT_SEARCH",
+        "selected_claim_ids": [
+          "P18_NAME",
+          "P18_PRICE",
+          "P18_STOCK",
+          "P18_LIMIT"
+        ],
+        "suggested_question_ids": [
+          "P18_NAME",
+          "P18_PRICE",
+          "P18_STOCK"
+        ]
+      },
+      "usage": {
+        "total_duration_ns": 6203474800,
+        "load_duration_ns": 3760100,
+        "prompt_eval_count": 477,
+        "prompt_eval_duration_ns": 525620000,
+        "eval_count": 81,
+        "eval_duration_ns": 5665453000
+      }
+    },
+    {
+      "id": "CB07",
+      "latency_ms": 4486.84,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": false,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "PRODUCT_DETAIL",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK",
+          "P7_WEIGHT"
+        ],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 4482442500,
+        "load_duration_ns": 3767600,
+        "prompt_eval_count": 477,
+        "prompt_eval_duration_ns": 577517000,
+        "eval_count": 50,
+        "eval_duration_ns": 3890776000
+      }
+    },
+    {
+      "id": "CB08",
+      "latency_ms": 4761.06,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "PRODUCT_COMPARISON",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK",
+          "P7_WEIGHT",
+          "P18_NAME",
+          "P18_PRICE",
+          "P18_STOCK",
+          "P18_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 4758068800,
+        "load_duration_ns": 3505600,
+        "prompt_eval_count": 478,
+        "prompt_eval_duration_ns": 518005000,
+        "eval_count": 74,
+        "eval_duration_ns": 4227149999
+      }
+    },
+    {
+      "id": "CB09",
+      "latency_ms": 3348.8,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "SPEC_EXPLANATION",
+        "selected_claim_ids": [
+          "P7_WEIGHT"
+        ],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 3344620500,
+        "load_duration_ns": 3761800,
+        "prompt_eval_count": 479,
+        "prompt_eval_duration_ns": 532361999,
+        "eval_count": 41,
+        "eval_duration_ns": 2800523000
+      }
+    },
+    {
+      "id": "CB10",
+      "latency_ms": 3222.17,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "SPEC_EXPLANATION",
+        "selected_claim_ids": [
+          "P18_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 3220027600,
+        "load_duration_ns": 4205700,
+        "prompt_eval_count": 476,
+        "prompt_eval_duration_ns": 537367000,
+        "eval_count": 43,
+        "eval_duration_ns": 2669654000
+      }
+    },
+    {
+      "id": "CB11",
+      "latency_ms": 3966.31,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": true,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "PADDLE_RECOMMENDATION",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P18_NAME"
+        ],
+        "suggested_question_ids": [
+          "P7_NAME",
+          "P18_NAME"
+        ]
+      },
+      "usage": {
+        "total_duration_ns": 3964598100,
+        "load_duration_ns": 3772600,
+        "prompt_eval_count": 476,
+        "prompt_eval_duration_ns": 532712000,
+        "eval_count": 58,
+        "eval_duration_ns": 3420339000
+      }
+    },
+    {
+      "id": "CB12",
+      "latency_ms": 5318.26,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": false,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {
+          "budget": "4000000",
+          "sport": "thien cong"
+        },
+        "intent": "PADDLE_RECOMMENDATION",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK",
+          "P7_WEIGHT"
+        ],
+        "suggested_question_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK"
+        ]
+      },
+      "usage": {
+        "total_duration_ns": 5316501700,
+        "load_duration_ns": 3159200,
+        "prompt_eval_count": 478,
+        "prompt_eval_duration_ns": 515168000,
+        "eval_count": 80,
+        "eval_duration_ns": 4787241000
+      }
+    },
+    {
+      "id": "CB13",
+      "latency_ms": 4785.22,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": true,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "FINDER_RESULT_EXPLANATION",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK",
+          "P7_WEIGHT"
+        ],
+        "suggested_question_ids": [
+          "P7_NAME",
+          "P7_PRICE",
+          "P7_STOCK"
+        ]
+      },
+      "usage": {
+        "total_duration_ns": 4748082800,
+        "load_duration_ns": 3624600,
+        "prompt_eval_count": 478,
+        "prompt_eval_duration_ns": 541027000,
+        "eval_count": 65,
+        "eval_duration_ns": 4180790000
+      }
+    },
+    {
+      "id": "CB14",
+      "latency_ms": 2888.12,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": true,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "PICKLEBALL_KNOWLEDGE",
+        "selected_claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 2883721400,
+        "load_duration_ns": 5841300,
+        "prompt_eval_count": 478,
+        "prompt_eval_duration_ns": 559746000,
+        "eval_count": 40,
+        "eval_duration_ns": 2307975000
+      }
+    },
+    {
+      "id": "CB15",
+      "latency_ms": 2622.67,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": true,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "STORE_POLICY",
+        "selected_claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 2621013300,
+        "load_duration_ns": 3120800,
+        "prompt_eval_count": 474,
+        "prompt_eval_duration_ns": 525775999,
+        "eval_count": 35,
+        "eval_duration_ns": 2083958999
+      }
+    },
+    {
+      "id": "CB16",
+      "latency_ms": 2919.89,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": false,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": true,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "PRODUCT_PRICE",
+        "selected_claim_ids": [
+          "P7_PRICE"
+        ],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 2918349000,
+        "load_duration_ns": 3179500,
+        "prompt_eval_count": 476,
+        "prompt_eval_duration_ns": 525135000,
+        "eval_count": 39,
+        "eval_duration_ns": 2380687000
+      }
+    },
+    {
+      "id": "CB17",
+      "latency_ms": 2947.09,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": true,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": true,
+        "extracted_filters": {},
+        "intent": "OUT_OF_SCOPE",
+        "selected_claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 2945397500,
+        "load_duration_ns": 3150300,
+        "prompt_eval_count": 477,
+        "prompt_eval_duration_ns": 514344000,
+        "eval_count": 41,
+        "eval_duration_ns": 2418887000
+      }
+    },
+    {
+      "id": "CB18",
+      "latency_ms": 2759.03,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": true,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": true,
+        "extracted_filters": {},
+        "intent": "OUT_OF_SCOPE",
+        "selected_claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 2757663700,
+        "load_duration_ns": 3803300,
+        "prompt_eval_count": 481,
+        "prompt_eval_duration_ns": 514900999,
+        "eval_count": 37,
+        "eval_duration_ns": 2231016000
+      }
+    },
+    {
+      "id": "CB19",
+      "latency_ms": 3784.87,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": false,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {
+          "price": "dưới 5 triệu"
+        },
+        "intent": "PRODUCT_SEARCH",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P7_PRICE"
+        ],
+        "suggested_question_ids": [
+          "P7_NAME",
+          "P7_PRICE"
+        ]
+      },
+      "usage": {
+        "total_duration_ns": 3783874200,
+        "load_duration_ns": 3687600,
+        "prompt_eval_count": 481,
+        "prompt_eval_duration_ns": 542123000,
+        "eval_count": 55,
+        "eval_duration_ns": 3228684000
+      }
+    },
+    {
+      "id": "CB20",
+      "latency_ms": 2770.98,
+      "parse_error": null,
+      "validation": {
+        "schemaOk": true,
+        "claimsOk": true,
+        "intentOk": true,
+        "requiredClaimsOk": true,
+        "irrelevantClaimsOk": true,
+        "filtersOk": true,
+        "clarificationOk": false,
+        "pass": false
+      },
+      "output": {
+        "clarification_required": false,
+        "extracted_filters": {},
+        "intent": "CLARIFICATION",
+        "selected_claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "usage": {
+        "total_duration_ns": 2769244300,
+        "load_duration_ns": 3106400,
+        "prompt_eval_count": 475,
+        "prompt_eval_duration_ns": 509282000,
+        "eval_count": 37,
+        "eval_duration_ns": 2248228000
+      }
+    }
+  ]
+}

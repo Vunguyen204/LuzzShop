@@ -1,0 +1,568 @@
+{
+  "model": "qwen3:8b-q4_K_M",
+  "started_at": "2026-11-27T11:57:43.834Z",
+  "ended_at": "2026-11-27T11:58:47.348Z",
+  "exit_code": 0,
+  "signal": null,
+  "sample_count": 61,
+  "summary": {
+    "ram_free_min_bytes": 6260633600,
+    "ram_used_peak_bytes": 10748325888,
+    "vram_used_peak_mib": 1691,
+    "gpu_util_peak_pct": 6,
+    "gpu_temp_peak_c": 58
+  },
+  "samples": [
+    {
+      "at": "2026-11-27T11:57:44.911Z",
+      "ram_free_bytes": 6464266240,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 50,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:46.046Z",
+      "ram_free_bytes": 6445838336,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 50,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:46.946Z",
+      "ram_free_bytes": 6372986880,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 50,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:48.054Z",
+      "ram_free_bytes": 6455472128,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 5,
+      "gpu_temp_c": 51,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:49.169Z",
+      "ram_free_bytes": 6433083392,
+      "vram_used_mib": 8,
+      "vram_free_mib": 3927,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 51,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:49.960Z",
+      "ram_free_bytes": 6342160384,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 52,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:51.036Z",
+      "ram_free_bytes": 6495780864,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 5,
+      "gpu_temp_c": 52,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:52.130Z",
+      "ram_free_bytes": 6441562112,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 52,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:53.002Z",
+      "ram_free_bytes": 6376763392,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 52,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:53.996Z",
+      "ram_free_bytes": 6671175680,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 5,
+      "gpu_temp_c": 53,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:55.002Z",
+      "ram_free_bytes": 6391607296,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 53,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:56.032Z",
+      "ram_free_bytes": 6366363648,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 53,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:57.216Z",
+      "ram_free_bytes": 6447517696,
+      "vram_used_mib": 8,
+      "vram_free_mib": 3927,
+      "gpu_util_pct": 5,
+      "gpu_temp_c": 54,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:58.049Z",
+      "ram_free_bytes": 6430744576,
+      "vram_used_mib": 9,
+      "vram_free_mib": 3927,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 54,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:57:59.058Z",
+      "ram_free_bytes": 6336593920,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 54,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:00.633Z",
+      "ram_free_bytes": 6488428544,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 54,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:01.085Z",
+      "ram_free_bytes": 6666665984,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 54,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:02.077Z",
+      "ram_free_bytes": 6380314624,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 54,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:03.092Z",
+      "ram_free_bytes": 6469869568,
+      "vram_used_mib": 28,
+      "vram_free_mib": 3907,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 54,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:04.113Z",
+      "ram_free_bytes": 6449405952,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 5,
+      "gpu_temp_c": 54,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:05.124Z",
+      "ram_free_bytes": 6357184512,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 55,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:06.116Z",
+      "ram_free_bytes": 6587957248,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 55,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:07.281Z",
+      "ram_free_bytes": 6448558080,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 5,
+      "gpu_temp_c": 55,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:08.146Z",
+      "ram_free_bytes": 6372151296,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 55,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:09.154Z",
+      "ram_free_bytes": 6662901760,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 55,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:10.162Z",
+      "ram_free_bytes": 6381703168,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 6,
+      "gpu_temp_c": 55,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:11.174Z",
+      "ram_free_bytes": 6367830016,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 55,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:12.201Z",
+      "ram_free_bytes": 6480400384,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 3,
+      "gpu_temp_c": 55,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:13.181Z",
+      "ram_free_bytes": 6363144192,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 4,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:14.197Z",
+      "ram_free_bytes": 6361063424,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:15.619Z",
+      "ram_free_bytes": 6501953536,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:16.339Z",
+      "ram_free_bytes": 6456930304,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:17.222Z",
+      "ram_free_bytes": 6384267264,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:18.236Z",
+      "ram_free_bytes": 6396903424,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:19.279Z",
+      "ram_free_bytes": 6457942016,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 5,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:20.259Z",
+      "ram_free_bytes": 6359773184,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:21.267Z",
+      "ram_free_bytes": 6673760256,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:22.278Z",
+      "ram_free_bytes": 6576398336,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:23.285Z",
+      "ram_free_bytes": 6367518720,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:24.295Z",
+      "ram_free_bytes": 6377525248,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:25.626Z",
+      "ram_free_bytes": 6519578624,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:26.334Z",
+      "ram_free_bytes": 6448607232,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 56,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:27.323Z",
+      "ram_free_bytes": 6349684736,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:28.353Z",
+      "ram_free_bytes": 6521577472,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:29.476Z",
+      "ram_free_bytes": 6495133696,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:30.360Z",
+      "ram_free_bytes": 6384078848,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:31.386Z",
+      "ram_free_bytes": 6522937344,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:32.395Z",
+      "ram_free_bytes": 6366814208,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 6,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:33.409Z",
+      "ram_free_bytes": 6354464768,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:34.574Z",
+      "ram_free_bytes": 6449750016,
+      "vram_used_mib": 8,
+      "vram_free_mib": 3927,
+      "gpu_util_pct": 6,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:35.422Z",
+      "ram_free_bytes": 6378094592,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 6,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:36.437Z",
+      "ram_free_bytes": 6351781888,
+      "vram_used_mib": 1691,
+      "vram_free_mib": 2245,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:37.504Z",
+      "ram_free_bytes": 6494334976,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:38.449Z",
+      "ram_free_bytes": 6372519936,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 57,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:39.444Z",
+      "ram_free_bytes": 6396243968,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 58,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:40.552Z",
+      "ram_free_bytes": 6536339456,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 0,
+      "gpu_temp_c": 58,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:41.650Z",
+      "ram_free_bytes": 6447620096,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 58,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:42.484Z",
+      "ram_free_bytes": 6388350976,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 58,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:43.475Z",
+      "ram_free_bytes": 6689312768,
+      "vram_used_mib": 0,
+      "vram_free_mib": 3935,
+      "gpu_util_pct": 5,
+      "gpu_temp_c": 58,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:44.484Z",
+      "ram_free_bytes": 6396129280,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 2,
+      "gpu_temp_c": 58,
+      "nvidia_smi_error": null
+    },
+    {
+      "at": "2026-11-27T11:58:45.511Z",
+      "ram_free_bytes": 6260633600,
+      "vram_used_mib": 49,
+      "vram_free_mib": 3887,
+      "gpu_util_pct": 1,
+      "gpu_temp_c": 58,
+      "nvidia_smi_error": null
+    }
+  ],
+  "benchmark_stdout": "{\n  \"model\": \"qwen3:8b-q4_K_M\",\n  \"total\": 20,\n  \"passed\": 0,\n  \"file\": \"D:\\\\Hoc\\\\DoAnTotNghiep\\\\LuzzShop\\\\Backend\\\\test\\\\results\\\\local-ai-qwen3-8b-q4-K-M.json\"\n}",
+  "benchmark_stderr": ""
+}

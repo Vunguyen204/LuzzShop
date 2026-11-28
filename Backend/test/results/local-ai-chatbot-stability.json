@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-11-27T16:05:21.508Z",
+  "endpoint": "http://127.0.0.1:11434",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "config": {
+    "num_ctx": 4096,
+    "concurrency": 1,
+    "thinking": false,
+    "automatic_retry": false
+  },
+  "health": {
+    "ok": true,
+    "version": "0.40.18"
+  },
+  "before": {
+    "memory": {
+      "free_ram_mb": 5261,
+      "total_ram_mb": 16221
+    },
+    "gpu": {
+      "used_vram_mb": 0,
+      "free_vram_mb": 3935,
+      "utilization_percent": 0,
+      "temperature_c": 52
+    }
+  },
+  "results": [],
+  "reload_check": null,
+  "after": {
+    "memory": {
+      "free_ram_mb": 5281,
+      "total_ram_mb": 16221
+    },
+    "gpu": {
+      "used_vram_mb": 0,
+      "free_vram_mb": 3935,
+      "utilization_percent": 0,
+      "temperature_c": 54
+    }
+  },
+  "status": "FAIL_FAST",
+  "error": "Ollama HTTP 500"
+}

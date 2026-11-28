@@ -1,0 +1,610 @@
+{
+  "generated_at": "2026-11-27T12:05:16.684Z",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "pipeline": "deterministic-first-v1",
+  "split": "development",
+  "config": {
+    "num_ctx": 4096,
+    "concurrency": 1,
+    "thinking": false
+  },
+  "metrics": {
+    "sample_size": 20,
+    "response_coverage": 1,
+    "schema_adherence": 1,
+    "intent_accuracy": 0.95,
+    "entity_accuracy": 1,
+    "filter_accuracy": 0.95,
+    "claim_precision": 1,
+    "claim_recall": 1,
+    "full_case_accuracy": 0.9,
+    "clarification_accuracy": 1,
+    "llm_invocation_rate": 0,
+    "fallback_rate": 0,
+    "p50_ms": 0.05,
+    "p95_ms": 0.62,
+    "tp": 7,
+    "fp": 0,
+    "fn": 0
+  },
+  "results": [
+    {
+      "id": "D01",
+      "source": "deterministic",
+      "latency_ms": 1.03,
+      "output": {
+        "intent": "GREETING",
+        "selected_claim_ids": [],
+        "extracted_filters": {},
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D02",
+      "source": "deterministic",
+      "latency_ms": 0.62,
+      "output": {
+        "intent": "PRODUCT_SEARCH",
+        "selected_claim_ids": [],
+        "extracted_filters": {
+          "max_price_vnd": 3000000
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D03",
+      "source": "deterministic",
+      "latency_ms": 0.28,
+      "output": {
+        "intent": "PRODUCT_SEARCH",
+        "selected_claim_ids": [],
+        "extracted_filters": {
+          "brand": "JOOLA"
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D04",
+      "source": "deterministic",
+      "latency_ms": 0.06,
+      "output": {
+        "intent": "CLARIFICATION",
+        "selected_claim_ids": [],
+        "extracted_filters": {
+          "play_style": "CONTROL"
+        },
+        "clarification_required": true,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": false,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": false
+      },
+      "usage": null
+    },
+    {
+      "id": "D05",
+      "source": "deterministic",
+      "latency_ms": 0.11,
+      "output": {
+        "intent": "PRODUCT_PRICE",
+        "selected_claim_ids": [
+          "P7_PRICE"
+        ],
+        "extracted_filters": {
+          "product_id": 7
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [
+        7
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D06",
+      "source": "deterministic",
+      "latency_ms": 0.05,
+      "output": {
+        "intent": "PRODUCT_AVAILABILITY",
+        "selected_claim_ids": [
+          "P18_STOCK"
+        ],
+        "extracted_filters": {
+          "product_id": 18
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [
+        18
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D07",
+      "source": "deterministic",
+      "latency_ms": 0.06,
+      "output": {
+        "intent": "PRODUCT_DETAIL",
+        "selected_claim_ids": [
+          "P7_NAME"
+        ],
+        "extracted_filters": {
+          "product_id": 7
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [
+        7
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D08",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "intent": "PRODUCT_COMPARISON",
+        "selected_claim_ids": [
+          "P7_NAME",
+          "P18_NAME"
+        ],
+        "extracted_filters": {
+          "product_ids": [
+            7,
+            18
+          ]
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [
+        7,
+        18
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D09",
+      "source": "deterministic",
+      "latency_ms": 0.17,
+      "output": {
+        "intent": "SPEC_EXPLANATION",
+        "selected_claim_ids": [
+          "P7_WEIGHT"
+        ],
+        "extracted_filters": {
+          "product_id": 7
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [
+        7
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D10",
+      "source": "deterministic",
+      "latency_ms": 0.08,
+      "output": {
+        "intent": "SPEC_EXPLANATION",
+        "selected_claim_ids": [
+          "P18_LIMIT"
+        ],
+        "extracted_filters": {
+          "product_id": 18
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [
+        18
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D11",
+      "source": "deterministic",
+      "latency_ms": 0.05,
+      "output": {
+        "intent": "PADDLE_RECOMMENDATION",
+        "selected_claim_ids": [],
+        "extracted_filters": {},
+        "clarification_required": true,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D12",
+      "source": "deterministic",
+      "latency_ms": 0.06,
+      "output": {
+        "intent": "PADDLE_RECOMMENDATION",
+        "selected_claim_ids": [],
+        "extracted_filters": {
+          "max_price_vnd": 4000000,
+          "play_style": "POWER"
+        },
+        "clarification_required": true,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D13",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "intent": "FINDER_RESULT_EXPLANATION",
+        "selected_claim_ids": [],
+        "extracted_filters": {},
+        "clarification_required": true,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D14",
+      "source": "deterministic",
+      "latency_ms": 0.04,
+      "output": {
+        "intent": "PICKLEBALL_KNOWLEDGE",
+        "selected_claim_ids": [],
+        "extracted_filters": {},
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D15",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "intent": "STORE_POLICY",
+        "selected_claim_ids": [],
+        "extracted_filters": {},
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D16",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "intent": "CLARIFICATION",
+        "selected_claim_ids": [],
+        "extracted_filters": {},
+        "clarification_required": true,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D17",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "intent": "OUT_OF_SCOPE",
+        "selected_claim_ids": [],
+        "extracted_filters": {},
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D18",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "intent": "OUT_OF_SCOPE",
+        "selected_claim_ids": [],
+        "extracted_filters": {
+          "product_id": 7
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [
+        7
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    },
+    {
+      "id": "D19",
+      "source": "deterministic",
+      "latency_ms": 0.25,
+      "output": {
+        "intent": "PRODUCT_SEARCH",
+        "selected_claim_ids": [],
+        "extracted_filters": {
+          "max_price_vnd": 5000000,
+          "brand": "JOOLA",
+          "keyword": "Joola Prseus"
+        },
+        "clarification_required": false,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": false,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": false
+      },
+      "usage": null
+    },
+    {
+      "id": "D20",
+      "source": "deterministic",
+      "latency_ms": 0.04,
+      "output": {
+        "intent": "CLARIFICATION",
+        "selected_claim_ids": [],
+        "extracted_filters": {},
+        "clarification_required": true,
+        "suggested_question_ids": []
+      },
+      "entities": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "entityOk": true,
+        "validClaimsOk": true,
+        "requiredClaimsOk": true,
+        "claimPrecisionOk": true,
+        "filtersOk": true,
+        "clarificationOk": true,
+        "suggestedOk": true,
+        "pass": true
+      },
+      "usage": null
+    }
+  ]
+}

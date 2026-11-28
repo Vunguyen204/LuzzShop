@@ -1,0 +1,112 @@
+{
+  "generated_at": "2026-11-28T04:06:11.307Z",
+  "database": "luzzshop_5e_uat_13904_1795795849350",
+  "api_base": "http://127.0.0.1:5055",
+  "feature_flags": {
+    "chatbot": true,
+    "advisor": true,
+    "mock": true,
+    "ollama": false,
+    "gemini": false
+  },
+  "checks": [
+    {
+      "name": "database target is the verified disposable clone",
+      "status": "PASS",
+      "database": "luzzshop_5e_uat_13904_1795795849350"
+    },
+    {
+      "name": "product listing and detail use clone catalog",
+      "status": "PASS",
+      "product_id": 31
+    },
+    {
+      "name": "Finder budget, stock, evidence and deterministic rank",
+      "status": "PASS",
+      "results": [
+        {
+          "id": 18,
+          "rank": 1,
+          "score": 92
+        },
+        {
+          "id": 7,
+          "rank": 2,
+          "score": 64
+        },
+        {
+          "id": 24,
+          "rank": 3,
+          "score": 64
+        },
+        {
+          "id": 20,
+          "rank": 4,
+          "score": 64
+        },
+        {
+          "id": 21,
+          "rank": 5,
+          "score": 64
+        }
+      ]
+    },
+    {
+      "name": "Finder criteria can be changed and rerun",
+      "status": "PASS",
+      "result_count": 1
+    },
+    {
+      "name": "Finder empty-result contract",
+      "status": "PASS"
+    },
+    {
+      "name": "Finder validation error contract",
+      "status": "PASS"
+    },
+    {
+      "name": "Finder Advisor preserves authoritative rank",
+      "status": "PASS",
+      "provider_mode": "DETERMINISTIC"
+    },
+    {
+      "name": "mock-assisted Advisor cannot override status, claims, score or rank",
+      "status": "PASS"
+    },
+    {
+      "name": "Finder Advisor CONTEXT_CHANGED",
+      "status": "PASS"
+    },
+    {
+      "name": "Chatbot deterministic catalog, links and CB09/CB10 limitations",
+      "status": "PASS"
+    },
+    {
+      "name": "Chatbot multi-turn collects all six Finder criteria before ranking",
+      "status": "PASS",
+      "product_ids": [
+        18,
+        7,
+        24
+      ]
+    },
+    {
+      "name": "Chatbot session ownership and reset",
+      "status": "PASS"
+    },
+    {
+      "name": "Ollama-off fallback and prompt-injection refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "guest checkout, stock consistency and idempotency on clone",
+      "status": "PASS",
+      "order_id": 16,
+      "variant_id": 1
+    }
+  ],
+  "summary": {
+    "pass": 14,
+    "fail": 0
+  }
+}

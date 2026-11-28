@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-11-27T19:40:00+07:00",
+  "endpoint": "http://127.0.0.1:11434",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "operation": "single_intent_classification_after_live_smoke",
+  "result": "FAIL_FAST",
+  "http_status": 500,
+  "provider_code": "UNAVAILABLE",
+  "sanitized_root_cause": "llama-server exited with Windows 0xc0000409 during CUDA PTX JIT compilation",
+  "retry_performed": false,
+  "cloud_fallback_performed": false
+}

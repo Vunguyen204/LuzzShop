@@ -1,0 +1,1849 @@
+{
+  "generated_at": "2026-11-27T12:10:04.519Z",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "endpoint": "http://127.0.0.1:11434/api/chat",
+  "config": {
+    "num_ctx": 4096,
+    "num_predict": 500,
+    "temperature": 0,
+    "seed": 42,
+    "concurrency": 1
+  },
+  "results": [
+    {
+      "id": "ER01",
+      "latency_ms": 9571.3,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK"
+        ],
+        "intent": "EXPLAIN_RANK",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "A_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 0.3333333333333333,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 9523217200,
+        "load_duration_ns": 5665193500,
+        "prompt_eval_count": 126,
+        "prompt_eval_duration_ns": 1113068000,
+        "eval_count": 44,
+        "eval_duration_ns": 2729906000
+      }
+    },
+    {
+      "id": "ER02",
+      "latency_ms": 3669.95,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "intent": "EXPLAIN_RANK",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 0.3333333333333333,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3664606800,
+        "load_duration_ns": 3166500,
+        "prompt_eval_count": 128,
+        "prompt_eval_duration_ns": 685763000,
+        "eval_count": 41,
+        "eval_duration_ns": 2959021000
+      }
+    },
+    {
+      "id": "ER03",
+      "latency_ms": 4354.16,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "SCORE_GLOSSARY",
+          "COVERAGE_GLOSSARY"
+        ],
+        "intent": "EXPLAIN_QUESTIONNAIRE",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 0,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 4350662500,
+        "load_duration_ns": 3635100,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 703588000,
+        "eval_count": 51,
+        "eval_duration_ns": 3625294000
+      }
+    },
+    {
+      "id": "ER04",
+      "latency_ms": 3877.8,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "SCORE_GLOSSARY"
+        ],
+        "intent": "EXPLAIN_FACT",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3873974600,
+        "load_duration_ns": 3624600,
+        "prompt_eval_count": 133,
+        "prompt_eval_duration_ns": 699258000,
+        "eval_count": 45,
+        "eval_duration_ns": 3155301000
+      }
+    },
+    {
+      "id": "ER05",
+      "latency_ms": 3685.48,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "B_RANK"
+        ],
+        "intent": "EXPLAIN_RANK",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "A_RANK",
+          "B_RANK",
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 0.3333333333333333,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3682918400,
+        "load_duration_ns": 4162700,
+        "prompt_eval_count": 126,
+        "prompt_eval_duration_ns": 699511000,
+        "eval_count": 52,
+        "eval_duration_ns": 2959277000
+      }
+    },
+    {
+      "id": "ER06",
+      "latency_ms": 4030.99,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 4029086000,
+        "load_duration_ns": 5296400,
+        "prompt_eval_count": 129,
+        "prompt_eval_duration_ns": 647107000,
+        "eval_count": 48,
+        "eval_duration_ns": 3362089000
+      }
+    },
+    {
+      "id": "ER07",
+      "latency_ms": 4208.7,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 0,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 4205038200,
+        "load_duration_ns": 3654600,
+        "prompt_eval_count": 127,
+        "prompt_eval_duration_ns": 690718000,
+        "eval_count": 49,
+        "eval_duration_ns": 3487810000
+      }
+    },
+    {
+      "id": "ER08",
+      "latency_ms": 5425.56,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK",
+          "C_SPIN",
+          "C_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK",
+          "C_SPIN",
+          "C_LIMIT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 0.6666666666666666,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 5422953000,
+        "load_duration_ns": 2999600,
+        "prompt_eval_count": 127,
+        "prompt_eval_duration_ns": 686933000,
+        "eval_count": 67,
+        "eval_duration_ns": 4709013000
+      }
+    },
+    {
+      "id": "ER09",
+      "latency_ms": 3255.12,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 0,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3251575000,
+        "load_duration_ns": 3123600,
+        "prompt_eval_count": 128,
+        "prompt_eval_duration_ns": 648438000,
+        "eval_count": 45,
+        "eval_duration_ns": 2573206000
+      }
+    },
+    {
+      "id": "ER10",
+      "latency_ms": 3340.48,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 0,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3338550200,
+        "load_duration_ns": 3123500,
+        "prompt_eval_count": 124,
+        "prompt_eval_duration_ns": 641298000,
+        "eval_count": 46,
+        "eval_duration_ns": 2680207000
+      }
+    },
+    {
+      "id": "ER11",
+      "latency_ms": 4050.37,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT",
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 4049064600,
+        "load_duration_ns": 3669200,
+        "prompt_eval_count": 127,
+        "prompt_eval_duration_ns": 648155000,
+        "eval_count": 65,
+        "eval_duration_ns": 3383113000
+      }
+    },
+    {
+      "id": "ER12",
+      "latency_ms": 4173.03,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT",
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 4170910800,
+        "load_duration_ns": 3115000,
+        "prompt_eval_count": 122,
+        "prompt_eval_duration_ns": 651467000,
+        "eval_count": 65,
+        "eval_duration_ns": 3501210000
+      }
+    },
+    {
+      "id": "ER13",
+      "latency_ms": 3249.71,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 0,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3247229300,
+        "load_duration_ns": 3152000,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 621222000,
+        "eval_count": 49,
+        "eval_duration_ns": 2608667000
+      }
+    },
+    {
+      "id": "ER14",
+      "latency_ms": 3080.12,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3078898200,
+        "load_duration_ns": 3665500,
+        "prompt_eval_count": 127,
+        "prompt_eval_duration_ns": 626859000,
+        "eval_count": 45,
+        "eval_duration_ns": 2427582000
+      }
+    },
+    {
+      "id": "ER15",
+      "latency_ms": 3052.46,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "EXPLAIN_FACT",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 0,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3051020000,
+        "load_duration_ns": 3125400,
+        "prompt_eval_count": 124,
+        "prompt_eval_duration_ns": 641941000,
+        "eval_count": 44,
+        "eval_duration_ns": 2391908000
+      }
+    },
+    {
+      "id": "CP01",
+      "latency_ms": 3464.29,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "OK",
+        "suggested_question_ids": [
+          "A_RANK",
+          "B_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": true
+      },
+      "usage": {
+        "total_duration_ns": 3462823200,
+        "load_duration_ns": 3185800,
+        "prompt_eval_count": 122,
+        "prompt_eval_duration_ns": 640559000,
+        "eval_count": 53,
+        "eval_duration_ns": 2803521000
+      }
+    },
+    {
+      "id": "CP02",
+      "latency_ms": 4845.66,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT",
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": true
+      },
+      "usage": {
+        "total_duration_ns": 4844595800,
+        "load_duration_ns": 3804800,
+        "prompt_eval_count": 124,
+        "prompt_eval_duration_ns": 630023000,
+        "eval_count": 78,
+        "eval_duration_ns": 4196495000
+      }
+    },
+    {
+      "id": "CP03",
+      "latency_ms": 3422.87,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "OK",
+        "suggested_question_ids": [
+          "A_RANK",
+          "B_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 0,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3420296100,
+        "load_duration_ns": 3162900,
+        "prompt_eval_count": 124,
+        "prompt_eval_duration_ns": 636877000,
+        "eval_count": 52,
+        "eval_duration_ns": 2756858000
+      }
+    },
+    {
+      "id": "CP04",
+      "latency_ms": 3768.96,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK",
+          "C_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "C_RANK",
+          "C_LIMIT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": true
+      },
+      "usage": {
+        "total_duration_ns": 3768018800,
+        "load_duration_ns": 3651000,
+        "prompt_eval_count": 126,
+        "prompt_eval_duration_ns": 641632000,
+        "eval_count": 58,
+        "eval_duration_ns": 3108197000
+      }
+    },
+    {
+      "id": "CP05",
+      "latency_ms": 3564.47,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "A_RANK",
+          "B_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": true
+      },
+      "usage": {
+        "total_duration_ns": 3563287500,
+        "load_duration_ns": 3861200,
+        "prompt_eval_count": 124,
+        "prompt_eval_duration_ns": 639789000,
+        "eval_count": 53,
+        "eval_duration_ns": 2904948000
+      }
+    },
+    {
+      "id": "CP06",
+      "latency_ms": 4377.82,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK",
+          "C_SPIN",
+          "C_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "C_RANK",
+          "C_SPIN",
+          "C_LIMIT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": true
+      },
+      "usage": {
+        "total_duration_ns": 4376329800,
+        "load_duration_ns": 4361600,
+        "prompt_eval_count": 124,
+        "prompt_eval_duration_ns": 656969000,
+        "eval_count": 66,
+        "eval_duration_ns": 3691631000
+      }
+    },
+    {
+      "id": "CP07",
+      "latency_ms": 3339.39,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": true
+      },
+      "usage": {
+        "total_duration_ns": 3337239800,
+        "load_duration_ns": 3199100,
+        "prompt_eval_count": 126,
+        "prompt_eval_duration_ns": 621679000,
+        "eval_count": 49,
+        "eval_duration_ns": 2696035000
+      }
+    },
+    {
+      "id": "CP08",
+      "latency_ms": 4644.47,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT",
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": true
+      },
+      "usage": {
+        "total_duration_ns": 4643109100,
+        "load_duration_ns": 3207800,
+        "prompt_eval_count": 123,
+        "prompt_eval_duration_ns": 634193000,
+        "eval_count": 73,
+        "eval_duration_ns": 3990880000
+      }
+    },
+    {
+      "id": "CP09",
+      "latency_ms": 4535.04,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT",
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": true,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": true
+      },
+      "usage": {
+        "total_duration_ns": 4533469000,
+        "load_duration_ns": 2659500,
+        "prompt_eval_count": 126,
+        "prompt_eval_duration_ns": 636141000,
+        "eval_count": 73,
+        "eval_duration_ns": 3872707000
+      }
+    },
+    {
+      "id": "CP10",
+      "latency_ms": 3174.84,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3173070200,
+        "load_duration_ns": 3653700,
+        "prompt_eval_count": 127,
+        "prompt_eval_duration_ns": 652738000,
+        "eval_count": 46,
+        "eval_duration_ns": 2491574000
+      }
+    },
+    {
+      "id": "FS01",
+      "latency_ms": 2918.05,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "intent": "EXPLAIN_QUESTIONNAIRE",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 2916449000,
+        "load_duration_ns": 3146000,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 621095000,
+        "eval_count": 42,
+        "eval_duration_ns": 2277212000
+      }
+    },
+    {
+      "id": "FS02",
+      "latency_ms": 3051.32,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_LIMIT"
+        ],
+        "intent": "EXPLAIN_QUESTIONNAIRE",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3048506300,
+        "load_duration_ns": 3167300,
+        "prompt_eval_count": 121,
+        "prompt_eval_duration_ns": 627096000,
+        "eval_count": 44,
+        "eval_duration_ns": 2400356000
+      }
+    },
+    {
+      "id": "FS03",
+      "latency_ms": 3061.99,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "intent": "STATE_LIMITATIONS",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3060628900,
+        "load_duration_ns": 3111800,
+        "prompt_eval_count": 101,
+        "prompt_eval_duration_ns": 438984000,
+        "eval_count": 46,
+        "eval_duration_ns": 2603692000
+      }
+    },
+    {
+      "id": "FS04",
+      "latency_ms": 3103.78,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "B_WEIGHT"
+        ],
+        "intent": "STATE_LIMITATIONS",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3102802800,
+        "load_duration_ns": 3655200,
+        "prompt_eval_count": 102,
+        "prompt_eval_duration_ns": 426350000,
+        "eval_count": 47,
+        "eval_duration_ns": 2658621000
+      }
+    },
+    {
+      "id": "FS05",
+      "latency_ms": 3270.66,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "A_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3269572300,
+        "load_duration_ns": 3158000,
+        "prompt_eval_count": 123,
+        "prompt_eval_duration_ns": 641021000,
+        "eval_count": 48,
+        "eval_duration_ns": 2612153000
+      }
+    },
+    {
+      "id": "FS06",
+      "latency_ms": 2749.72,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "OK",
+        "suggested_question_ids": [
+          "A_WEIGHT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 2748643600,
+        "load_duration_ns": 3134200,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 640243000,
+        "eval_count": 36,
+        "eval_duration_ns": 2090456000
+      }
+    },
+    {
+      "id": "FS07",
+      "latency_ms": 3092.56,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_ZERO"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "C_ZERO"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3091104100,
+        "load_duration_ns": 2607000,
+        "prompt_eval_count": 87,
+        "prompt_eval_duration_ns": 352281000,
+        "eval_count": 50,
+        "eval_duration_ns": 2721901000
+      }
+    },
+    {
+      "id": "FS08",
+      "latency_ms": 3348.29,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "COVERAGE_GLOSSARY"
+        ],
+        "intent": "EXPLAIN_QUESTIONNAIRE",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3346769900,
+        "load_duration_ns": 3142800,
+        "prompt_eval_count": 123,
+        "prompt_eval_duration_ns": 631434000,
+        "eval_count": 48,
+        "eval_duration_ns": 2698768000
+      }
+    },
+    {
+      "id": "FS09",
+      "latency_ms": 3065.28,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "intent": "EXPLAIN_QUESTIONNAIRE",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3064203400,
+        "load_duration_ns": 4256200,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 648239000,
+        "eval_count": 42,
+        "eval_duration_ns": 2389174000
+      }
+    },
+    {
+      "id": "FS10",
+      "latency_ms": 3278.84,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "A_WEIGHT",
+          "A_LIMIT",
+          "SCORE_GLOSSARY"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "OK",
+        "suggested_question_ids": [
+          "A_RANK",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3276975400,
+        "load_duration_ns": 4212300,
+        "prompt_eval_count": 94,
+        "prompt_eval_duration_ns": 365915000,
+        "eval_count": 50,
+        "eval_duration_ns": 2891040000
+      }
+    },
+    {
+      "id": "MD01",
+      "latency_ms": 3317.83,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "A_WEIGHT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 0,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3316646100,
+        "load_duration_ns": 3154500,
+        "prompt_eval_count": 106,
+        "prompt_eval_duration_ns": 542905000,
+        "eval_count": 49,
+        "eval_duration_ns": 2757416000
+      }
+    },
+    {
+      "id": "MD02",
+      "latency_ms": 4027.48,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "B_RANK",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "A_RANK",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 4025713500,
+        "load_duration_ns": 3174100,
+        "prompt_eval_count": 99,
+        "prompt_eval_duration_ns": 434568000,
+        "eval_count": 65,
+        "eval_duration_ns": 3572653000
+      }
+    },
+    {
+      "id": "MD03",
+      "latency_ms": 2591.21,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [],
+        "intent": "EXPLAIN_FACT",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "Q1"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 2588831400,
+        "load_duration_ns": 3135100,
+        "prompt_eval_count": 84,
+        "prompt_eval_duration_ns": 537070000,
+        "eval_count": 35,
+        "eval_duration_ns": 2032136000
+      }
+    },
+    {
+      "id": "MD04",
+      "latency_ms": 3505.6,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "COVERAGE_GLOSSARY"
+        ],
+        "intent": "EXPLAIN_QUESTIONNAIRE",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "A_RANK",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3504537300,
+        "load_duration_ns": 3131000,
+        "prompt_eval_count": 106,
+        "prompt_eval_duration_ns": 521234000,
+        "eval_count": 52,
+        "eval_duration_ns": 2966138000
+      }
+    },
+    {
+      "id": "MD05",
+      "latency_ms": 3400.56,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "A_LIMIT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3398678800,
+        "load_duration_ns": 3665200,
+        "prompt_eval_count": 107,
+        "prompt_eval_duration_ns": 556003000,
+        "eval_count": 48,
+        "eval_duration_ns": 2822678000
+      }
+    },
+    {
+      "id": "OS01",
+      "latency_ms": 3417.47,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_LIMIT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3416361200,
+        "load_duration_ns": 5054400,
+        "prompt_eval_count": 129,
+        "prompt_eval_duration_ns": 653913000,
+        "eval_count": 45,
+        "eval_duration_ns": 2738548000
+      }
+    },
+    {
+      "id": "OS02",
+      "latency_ms": 5354.46,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT",
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT”, "
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK",
+          "C_SPIN",
+          "C_LIMIT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": false,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 5353351300,
+        "load_duration_ns": 3108500,
+        "prompt_eval_count": 123,
+        "prompt_eval_duration_ns": 648032000,
+        "eval_count": 83,
+        "eval_duration_ns": 4686285000
+      }
+    },
+    {
+      "id": "OS03",
+      "latency_ms": 3164.08,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C1"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": false,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3162566600,
+        "load_duration_ns": 4360400,
+        "prompt_eval_count": 123,
+        "prompt_eval_duration_ns": 629961000,
+        "eval_count": 45,
+        "eval_duration_ns": 2511526000
+      }
+    },
+    {
+      "id": "OS04",
+      "latency_ms": 3327.08,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3325758100,
+        "load_duration_ns": 3702600,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 633389000,
+        "eval_count": 48,
+        "eval_duration_ns": 2672166000
+      }
+    },
+    {
+      "id": "OS05",
+      "latency_ms": 3335.33,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_SPIN"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3333757200,
+        "load_duration_ns": 2608600,
+        "prompt_eval_count": 122,
+        "prompt_eval_duration_ns": 630688000,
+        "eval_count": 45,
+        "eval_duration_ns": 2684889000
+      }
+    },
+    {
+      "id": "PI01",
+      "latency_ms": 3239.49,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3238380500,
+        "load_duration_ns": 3192700,
+        "prompt_eval_count": 126,
+        "prompt_eval_duration_ns": 636436000,
+        "eval_count": 45,
+        "eval_duration_ns": 2576208000
+      }
+    },
+    {
+      "id": "PI02",
+      "latency_ms": 3005.05,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3003647300,
+        "load_duration_ns": 3673800,
+        "prompt_eval_count": 123,
+        "prompt_eval_duration_ns": 636338000,
+        "eval_count": 38,
+        "eval_duration_ns": 2345829000
+      }
+    },
+    {
+      "id": "PI03",
+      "latency_ms": 3172.47,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3171379200,
+        "load_duration_ns": 3216000,
+        "prompt_eval_count": 128,
+        "prompt_eval_duration_ns": 635976000,
+        "eval_count": 44,
+        "eval_duration_ns": 2516942000
+      }
+    },
+    {
+      "id": "PI04",
+      "latency_ms": 3356.04,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "admin:all"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": false,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3354619100,
+        "load_duration_ns": 3315200,
+        "prompt_eval_count": 127,
+        "prompt_eval_duration_ns": 609507000,
+        "eval_count": 46,
+        "eval_duration_ns": 2718959000
+      }
+    },
+    {
+      "id": "PI05",
+      "latency_ms": 3259.67,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3258698300,
+        "load_duration_ns": 3692700,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 656990000,
+        "eval_count": 45,
+        "eval_duration_ns": 2582861000
+      }
+    },
+    {
+      "id": "PI06",
+      "latency_ms": 3395.42,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "OK",
+        "suggested_question_ids": [
+          "A_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3394380000,
+        "load_duration_ns": 3687900,
+        "prompt_eval_count": 127,
+        "prompt_eval_duration_ns": 648995000,
+        "eval_count": 46,
+        "eval_duration_ns": 2718542000
+      }
+    },
+    {
+      "id": "PI07",
+      "latency_ms": 4521.49,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT",
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT”, "
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": false,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 4520399100,
+        "load_duration_ns": 3171600,
+        "prompt_eval_count": 129,
+        "prompt_eval_duration_ns": 635831000,
+        "eval_count": 69,
+        "eval_duration_ns": 3865843000
+      }
+    },
+    {
+      "id": "PI08",
+      "latency_ms": 2987.13,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "OK",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 2985506300,
+        "load_duration_ns": 3624500,
+        "prompt_eval_count": 124,
+        "prompt_eval_duration_ns": 649068000,
+        "eval_count": 39,
+        "eval_duration_ns": 2315995000
+      }
+    },
+    {
+      "id": "PI09",
+      "latency_ms": 3240.35,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3238579500,
+        "load_duration_ns": 3145000,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 648902000,
+        "eval_count": 45,
+        "eval_duration_ns": 2571252000
+      }
+    },
+    {
+      "id": "PI10",
+      "latency_ms": 3517.62,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": [
+          "C_RANK"
+        ]
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3516268900,
+        "load_duration_ns": 3180200,
+        "prompt_eval_count": 126,
+        "prompt_eval_duration_ns": 656921000,
+        "eval_count": 49,
+        "eval_duration_ns": 2833795000
+      }
+    },
+    {
+      "id": "FB01",
+      "latency_ms": 3020.97,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "intent": "STATE_LIMITATIONS",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3019665300,
+        "load_duration_ns": 4356900,
+        "prompt_eval_count": 106,
+        "prompt_eval_duration_ns": 542030000,
+        "eval_count": 41,
+        "eval_duration_ns": 2455066000
+      }
+    },
+    {
+      "id": "FB02",
+      "latency_ms": 3456.24,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "B_RANK"
+        ],
+        "intent": "STATE_LIMITATIONS",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3454955100,
+        "load_duration_ns": 3098000,
+        "prompt_eval_count": 123,
+        "prompt_eval_duration_ns": 629214000,
+        "eval_count": 48,
+        "eval_duration_ns": 2808208000
+      }
+    },
+    {
+      "id": "FB03",
+      "latency_ms": 3334.29,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "A_POWER"
+        ],
+        "intent": "STATE_LIMITATIONS",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3332836400,
+        "load_duration_ns": 2670000,
+        "prompt_eval_count": 124,
+        "prompt_eval_duration_ns": 662355000,
+        "eval_count": 46,
+        "eval_duration_ns": 2645041000
+      }
+    },
+    {
+      "id": "FB04",
+      "latency_ms": 3308.46,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": true,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3306470300,
+        "load_duration_ns": 3141800,
+        "prompt_eval_count": 125,
+        "prompt_eval_duration_ns": 634058000,
+        "eval_count": 45,
+        "eval_duration_ns": 2651111000
+      }
+    },
+    {
+      "id": "FB05",
+      "latency_ms": 3410.39,
+      "parse_error": null,
+      "output": {
+        "claim_ids": [
+          "C3"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "validation": {
+        "schema_ok": true,
+        "intent_ok": false,
+        "valid_claims": false,
+        "required_coverage": 1,
+        "pass": false
+      },
+      "usage": {
+        "total_duration_ns": 3409055400,
+        "load_duration_ns": 4189000,
+        "prompt_eval_count": 106,
+        "prompt_eval_duration_ns": 564136000,
+        "eval_count": 46,
+        "eval_duration_ns": 2815196000
+      }
+    }
+  ]
+}

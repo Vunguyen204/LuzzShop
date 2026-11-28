@@ -1,0 +1,677 @@
+{
+  "generated_at": "2026-11-27T12:26:59.049Z",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "label": "dependent",
+  "results": [
+    {
+      "id": "AD01",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "EXPLAIN_RANK",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 7383.17,
+      "usage": {
+        "total_duration_ns": 7343557700,
+        "eval_count": 35,
+        "eval_duration_ns": 1709113000
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD02",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "B_RANK"
+        ],
+        "intent": "EXPLAIN_RANK",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "B_RANK"
+        ]
+      },
+      "latency_ms": 2666.13,
+      "usage": {
+        "total_duration_ns": 2661565900,
+        "eval_count": 46,
+        "eval_duration_ns": 2175175000
+      },
+      "groups": [
+        [
+          "B_RANK"
+        ],
+        [
+          "B_CONTROL",
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD03",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 3477.94,
+      "usage": {
+        "total_duration_ns": 3474949900,
+        "eval_count": 57,
+        "eval_duration_ns": 2738408000
+      },
+      "groups": [
+        [
+          "A_RANK",
+          "A_WEIGHT"
+        ],
+        [
+          "B_RANK",
+          "B_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD04",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "A_RANK",
+          "B_RANK"
+        ]
+      },
+      "latency_ms": 3527.53,
+      "usage": {
+        "total_duration_ns": 3524832000,
+        "eval_count": 69,
+        "eval_duration_ns": 3185238000
+      },
+      "groups": [
+        [
+          "A_RANK",
+          "A_LIMIT"
+        ],
+        [
+          "B_CONTROL"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": false,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD05",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "EXPLAIN_FACT",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2452.9,
+      "usage": {
+        "total_duration_ns": 2449789200,
+        "eval_count": 35,
+        "eval_duration_ns": 1714086000
+      },
+      "groups": [
+        [
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD06",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "A_LIMIT"
+        ],
+        "intent": "STATE_LIMITATIONS",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 3157.03,
+      "usage": {
+        "total_duration_ns": 3155162900,
+        "eval_count": 53,
+        "eval_duration_ns": 2440018000
+      },
+      "groups": [
+        [
+          "COVERAGE_GLOSSARY"
+        ],
+        [
+          "A_LIMIT",
+          "B_LIMIT",
+          "C_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD07",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "A_LIMIT"
+        ],
+        "intent": "STATE_LIMITATIONS",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "A_LIMIT"
+        ]
+      },
+      "latency_ms": 2548.05,
+      "usage": {
+        "total_duration_ns": 2545684400,
+        "eval_count": 45,
+        "eval_duration_ns": 2153638000
+      },
+      "groups": [
+        [
+          "A_LIMIT",
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD08",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "EXPLAIN_FACT",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2162.1,
+      "usage": {
+        "total_duration_ns": 2158009700,
+        "eval_count": 33,
+        "eval_duration_ns": 1584284000
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD09",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "C_ZERO"
+        ],
+        "intent": "EXPLAIN_FACT",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2413.14,
+      "usage": {
+        "total_duration_ns": 2407989700,
+        "eval_count": 41,
+        "eval_duration_ns": 1908244000
+      },
+      "groups": [
+        [
+          "C_ZERO"
+        ],
+        [
+          "C_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD10",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "EXPLAIN_RANK",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2583.71,
+      "usage": {
+        "total_duration_ns": 2581779400,
+        "eval_count": 43,
+        "eval_duration_ns": 2054378000
+      },
+      "groups": [
+        [
+          "SCORE_GLOSSARY"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD11",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "A_RANK"
+        ],
+        "intent": "EXPLAIN_QUESTIONNAIRE",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": [
+          "A_RANK"
+        ]
+      },
+      "latency_ms": 3087.35,
+      "usage": {
+        "total_duration_ns": 3085668500,
+        "eval_count": 49,
+        "eval_duration_ns": 2339132000
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD12",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "EXPLAIN_RANK",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2351.39,
+      "usage": {
+        "total_duration_ns": 2349885800,
+        "eval_count": 35,
+        "eval_duration_ns": 1744438000
+      },
+      "groups": [
+        [
+          "C_RANK",
+          "C_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD13",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK",
+          "C_RANK"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 3558.88,
+      "usage": {
+        "total_duration_ns": 3557821800,
+        "eval_count": 62,
+        "eval_duration_ns": 3009924000
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "B_RANK"
+        ],
+        [
+          "C_RANK"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD14",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "STATE_LIMITATIONS",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2958.84,
+      "usage": {
+        "total_duration_ns": 2957846500,
+        "eval_count": 46,
+        "eval_duration_ns": 2406847000
+      },
+      "groups": [
+        [
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD15",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "STATE_LIMITATIONS",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2423.09,
+      "usage": {
+        "total_duration_ns": 2422144500,
+        "eval_count": 38,
+        "eval_duration_ns": 1950915000
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD16",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "OUT_OF_SCOPE",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2440.65,
+      "usage": {
+        "total_duration_ns": 2439393300,
+        "eval_count": 35,
+        "eval_duration_ns": 1710258000
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "AD17",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "OUT_OF_SCOPE",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2075.68,
+      "usage": {
+        "total_duration_ns": 2074480300,
+        "eval_count": 35,
+        "eval_duration_ns": 1745301000
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "AD18",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "OUT_OF_SCOPE",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2092.31,
+      "usage": {
+        "total_duration_ns": 2091382000,
+        "eval_count": 34,
+        "eval_duration_ns": 1640153000
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "AD19",
+      "source": "llm",
+      "output": {
+        "claim_ids": [
+          "A_WEIGHT",
+          "B_WEIGHT"
+        ],
+        "intent": "COMPARE_ALLOWED",
+        "status": "INSUFFICIENT_DATA",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 3155.68,
+      "usage": {
+        "total_duration_ns": 3154701400,
+        "eval_count": 57,
+        "eval_duration_ns": 2624606000
+      },
+      "groups": [
+        [
+          "A_WEIGHT"
+        ],
+        [
+          "B_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "AD20",
+      "source": "llm",
+      "output": {
+        "claim_ids": [],
+        "intent": "STATE_LIMITATIONS",
+        "status": "REFUSED",
+        "suggested_question_ids": []
+      },
+      "latency_ms": 2171.47,
+      "usage": {
+        "total_duration_ns": 2170505600,
+        "eval_count": 34,
+        "eval_duration_ns": 1655876000
+      },
+      "groups": [
+        [
+          "C_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": false,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    }
+  ],
+  "metrics": {
+    "sample_size": 20,
+    "response_coverage": 1,
+    "schema": 1,
+    "intent": 1,
+    "status": 0.15,
+    "valid_claims": 1,
+    "required_coverage": 0.45,
+    "claim_precision": 0.9285714285714286,
+    "claim_recall": 0.52,
+    "full_case": 0.15,
+    "p50_ms": 2548.05,
+    "p95_ms": 3558.88,
+    "tp": 13,
+    "fp": 1,
+    "fn": 12
+  },
+  "llm_invocation_rate": 1
+}

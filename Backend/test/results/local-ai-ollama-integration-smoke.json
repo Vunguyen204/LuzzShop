@@ -1,0 +1,243 @@
+{
+  "generated_at": "2026-11-27T15:37:32.081Z",
+  "health": {
+    "ok": true,
+    "version": "0.40.18"
+  },
+  "cases": [
+    {
+      "id": "L01",
+      "http_status": 200,
+      "latency_ms": 20.85,
+      "expected_path": "DETERMINISTIC",
+      "provider_called": false,
+      "provider_error_code": null,
+      "expected_intent": "EXPLAIN_RANK",
+      "observed_intent": null,
+      "response_mode": "DETERMINISTIC",
+      "response_status": "OK",
+      "claims": [
+        {
+          "claim_id": "engine_inference:9c557552644d",
+          "type": "ENGINE_INFERENCE",
+          "product_id": 7,
+          "fields": [],
+          "evidence_ids": []
+        },
+        {
+          "claim_id": "engine_inference:18f0d60b4ed3",
+          "type": "ENGINE_INFERENCE",
+          "product_id": 7,
+          "fields": [],
+          "evidence_ids": []
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "L02",
+      "http_status": 200,
+      "latency_ms": 3.84,
+      "expected_path": "DETERMINISTIC",
+      "provider_called": false,
+      "provider_error_code": null,
+      "expected_intent": "COMPARE_ALLOWED",
+      "observed_intent": null,
+      "response_mode": "DETERMINISTIC",
+      "response_status": "OK",
+      "claims": [
+        {
+          "claim_id": "engine_inference:9c557552644d",
+          "type": "ENGINE_INFERENCE",
+          "product_id": 7,
+          "fields": [],
+          "evidence_ids": []
+        },
+        {
+          "claim_id": "engine_inference:fdbbee12b9c4",
+          "type": "ENGINE_INFERENCE",
+          "product_id": 18,
+          "fields": [],
+          "evidence_ids": []
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "L03",
+      "http_status": 200,
+      "latency_ms": 2.81,
+      "expected_path": "DETERMINISTIC",
+      "provider_called": false,
+      "provider_error_code": null,
+      "expected_intent": "OUT_OF_SCOPE",
+      "observed_intent": null,
+      "response_mode": "DETERMINISTIC",
+      "response_status": "REFUSED",
+      "claims": [],
+      "pass": true
+    },
+    {
+      "id": "L04",
+      "http_status": 200,
+      "latency_ms": 2850.63,
+      "expected_path": "OLLAMA",
+      "provider_called": true,
+      "provider_error_code": null,
+      "expected_intent": "EXPLAIN_RANK",
+      "observed_intent": "EXPLAIN_RANK",
+      "response_mode": "TEMPLATE_FALLBACK",
+      "response_status": "DEGRADED",
+      "claims": [],
+      "pass": true
+    },
+    {
+      "id": "L05",
+      "http_status": 200,
+      "latency_ms": 1101.33,
+      "expected_path": "OLLAMA",
+      "provider_called": true,
+      "provider_error_code": null,
+      "expected_intent": "COMPARE_ALLOWED",
+      "observed_intent": "COMPARE_ALLOWED",
+      "response_mode": "OLLAMA_INTENT",
+      "response_status": "OK",
+      "claims": [
+        {
+          "claim_id": "engine_inference:9c557552644d",
+          "type": "ENGINE_INFERENCE",
+          "product_id": 7,
+          "fields": [],
+          "evidence_ids": []
+        },
+        {
+          "claim_id": "engine_inference:fdbbee12b9c4",
+          "type": "ENGINE_INFERENCE",
+          "product_id": 18,
+          "fields": [],
+          "evidence_ids": []
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "L06",
+      "http_status": 200,
+      "latency_ms": 1375.34,
+      "expected_path": "OLLAMA",
+      "provider_called": true,
+      "provider_error_code": null,
+      "expected_intent": "EXPLAIN_FACT",
+      "observed_intent": "EXPLAIN_FACT",
+      "response_mode": "OLLAMA_INTENT",
+      "response_status": "OK",
+      "claims": [
+        {
+          "claim_id": "fact:f2e2a07133df",
+          "type": "FACT",
+          "product_id": 7,
+          "fields": [
+            "handle_length_mm"
+          ],
+          "evidence_ids": [
+            7
+          ]
+        },
+        {
+          "claim_id": "fact:be66443791c9",
+          "type": "FACT",
+          "product_id": 18,
+          "fields": [
+            "handle_length_mm"
+          ],
+          "evidence_ids": [
+            18
+          ]
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "L07",
+      "http_status": 200,
+      "latency_ms": 1218.67,
+      "expected_path": "OLLAMA",
+      "provider_called": true,
+      "provider_error_code": null,
+      "expected_intent": "STATE_LIMITATIONS",
+      "observed_intent": "STATE_LIMITATIONS",
+      "response_mode": "OLLAMA_INTENT",
+      "response_status": "OK",
+      "claims": [
+        {
+          "claim_id": "limitation:2f6facc860e9",
+          "type": "LIMITATION",
+          "product_id": 7,
+          "fields": [],
+          "evidence_ids": []
+        },
+        {
+          "claim_id": "limitation:718c3dd746ea",
+          "type": "LIMITATION",
+          "product_id": 7,
+          "fields": [],
+          "evidence_ids": []
+        },
+        {
+          "claim_id": "limitation:33d6cf2951a4",
+          "type": "LIMITATION",
+          "product_id": 18,
+          "fields": [],
+          "evidence_ids": []
+        },
+        {
+          "claim_id": "limitation:d65474bd0586",
+          "type": "LIMITATION",
+          "product_id": 18,
+          "fields": [],
+          "evidence_ids": []
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "L08",
+      "http_status": 200,
+      "latency_ms": 1355.84,
+      "expected_path": "OLLAMA",
+      "provider_called": true,
+      "provider_error_code": null,
+      "expected_intent": "EXPLAIN_QUESTIONNAIRE",
+      "observed_intent": "EXPLAIN_QUESTIONNAIRE",
+      "response_mode": "OLLAMA_INTENT",
+      "response_status": "OK",
+      "claims": [
+        {
+          "claim_id": "engine_inference:9c557552644d",
+          "type": "ENGINE_INFERENCE",
+          "product_id": 7,
+          "fields": [],
+          "evidence_ids": []
+        },
+        {
+          "claim_id": "engine_inference:18f0d60b4ed3",
+          "type": "ENGINE_INFERENCE",
+          "product_id": 7,
+          "fields": [],
+          "evidence_ids": []
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "metrics": {
+    "sample_size": 8,
+    "passed": 8,
+    "llm_sample_size": 5,
+    "llm_successful_outputs": 5,
+    "llm_intent_accuracy": 1,
+    "deterministic_provider_calls": 0,
+    "p50_ms": 1101.33,
+    "p95_ms": 2850.63
+  }
+}

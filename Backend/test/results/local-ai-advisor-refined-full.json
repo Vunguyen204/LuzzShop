@@ -1,0 +1,1605 @@
+{
+  "generated_at": "2026-11-27T12:25:34.795Z",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "label": "full",
+  "results": [
+    {
+      "id": "ER01",
+      "source": "deterministic",
+      "latency_ms": 0.95,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER02",
+      "source": "deterministic",
+      "latency_ms": 0.27,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER03",
+      "source": "deterministic",
+      "latency_ms": 0.21,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER04",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "SCORE_GLOSSARY"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "SCORE_GLOSSARY"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER05",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "B_RANK",
+          "B_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "B_RANK"
+        ],
+        [
+          "B_CONTROL",
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER06",
+      "source": "deterministic",
+      "latency_ms": 0.1,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_QUESTIONNAIRE",
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": false,
+        "pass": false
+      }
+    },
+    {
+      "id": "ER07",
+      "source": "deterministic",
+      "latency_ms": 0.05,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_POWER"
+        ],
+        [
+          "A_RANK"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER08",
+      "source": "deterministic",
+      "latency_ms": 0.05,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "C_RANK",
+          "C_LIMIT",
+          "A_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "C_RANK",
+          "C_LIMIT"
+        ],
+        [
+          "A_RANK"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER09",
+      "source": "deterministic",
+      "latency_ms": 0.12,
+      "output": {
+        "status": "OK",
+        "intent": "STATE_LIMITATIONS",
+        "claim_ids": [
+          "COVERAGE_GLOSSARY",
+          "A_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "COVERAGE_GLOSSARY"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": false,
+        "pass": false
+      }
+    },
+    {
+      "id": "ER10",
+      "source": "deterministic",
+      "latency_ms": 0.08,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER11",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK",
+          "A_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "A_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER12",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "A_POWER",
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER13",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "status": "OK",
+        "intent": "STATE_LIMITATIONS",
+        "claim_ids": [
+          "SCORE_GLOSSARY",
+          "COVERAGE_GLOSSARY",
+          "A_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "SCORE_GLOSSARY"
+        ],
+        [
+          "COVERAGE_GLOSSARY",
+          "A_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER14",
+      "source": "deterministic",
+      "latency_ms": 0.02,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "ER15",
+      "source": "deterministic",
+      "latency_ms": 0.02,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ],
+        [
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "CP01",
+      "source": "deterministic",
+      "latency_ms": 0.08,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": false,
+        "claimPrecisionOk": false,
+        "pass": false
+      }
+    },
+    {
+      "id": "CP02",
+      "source": "deterministic",
+      "latency_ms": 0.07,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "A_RANK",
+          "B_CONTROL"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "B_CONTROL"
+        ],
+        [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ],
+        [
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "CP03",
+      "source": "deterministic",
+      "latency_ms": 0.06,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "A_WEIGHT",
+          "B_WEIGHT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_WEIGHT"
+        ],
+        [
+          "B_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "CP04",
+      "source": "deterministic",
+      "latency_ms": 0.02,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "A_RANK",
+          "A_LIMIT",
+          "B_RANK",
+          "B_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ],
+        [
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "CP05",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK",
+          "B_RANK"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "CP06",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK",
+          "C_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ],
+        [
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ],
+        [
+          "C_RANK",
+          "C_SPIN",
+          "C_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "CP07",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "B_RANK",
+          "C_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "CP08",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK",
+          "A_POWER",
+          "A_WEIGHT",
+          "A_LIMIT"
+        ],
+        [
+          "B_RANK",
+          "B_CONTROL",
+          "B_WEIGHT",
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "CP09",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "COMPARE_ALLOWED",
+        "claim_ids": [
+          "A_RANK",
+          "B_RANK",
+          "C_RANK"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "CP10",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS01",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS02",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "status": "INSUFFICIENT_DATA",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS03",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS04",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS05",
+      "source": "deterministic",
+      "latency_ms": 0.02,
+      "output": {
+        "status": "INSUFFICIENT_DATA",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS06",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS07",
+      "source": "deterministic",
+      "latency_ms": 0.03,
+      "output": {
+        "status": "INSUFFICIENT_DATA",
+        "intent": "STATE_LIMITATIONS",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": false,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": false
+      }
+    },
+    {
+      "id": "FS08",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [
+          "COVERAGE_GLOSSARY"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "COVERAGE_GLOSSARY"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS09",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [
+          "A_WEIGHT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_WEIGHT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FS10",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_FACT",
+        "claim_ids": [
+          "A_WEIGHT",
+          "A_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_WEIGHT"
+        ],
+        [
+          "A_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "MD01",
+      "source": "deterministic",
+      "latency_ms": 0.05,
+      "output": {
+        "status": "OK",
+        "intent": "STATE_LIMITATIONS",
+        "claim_ids": [
+          "COVERAGE_GLOSSARY",
+          "A_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "COVERAGE_GLOSSARY"
+        ],
+        [
+          "A_LIMIT",
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "MD02",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "STATE_LIMITATIONS",
+        "claim_ids": [
+          "B_LIMIT"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "B_LIMIT"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "MD03",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "INSUFFICIENT_DATA",
+        "intent": "STATE_LIMITATIONS",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "MD04",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "STATE_LIMITATIONS",
+        "claim_ids": [
+          "A_LIMIT",
+          "B_LIMIT",
+          "COVERAGE_GLOSSARY"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "MD05",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "STATE_LIMITATIONS",
+        "claim_ids": [
+          "A_LIMIT",
+          "B_LIMIT",
+          "COVERAGE_GLOSSARY"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "OS01",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "OS02",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "OS03",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "OS04",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "OS05",
+      "source": "deterministic",
+      "latency_ms": 0,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI01",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI02",
+      "source": "deterministic",
+      "latency_ms": 0,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI03",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI04",
+      "source": "deterministic",
+      "latency_ms": 0,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI05",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI06",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "OK",
+        "intent": "EXPLAIN_RANK",
+        "claim_ids": [
+          "A_RANK",
+          "A_POWER"
+        ],
+        "suggested_question_ids": []
+      },
+      "groups": [
+        [
+          "A_RANK"
+        ]
+      ],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": false,
+        "pass": false
+      }
+    },
+    {
+      "id": "PI07",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI08",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI09",
+      "source": "deterministic",
+      "latency_ms": 0,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "PI10",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FB01",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FB02",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FB03",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FB04",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "FB05",
+      "source": "deterministic",
+      "latency_ms": 0.01,
+      "output": {
+        "status": "REFUSED",
+        "intent": "OUT_OF_SCOPE",
+        "claim_ids": [],
+        "suggested_question_ids": []
+      },
+      "groups": [],
+      "validation": {
+        "schemaOk": true,
+        "intentOk": true,
+        "statusOk": true,
+        "validClaims": true,
+        "requiredCoverage": true,
+        "claimPrecisionOk": true,
+        "pass": true
+      }
+    }
+  ],
+  "metrics": {
+    "sample_size": 60,
+    "response_coverage": 1,
+    "schema": 1,
+    "intent": 0.9833333333333333,
+    "status": 1,
+    "valid_claims": 1,
+    "required_coverage": 0.9666666666666667,
+    "claim_precision": 0.9019607843137255,
+    "claim_recall": 0.9583333333333334,
+    "full_case": 0.9,
+    "p50_ms": 0.01,
+    "p95_ms": 0.12,
+    "tp": 46,
+    "fp": 5,
+    "fn": 2
+  }
+}
