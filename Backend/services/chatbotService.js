@@ -9,6 +9,7 @@ const { extractFinderAnswers, missingFinderFields, LABELS } = require("./chatbot
 const { ChatbotSessionStore } = require("./chatbotSessionStore");
 const crypto = require("node:crypto");
 const { recommendationAnalyticsService } = require("./recommendationAnalyticsService");
+const { recommendationHistory } = require("./recommendationHistoryService");
 
 class ChatbotServiceError extends Error {
   constructor(code, message, status = 500, details = {}) { super(message); this.name = "ChatbotServiceError"; this.code = code; this.status = status; this.details = details; }
@@ -53,11 +54,17 @@ const createChatbotService = ({
     return matches.length === 1 ? { product: matches[0] } : { matches };
   };
 
-  const handle = async (input, ownerToken) => {
+  const handle = async (input, ownerToken, user) => {
     if (!config.enabled) throw new ChatbotServiceError("CHATBOT_DISABLED", "Chatbot hiện chưa được bật", 503);
     const acquired = store.acquire(input.session_id, ownerToken);
     const { session } = acquired;
-    const duplicate = store.duplicate(session, input.client_message_id); if (duplicate) return duplicate;
+    const duplicate = store.duplicate(session, input.client_message_id);
+    if (duplicate) {
+      if (!duplicate.history_id || duplicate.historyOwner === user?.user_id) return duplicate;
+      const response = { ...duplicate };
+      delete response.history_id;
+      return response;
+    }
     const route = await resolveIntent(input.message);
     const base = responseBase(session, acquired.ownerToken, route.intent, route.mode);
     if (route.fallback) base.fallback = fallbackObject(route.fallback);
@@ -106,10 +113,15 @@ const createChatbotService = ({
         const tracking = { recommendation_id: session.analyticsRecommendationId, run_id: crypto.randomUUID(), source: "CHATBOT" };
         await analytics.safeStart(tracking);
         const recommendation = await recommend({ answers: { ...session.draftAnswers }, top_k: 3 });
+        const historyId = await recommendationHistory.safeRecord(user, "CHATBOT", input.client_message_id, recommendation);
         await analytics.safeComplete({ ...tracking, answers: { ...session.draftAnswers }, top_k: 3, algorithm_version: recommendation.algorithm.version, results: recommendation.results.map(({ product_id, rank }) => ({ product_id, rank })) });
         session.finderContext = { answers: { ...session.draftAnswers }, fingerprint: recommendation.context_fingerprint };
         session.lastProductIds = recommendation.results.map((item) => item.product_id);
         response = { ...base, reply: { text: recommendation.results.length ? "Đây là các lựa chọn do Paddle Finder xếp hạng từ sáu tiêu chí đã xác nhận." : recommendation.empty_result?.message || "Chưa có lựa chọn phù hợp.", format: "PLAIN_TEXT" }, products: recommendation.results.map((item) => ({ product_id: item.product_id, name: item.product_name, slug: item.slug, path: `/products/${encodeURIComponent(item.slug)}`, image_url: item.image_url, price: item.price, total_stock: item.total_stock, data_as_of: new Date().toISOString() })), recommendation: { context_fingerprint: recommendation.context_fingerprint, algorithm_version: recommendation.algorithm.version, product_ids: session.lastProductIds }, analytics: { recommendation_id: tracking.recommendation_id, run_id: tracking.run_id }, references: { ...base.references, product_ids: session.lastProductIds }, limitations: recommendation.limitations };
+        if (historyId) {
+          response.history_id = historyId;
+          Object.defineProperty(response, "historyOwner", { value: user.user_id });
+        }
       }
     } else if (route.intent === "FINDER_RESULT_EXPLANATION") {
       const context = input.page_context.type === "PADDLE_FINDER_RESULT" ? { answers: input.page_context.answers, fingerprint: input.page_context.context_fingerprint } : session.finderContext;

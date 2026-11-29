@@ -38,6 +38,7 @@ app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/admin/paddle-specs", paddleSpecRoutes);
 app.use("/api/paddle-finder", paddleFinderRoutes);
 app.use("/api/chatbot", chatbotRoutes);
+app.use("/api/recommendation-history", require("./routes/recommendationHistoryRoutes"));
 app.use("/api/admin/recommendation-analytics", recommendationAnalyticsAdminRoutes);
 
 app.get("/", (req, res) => {

@@ -5,7 +5,8 @@ const { paddleFinderRateLimit } = require("../middleware/paddleFinderRateLimit")
 const { advisorBodyLimit, paddleAdvisorLimits } = require("../middleware/paddleAdvisorLimits");
 const { publicRouter: analyticsPublicRouter } = require("./recommendationAnalyticsRoutes");
 const router = express.Router();
-router.post("/recommendations", paddleFinderRateLimit, controller.recommendations);
+const { optionalAuthenticate } = require("../middleware/authMiddleware");
+router.post("/recommendations", paddleFinderRateLimit, optionalAuthenticate, controller.recommendations);
 router.post("/advisor", advisorBodyLimit, paddleAdvisorLimits, advisorController.advisor);
 router.use("/analytics", analyticsPublicRouter);
 module.exports = router;

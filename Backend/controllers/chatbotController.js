@@ -10,7 +10,7 @@ const errorResponse = (res, error) => {
   return res.status(500).json({ code: "INTERNAL_ERROR", message: "Chatbot gặp lỗi, vui lòng thử lại" });
 };
 const createChatbotController = (service = chatbotService) => ({
-  messages: async (req, res) => { try { const input = validateMessageRequest(req.body); return res.json(await service.handle(input, req.get("x-chat-session-owner") || null)); } catch (error) { return errorResponse(res, error); } },
+  messages: async (req, res) => { try { const input = validateMessageRequest(req.body); return res.json(await service.handle(input, req.get("x-chat-session-owner") || null, req.user)); } catch (error) { return errorResponse(res, error); } },
   reset: async (req, res) => { try { return res.json(service.reset(req.params.sessionId, req.get("x-chat-session-owner") || null)); } catch (error) { return errorResponse(res, error); } },
 });
 const controller = createChatbotController();

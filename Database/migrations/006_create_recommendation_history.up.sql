@@ -1,0 +1,21 @@
+CREATE TABLE recommendation_history (
+    history_id CHAR(36) NOT NULL,
+    user_id INT NOT NULL,
+    source ENUM('FINDER','CHATBOT') NOT NULL,
+    request_key CHAR(36) NOT NULL,
+    request_scope VARCHAR(36) NOT NULL DEFAULT '',
+    input_hash CHAR(64) NOT NULL,
+    criteria JSON NOT NULL,
+    snapshot JSON NOT NULL,
+    algorithm_version VARCHAR(64) NOT NULL,
+    rules_version VARCHAR(64) NOT NULL,
+    recommended_at DATETIME(3) NOT NULL,
+    saved_at DATETIME(3) NULL,
+    PRIMARY KEY (history_id),
+    UNIQUE KEY uq_history_request (user_id, source, request_scope, request_key),
+    KEY idx_history_recent (user_id, recommended_at, history_id),
+    KEY idx_history_saved (user_id, saved_at, recommended_at),
+    CONSTRAINT fk_history_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT chk_history_criteria CHECK (JSON_TYPE(criteria) = 'OBJECT'),
+    CONSTRAINT chk_history_snapshot CHECK (JSON_TYPE(snapshot) = 'OBJECT')
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
