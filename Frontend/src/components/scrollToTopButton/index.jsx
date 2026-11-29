@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowUp } from "@fortawesome/free-solid-svg-icons";
 import "./style.scss";
 
 function ScrollTopButton() {
@@ -29,7 +27,7 @@ function ScrollTopButton() {
         onClick={scrollToTop}
         aria-label="Cuộn lên đầu trang"
       >
-        <FontAwesomeIcon icon={faArrowUp} />
+        <i className="fa-solid fa-arrow-up" aria-hidden="true" />
       </button>
     )
   );

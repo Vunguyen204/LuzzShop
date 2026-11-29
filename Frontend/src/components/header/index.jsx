@@ -5,6 +5,7 @@ import "./style.scss";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import { ROUTERS } from "../../routes";
 import { apiUrl } from "../../config/api";
+import { useParentCategories } from "../../config/parentCategories";
 
 const getCartCount = () => {
   const cart = JSON.parse(localStorage.getItem("cart")) || [];
@@ -20,7 +21,7 @@ const Header = () => {
   const [user, setUser] = useState(null);
   const [menus, setMenus] = useState([]);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [categories, setCategories] = useState([]);
+  const categories = useParentCategories();
   const [keyword, setKeyword] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
@@ -44,19 +45,6 @@ const Header = () => {
     fetchMenus();
   }, []);
 
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const res = await axios.get(
-          apiUrl("/api/categories/parents"),
-        );
-        setCategories(res.data);
-      } catch (error) {
-        console.error("Lỗi khi lấy danh mục:", error);
-      }
-    };
-    fetchCategories();
-  }, []);
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -218,6 +206,7 @@ const Header = () => {
                         setIsUserMenuOpen(false);
                         localStorage.removeItem("token");
                         localStorage.removeItem("user");
+                        window.dispatchEvent(new Event("authUpdated"));
                         window.location.href = "/";
                       }}
                     >

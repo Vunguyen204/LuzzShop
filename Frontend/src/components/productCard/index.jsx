@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { apiUrl, assetUrl } from "../../config/api";
+import { reloadWishlist, updateWishlist, useWishlist } from "../../api/wishlistState";
 import "./style.scss";
 
 function ProductCard({ product, showToast }) {
@@ -87,53 +88,36 @@ function ProductCard({ product, showToast }) {
   const isSale =
     product.old_price && Number(product.old_price) > Number(product.price);
 
-  const [isLiked, setIsLiked] = useState(false);
-  useEffect(() => {
-    const checkWishlist = async () => {
-      const user = JSON.parse(localStorage.getItem("user"));
-
-      if (!user) return;
-
-      const res = await axios.get(
-        apiUrl(`/api/wishlist/check/${user.user_id}/${product.product_id}`),
-      );
-
-      setIsLiked(res.data.liked);
-    };
-
-    checkWishlist();
-  }, [product.product_id]);
+  const { items, signedIn, ready, failed } = useWishlist();
+  const [savingWishlist, setSavingWishlist] = useState(false);
+  const isLiked = items.some((item) => Number(item.product_id) === Number(product.product_id));
   const handleAddWishlist = async (e) => {
     e.preventDefault();
     e.stopPropagation();
 
-    const user = JSON.parse(localStorage.getItem("user"));
-
-    if (!user) {
+    if (!signedIn) {
       showToast("Vui lòng đăng nhập để thêm yêu thích", "error");
       return;
     }
 
+    if (savingWishlist) return;
+    if (!ready) {
+      if (failed) await reloadWishlist().catch(() => showToast("Không thể tải danh sách yêu thích", "error"));
+      return;
+    }
+    setSavingWishlist(true);
     try {
+      await updateWishlist(product.product_id, !isLiked);
       if (isLiked) {
-        await axios.delete(
-          apiUrl(`/api/wishlist/${user.user_id}/${product.product_id}`),
-        );
-
-        setIsLiked(false);
         showToast("Đã xóa khỏi danh sách yêu thích", "success");
       } else {
-        await axios.post(apiUrl("/api/wishlist"), {
-          user_id: user.user_id,
-          product_id: product.product_id,
-        });
-
-        setIsLiked(true);
         showToast("Đã thêm vào danh sách yêu thích", "success");
       }
     } catch (error) {
       console.log("Lỗi wishlist:", error);
       showToast("Cập nhật yêu thích thất bại", "error");
+    } finally {
+      setSavingWishlist(false);
     }
   };
 
@@ -189,6 +173,7 @@ function ProductCard({ product, showToast }) {
         <button
           className="product-card__actions__wishlist-btn"
           onClick={handleAddWishlist}
+          disabled={savingWishlist || (!ready && !failed)}
           aria-label={isLiked ? "Xóa khỏi danh sách yêu thích" : "Thêm vào danh sách yêu thích"}
           aria-pressed={isLiked}
           title="Thêm vào yêu thích"

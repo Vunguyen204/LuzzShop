@@ -1,16 +1,15 @@
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Toast from "../../components/toast";
 import { apiUrl, assetUrl } from "../../config/api";
+import { reloadWishlist, updateWishlist, useWishlist } from "../../api/wishlistState";
 import "./style.scss";
 
 const WishlistPage = () => {
-  const [wishlist, setWishlist] = useState([]);
+  const { items: wishlist, signedIn, ready, failed } = useWishlist();
   const [toast, setToast] = useState(null);
   const navigate = useNavigate();
-
-  const user = JSON.parse(localStorage.getItem("user"));
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -20,37 +19,9 @@ const WishlistPage = () => {
     }, 2500);
   };
 
-  const fetchWishlist = useCallback(async () => {
-    if (!user?.user_id) return;
-
-    try {
-      const res = await axios.get(
-        apiUrl(`/api/wishlist/${user.user_id}`),
-      );
-
-      setWishlist(res.data);
-    } catch (error) {
-      console.log("Lỗi lấy wishlist:", error);
-    }
-  }, [user?.user_id]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchWishlist();
-    }, 0);
-
-    return () => clearTimeout(timer);
-  }, [fetchWishlist]);
-
   const handleRemoveWishlist = async (productId) => {
     try {
-      await axios.delete(
-        apiUrl(`/api/wishlist/${user.user_id}/${productId}`),
-      );
-
-      setWishlist((prev) =>
-        prev.filter((item) => item.product_id !== productId),
-      );
+      await updateWishlist(productId, false);
 
       showToast("Đã xóa khỏi danh sách yêu thích", "success");
     } catch (error) {
@@ -156,7 +127,7 @@ const WishlistPage = () => {
   //     showToast("Đã thêm vào giỏ hàng", "success");
   //   };
 
-  if (!user) {
+  if (!signedIn) {
     return (
       <div className="wishlist-page">
         <div className="container">
@@ -183,7 +154,7 @@ const WishlistPage = () => {
       <div className="container">
         <h2>DANH SÁCH YÊU THÍCH</h2>
 
-        {wishlist.length > 0 ? (
+        {!ready ? (failed ? <p role="alert">Không thể tải danh sách yêu thích. <button type="button" onClick={() => void reloadWishlist().catch(() => undefined)}>Thử lại</button></p> : <p role="status">Đang tải danh sách yêu thích…</p>) : wishlist.length > 0 ? (
           <div className="wishlist-list">
             {wishlist.map((item) => (
               <div className="wishlist-item" key={item.wishlist_id}>

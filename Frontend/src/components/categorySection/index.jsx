@@ -1,18 +1,9 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
 import { Link } from "react-router-dom";
-import { apiUrl } from "../../config/api";
+import { useParentCategories } from "../../config/parentCategories";
 import "./style.scss";
 
 function CategorySection() {
-  const [categories, setCategories] = useState([]);
-
-  useEffect(() => {
-    axios
-      .get(apiUrl("/api/categories/parents"))
-      .then((res) => setCategories(res.data))
-      .catch((err) => console.log(err));
-  }, []);
+  const categories = useParentCategories();
 
   return (
     <section className="category-section">

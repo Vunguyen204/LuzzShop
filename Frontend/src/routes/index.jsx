@@ -1,31 +1,34 @@
 import HomePage from "../pages/homePage";
-import LoginPage from "../pages/loginPage";
-import RegisterPage from "../pages/registerPage";
-import ProductPage from "../pages/productPage";
-import SaleOffPage from "../pages/saleOffPage";
 import ProductDetailPage from "../pages/productDetailPage";
-import CartPage from "../pages/cartPage";
-import CheckOutPage from "../pages/checkOutPage";
-import ProfilePage from "../pages/profilePage";
-import RecommendationHistoryPage from "../pages/recommendationHistoryPage";
-import { historyPath } from "../api/recommendationHistoryApi";
-import NewsPage from "../pages/newsPage";
-import AboutUsPage from "../pages/aboutUsPage";
-import ContactUsPage from "../pages/contactUsPage";
-import WishListPage from "../pages/wishListPage";
 import PaddleFinderPage from "../pages/paddleFinderPage";
-
-import DashBoardPage from "../pages/adminDashBoardPage";
-import AdminMenuPage from "../pages/adminMenuPage";
-import AdminCategoryPage from "../pages/adminCategoryPage";
-import AdminBrandPage from "../pages/adminBrandPage";
-import AdminProductPage from "../pages/adminProductPage";
-import AdminVariantPage from "../pages/adminVariantPage";
-import AdminOrderPage from "../pages/adminOrderPage";
-import AdminUserPage from "../pages/adminUserPage";
-import AdminPaddleSpecsPage from "../pages/adminPaddleSpecsPage";
-import AdminPaddleSpecDetailPage from "../pages/adminPaddleSpecDetailPage";
-import AdminRecommendationAnalyticsPage from "../pages/adminRecommendationAnalyticsPage";
+import { historyPath } from "../api/recommendationHistoryApi";
+import {
+  LoginPage,
+  RegisterPage,
+  ProductPage,
+  SaleOffPage,
+  CartPage,
+  CheckOutPage,
+  ProfilePage,
+  RecommendationHistoryPage,
+  NewsPage,
+  AboutUsPage,
+  ContactUsPage,
+  WishListPage,
+} from "./lazyPages";
+import {
+  DashBoardPage,
+  AdminMenuPage,
+  AdminCategoryPage,
+  AdminBrandPage,
+  AdminProductPage,
+  AdminVariantPage,
+  AdminOrderPage,
+  AdminUserPage,
+  AdminPaddleSpecsPage,
+  AdminPaddleSpecDetailPage,
+  AdminRecommendationAnalyticsPage,
+} from "./adminEntry";
 
 export const ROUTERS = {
   USER: {
