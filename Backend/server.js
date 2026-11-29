@@ -17,6 +17,7 @@ const wishlistRoutes = require("./routes/wishlistRoutes");
 const paddleSpecRoutes = require("./routes/paddleSpecRoutes");
 const paddleFinderRoutes = require("./routes/paddleFinderRoutes");
 const chatbotRoutes = require("./routes/chatbotRoutes");
+const { adminRouter: recommendationAnalyticsAdminRoutes } = require("./routes/recommendationAnalyticsRoutes");
 
 const app = express();
 
@@ -37,6 +38,7 @@ app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/admin/paddle-specs", paddleSpecRoutes);
 app.use("/api/paddle-finder", paddleFinderRoutes);
 app.use("/api/chatbot", chatbotRoutes);
+app.use("/api/admin/recommendation-analytics", recommendationAnalyticsAdminRoutes);
 
 app.get("/", (req, res) => {
   res.send("Backend LuzzShop đang chạy");

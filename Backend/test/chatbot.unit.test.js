@@ -22,9 +22,10 @@ const recommendation = (override = {}) => {
   value.context_fingerprint = createContextFingerprint(value); return value;
 };
 const config = { enabled: true, ollamaEnabled: false, session: { idleTtlMs: 1_200_000, absoluteTtlMs: 3_600_000, maxTurns: 12, maxSessions: 50, duplicateTtlMs: 300_000 } };
-const build = ({ now, provider, enabled = true, recommend = async () => recommendation() } = {}) => {
+const noAnalytics = { safeStart: async () => null, safeComplete: async () => null };
+const build = ({ now, provider, enabled = true, recommend = async () => recommendation(), analytics = noAnalytics } = {}) => {
   const store = new ChatbotSessionStore({ ...config.session }, now ? { now } : {});
-  return createChatbotService({ config: { ...config, enabled, ollamaEnabled: Boolean(provider) }, store, catalogService, recommend, intentProvider: provider });
+  return createChatbotService({ config: { ...config, enabled, ollamaEnabled: Boolean(provider) }, store, catalogService, recommend, intentProvider: provider, analytics });
 };
 const turn = async (service, message, state = {}, extra = {}) => {
   const response = await service.handle({ session_id: state.id || null, message, page_context: extra.page_context || { type: "NONE" }, client_message_id: extra.client_message_id || crypto.randomUUID() }, state.token || null);
@@ -70,6 +71,17 @@ test("CB07 recomputes Finder context and rejects stale fingerprint", async () =>
   const ok = await turn(service, "Giải thích kết quả Finder", state, { page_context: { type: "PADDLE_FINDER_RESULT", answers, context_fingerprint: current.context_fingerprint } });
   assert.equal(ok.status, "OK"); assert.deepEqual(ok.recommendation.product_ids, [7]);
   await assert.rejects(() => turn(service, "Giải thích kết quả Finder", state, { page_context: { type: "PADDLE_FINDER_RESULT", answers, context_fingerprint: "advisor-context-v1:stale" } }), (error) => error.code === "CONTEXT_CHANGED");
+});
+test("Chatbot tracks a user recommendation once but never counts Advisor recompute", async () => {
+  const calls = { start: 0, complete: 0 };
+  const analytics = { safeStart: async () => { calls.start += 1; }, safeComplete: async () => { calls.complete += 1; } };
+  const current = recommendation(), service = build({ recommend: async () => current, analytics }), state = {};
+  await turn(service, "Tư vấn vợt cho người mới, thiên kiểm soát", state);
+  await turn(service, "Tôi từng chơi cầu lông, ưu tiên dễ đánh, thích vợt nhẹ, ngân sách 5 triệu", state);
+  assert.deepEqual(calls, { start: 1, complete: 1 });
+  assert.match(service.store.sessions.get(state.id).analyticsRecommendationId, /^[0-9a-f-]{36}$/);
+  await turn(service, "Giải thích kết quả Finder", state, { page_context: { type: "PADDLE_FINDER_RESULT", answers, context_fingerprint: current.context_fingerprint } });
+  assert.deepEqual(calls, { start: 1, complete: 1 });
 });
 test("CB08 sessions isolate owners, support reset, expiry and duplicate IDs", async () => {
   let now = 1_000; const service = build({ now: () => now }), state = {}; const id = crypto.randomUUID();

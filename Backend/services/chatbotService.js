@@ -7,6 +7,8 @@ const { routeChatbotIntent, ADVISOR_TO_CHATBOT } = require("./chatbotIntentRoute
 const { createCatalogService } = require("./chatbotCatalogService");
 const { extractFinderAnswers, missingFinderFields, LABELS } = require("./chatbotFinderDraftService");
 const { ChatbotSessionStore } = require("./chatbotSessionStore");
+const crypto = require("node:crypto");
+const { recommendationAnalyticsService } = require("./recommendationAnalyticsService");
 
 class ChatbotServiceError extends Error {
   constructor(code, message, status = 500, details = {}) { super(message); this.name = "ChatbotServiceError"; this.code = code; this.status = status; this.details = details; }
@@ -20,7 +22,7 @@ const fallbackObject = (reason) => ({ reason, retryable: false });
 
 const createChatbotService = ({
   config = CHATBOT_CONFIG, store = defaultStore, catalogService = createCatalogService(),
-  recommend = finderService.recommend, intentProvider = defaultProvider,
+  recommend = finderService.recommend, intentProvider = defaultProvider, analytics = recommendationAnalyticsService,
 } = {}) => {
   const advisor = createAdvisorService({ recommend, provider: null, config: { ...ADVISOR_CONFIG, enabled: true } });
   const responseBase = (session, ownerToken, intent, mode = "DETERMINISTIC") => ({
@@ -100,9 +102,14 @@ const createChatbotService = ({
       const missing = missingFinderFields(session.draftAnswers);
       if (missing.length) response = clarify(base, `Cần thêm: ${missing.map((field) => LABELS[field]).join(", ")}. Tôi không tự điền câu trả lời còn thiếu.`, missing);
       else {
-        const recommendation = await recommend({ answers: { ...session.draftAnswers }, top_k: 3 }); session.finderContext = { answers: { ...session.draftAnswers }, fingerprint: recommendation.context_fingerprint };
+        session.analyticsRecommendationId ||= crypto.randomUUID();
+        const tracking = { recommendation_id: session.analyticsRecommendationId, run_id: crypto.randomUUID(), source: "CHATBOT" };
+        await analytics.safeStart(tracking);
+        const recommendation = await recommend({ answers: { ...session.draftAnswers }, top_k: 3 });
+        await analytics.safeComplete({ ...tracking, answers: { ...session.draftAnswers }, top_k: 3, algorithm_version: recommendation.algorithm.version, results: recommendation.results.map(({ product_id, rank }) => ({ product_id, rank })) });
+        session.finderContext = { answers: { ...session.draftAnswers }, fingerprint: recommendation.context_fingerprint };
         session.lastProductIds = recommendation.results.map((item) => item.product_id);
-        response = { ...base, reply: { text: recommendation.results.length ? "Đây là các lựa chọn do Paddle Finder xếp hạng từ sáu tiêu chí đã xác nhận." : recommendation.empty_result?.message || "Chưa có lựa chọn phù hợp.", format: "PLAIN_TEXT" }, products: recommendation.results.map((item) => ({ product_id: item.product_id, name: item.product_name, slug: item.slug, path: `/products/${encodeURIComponent(item.slug)}`, image_url: item.image_url, price: item.price, total_stock: item.total_stock, data_as_of: new Date().toISOString() })), recommendation: { context_fingerprint: recommendation.context_fingerprint, algorithm_version: recommendation.algorithm.version, product_ids: session.lastProductIds }, references: { ...base.references, product_ids: session.lastProductIds }, limitations: recommendation.limitations };
+        response = { ...base, reply: { text: recommendation.results.length ? "Đây là các lựa chọn do Paddle Finder xếp hạng từ sáu tiêu chí đã xác nhận." : recommendation.empty_result?.message || "Chưa có lựa chọn phù hợp.", format: "PLAIN_TEXT" }, products: recommendation.results.map((item) => ({ product_id: item.product_id, name: item.product_name, slug: item.slug, path: `/products/${encodeURIComponent(item.slug)}`, image_url: item.image_url, price: item.price, total_stock: item.total_stock, data_as_of: new Date().toISOString() })), recommendation: { context_fingerprint: recommendation.context_fingerprint, algorithm_version: recommendation.algorithm.version, product_ids: session.lastProductIds }, analytics: { recommendation_id: tracking.recommendation_id, run_id: tracking.run_id }, references: { ...base.references, product_ids: session.lastProductIds }, limitations: recommendation.limitations };
       }
     } else if (route.intent === "FINDER_RESULT_EXPLANATION") {
       const context = input.page_context.type === "PADDLE_FINDER_RESULT" ? { answers: input.page_context.answers, fingerprint: input.page_context.context_fingerprint } : session.finderContext;
