@@ -23,6 +23,7 @@ import AdminOrderPage from "../pages/adminOrderPage";
 import AdminUserPage from "../pages/adminUserPage";
 import AdminPaddleSpecsPage from "../pages/adminPaddleSpecsPage";
 import AdminPaddleSpecDetailPage from "../pages/adminPaddleSpecDetailPage";
+import AdminRecommendationAnalyticsPage from "../pages/adminRecommendationAnalyticsPage";
 
 export const ROUTERS = {
   USER: {
@@ -55,6 +56,7 @@ export const ROUTERS = {
     USER: "users",
     PADDLE_SPECS: "paddle-specs",
     PADDLE_SPEC_DETAIL: "paddle-specs/:productId",
+    RECOMMENDATION_ANALYTICS: "recommendation-analytics",
   },
 };
 
@@ -161,5 +163,9 @@ export const adminRoutes = [
   {
     path: ROUTERS.ADMIN.PADDLE_SPEC_DETAIL,
     component: AdminPaddleSpecDetailPage,
+  },
+  {
+    path: ROUTERS.ADMIN.RECOMMENDATION_ANALYTICS,
+    component: AdminRecommendationAnalyticsPage,
   },
 ];

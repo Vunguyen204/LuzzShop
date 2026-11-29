@@ -12,7 +12,7 @@ const customerText = (text = "") => text
   .replace(/band MEDIUM/g, "nhóm trọng lượng trung bình")
   .replace(/power thực đo/g, "sức mạnh được đo trực tiếp");
 
-function PaddleRecommendationCard({ recommendation, equivalentScore = false }) {
+function PaddleRecommendationCard({ recommendation, equivalentScore = false, onProductClick }) {
   const { suitability = {}, quality = {} } = recommendation;
   return (
     <article className="finder-result-card">
@@ -48,7 +48,7 @@ function PaddleRecommendationCard({ recommendation, equivalentScore = false }) {
             {recommendation.missing_specs?.length > 0 && <p className="finder-analysis__missing">Một số thông số nâng cao chưa có dữ liệu. Hệ thống không quy đổi các giá trị chưa biết thành 0.</p>}
           </div>
         </details>
-        <div className="finder-result-card__actions"><Link to={`/products/${recommendation.slug}`}>Xem sản phẩm <i className="fa-solid fa-arrow-right" /></Link></div>
+        <div className="finder-result-card__actions"><Link to={`/products/${recommendation.slug}`} onClick={() => onProductClick?.(recommendation.product_id)}>Xem sản phẩm <i className="fa-solid fa-arrow-right" /></Link></div>
       </div>
     </article>
   );

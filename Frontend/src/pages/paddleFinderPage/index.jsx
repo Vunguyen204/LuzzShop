@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getPaddleRecommendations } from "../../api/paddleFinderApi";
+import { trackRecommendationEvent } from "../../api/recommendationAnalyticsApi";
 import PaddleFinderQuestion from "../../components/paddleFinderQuestion";
 import PaddleRecommendationCard from "../../components/paddleRecommendationCard";
 import FinderAdvisor from "../../components/finderAdvisor";
 import { FINDER_DEFAULT_ANSWERS, FINDER_QUESTIONS, answerSummary, buildFinderPayload, nextFinderStep, preserveBackendOrder, previousFinderStep, validateFinderStep } from "../../config/paddleFinder";
+import { clickedEvent, createAnalyticsId, createFinderJourney, nextFinderRun, startedEvent } from "../../config/recommendationAnalytics";
 import "./style.scss";
 
 const cloneDefaults = () => ({ ...FINDER_DEFAULT_ANSWERS });
@@ -18,11 +20,19 @@ function PaddleFinderPage() {
   const [requestError, setRequestError] = useState("");
   const [loading, setLoading] = useState(false);
   const requestRef = useRef({ id: 0, controller: null });
+  const trackingRef = useRef(null);
+  const clickIdsRef = useRef(new Map());
 
   useEffect(() => () => requestRef.current.controller?.abort(), []);
 
-  const start = () => { setView("wizard"); setStep(0); setValidationError(""); setRequestError(""); };
-  const reset = () => { requestRef.current.controller?.abort(); setAnswers(cloneDefaults()); setResponse(null); setRequestError(""); setStep(0); setView("wizard"); };
+  const beginTracking = (sameJourney = false) => {
+    const tracking = sameJourney && trackingRef.current ? nextFinderRun(trackingRef.current) : createFinderJourney();
+    trackingRef.current = tracking;
+    void trackRecommendationEvent(startedEvent(tracking)).catch(() => undefined);
+    return tracking;
+  };
+  const start = () => { beginTracking(false); setView("wizard"); setStep(0); setValidationError(""); setRequestError(""); };
+  const reset = () => { requestRef.current.controller?.abort(); beginTracking(false); clickIdsRef.current.clear(); setAnswers(cloneDefaults()); setResponse(null); setRequestError(""); setStep(0); setView("wizard"); };
   const updateAnswer = (value) => { setAnswers((current) => ({ ...current, [FINDER_QUESTIONS[step].key]: value })); setValidationError(""); };
   const goNext = () => { const error = validateFinderStep(step, answers); if (error) return setValidationError(error); setValidationError(""); setStep(nextFinderStep(step)); };
   const goBack = () => { setValidationError(""); setStep(previousFinderStep(step)); };
@@ -35,8 +45,12 @@ function PaddleFinderPage() {
     requestRef.current = { id: requestId, controller };
     setLoading(true); setRequestError("");
     try {
-      const data = await getPaddleRecommendations(buildFinderPayload(answers), { signal: controller.signal });
+      let tracking = trackingRef.current;
+      if (!tracking) tracking = beginTracking(false);
+      else if (tracking.completed) tracking = beginTracking(true);
+      const data = await getPaddleRecommendations({ ...buildFinderPayload(answers), tracking: { recommendation_id: tracking.recommendation_id, run_id: tracking.run_id } }, { signal: controller.signal });
       if (requestRef.current.id !== requestId) return;
+      if (trackingRef.current?.run_id === tracking.run_id) trackingRef.current.completed = true;
       setResponse({ ...data, results: preserveBackendOrder(data.results) });
       setView("results");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -44,6 +58,13 @@ function PaddleFinderPage() {
       if (error.code === "ERR_CANCELED" || requestRef.current.id !== requestId) return;
       setRequestError(error.response?.data?.error?.message || (error.code === "ECONNABORTED" ? "Yêu cầu đã quá thời gian chờ. Vui lòng thử lại." : "Không thể kết nối dịch vụ tư vấn lúc này."));
     } finally { if (requestRef.current.id === requestId) setLoading(false); }
+  };
+
+  const trackProductClick = (productId) => {
+    const tracking = response?.analytics; if (!tracking?.run_id) return;
+    const key = `${tracking.run_id}:${productId}`;
+    if (!clickIdsRef.current.has(key)) clickIdsRef.current.set(key, createAnalyticsId());
+    void trackRecommendationEvent(clickedEvent(tracking, productId, clickIdsRef.current.get(key))).catch(() => undefined);
   };
 
   const editAnswers = () => { setView("wizard"); setStep(FINDER_QUESTIONS.length); setRequestError(""); };
@@ -76,7 +97,7 @@ function PaddleFinderPage() {
       {view === "results" && <section className="finder-results">
         <header className="finder-results__header"><div><p>Gợi ý dành riêng cho bạn</p><h1>{response?.results?.length ? `${response.results.length} cây vợt đáng cân nhắc` : "Chưa có lựa chọn đáp ứng đủ điều kiện"}</h1><span>Điểm phù hợp giúp bạn so sánh mức độ đáp ứng nhu cầu đã chọn, không phải xác suất.</span></div><div><button onClick={editAnswers}><i className="fa-regular fa-pen-to-square" /> Chỉnh lựa chọn</button><button className="is-secondary" onClick={reset}>Khảo sát lại</button></div></header>
         <div className="finder-summary">{summary.map((item) => <span key={item.key}><b>{item.label.replace("?", "")}</b>{item.value}</span>)}</div>
-        {response?.results?.length > 0 ? <div className="finder-results__list">{response.results.map((item, index, list) => <PaddleRecommendationCard key={item.product_id} recommendation={item} equivalentScore={(index > 0 && list[index - 1].suitability?.score === item.suitability?.score) || (index < list.length - 1 && list[index + 1].suitability?.score === item.suitability?.score)} />)}</div> : <div className="finder-empty"><div aria-hidden="true"><i className="fa-solid fa-magnifying-glass" /></div><h2>{response?.empty_result?.message || "Hiện chưa có vợt đáp ứng ngân sách và điều kiện tư vấn của bạn."}</h2><p>Hãy thử điều chỉnh ngân sách hoặc một vài lựa chọn để xem thêm sản phẩm phù hợp.</p><div><button onClick={editAnswers}>Chỉnh ngân sách hoặc nhu cầu</button><button className="is-secondary" onClick={reset}>Khảo sát lại</button><Link to="/category/vot-pickleball">Xem danh mục vợt</Link></div></div>}
+        {response?.results?.length > 0 ? <div className="finder-results__list">{response.results.map((item, index, list) => <PaddleRecommendationCard key={item.product_id} recommendation={item} onProductClick={trackProductClick} equivalentScore={(index > 0 && list[index - 1].suitability?.score === item.suitability?.score) || (index < list.length - 1 && list[index + 1].suitability?.score === item.suitability?.score)} />)}</div> : <div className="finder-empty"><div aria-hidden="true"><i className="fa-solid fa-magnifying-glass" /></div><h2>{response?.empty_result?.message || "Hiện chưa có vợt đáp ứng ngân sách và điều kiện tư vấn của bạn."}</h2><p>Hãy thử điều chỉnh ngân sách hoặc một vài lựa chọn để xem thêm sản phẩm phù hợp.</p><div><button onClick={editAnswers}>Chỉnh ngân sách hoặc nhu cầu</button><button className="is-secondary" onClick={reset}>Khảo sát lại</button><Link to="/category/vot-pickleball">Xem danh mục vợt</Link></div></div>}
         {response?.limitations?.length > 0 && <footer className="finder-results__limitations"><strong>Lưu ý khi tham khảo</strong><p>Gợi ý dựa trên nhu cầu bạn đã chọn và những thông số sản phẩm hiện có. Hãy xem chi tiết sản phẩm hoặc thử cầm vợt thực tế trước khi quyết định.</p></footer>}
         <FinderAdvisor key={response?.context_fingerprint} answers={buildFinderPayload(answers).answers} recommendation={response} onRefresh={submit} />
       </section>}
