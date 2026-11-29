@@ -1,8 +1,9 @@
 import axios from "./http";
 import { apiUrl } from "../config/api";
 
-export const getPaddleRecommendations = async (payload, { signal, timeout = 15_000 } = {}) => {
-  const response = await axios.post(apiUrl("/api/paddle-finder/recommendations"), payload, { signal, timeout });
+export const getPaddleRecommendations = async (payload, { signal, timeout = 15_000, historyKey } = {}) => {
+  const headers = historyKey ? { "Idempotency-Key": historyKey } : undefined;
+  const response = await axios.post(apiUrl("/api/paddle-finder/recommendations"), payload, { signal, timeout, headers });
   return response.data;
 };
 

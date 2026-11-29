@@ -1,0 +1,38 @@
+.recommendation-history {
+  width: min(100%, 1100px);
+  margin-inline: auto;
+  padding: 24px clamp(16px, 3vw, 32px) 40px;
+  box-sizing: border-box;
+  color: #153a2c;
+  overflow-wrap: anywhere;
+
+  h1 { margin: 0 0 20px; }
+  h2 { margin-top: 24px; }
+  a { color: #176544; text-decoration: underline; }
+  button { border: 1px solid #b7cfc2; border-radius: 6px; background: #fff; padding: 8px 12px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  .history-nav { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .history-list { padding: 0; list-style: none; }
+  .history-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 14px 0; border-bottom: 1px solid #dce6df; }
+  .history-list small { flex-basis: 100%; }
+  .history-criteria, .history-price { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dt { font-weight: 600; }
+  dd { margin: 4px 0 0; }
+  .history-product { margin-block: 12px; padding: 16px; border: 1px solid #dce6df; border-radius: 8px; }
+  .history-product ul { padding-inline-start: 20px; }
+  .history-price { padding: 12px; background: #f3f7f4; }
+}
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block: 12px;
+  button { color: #153a2c; background: #fff; border: 1px solid #b7cfc2; border-radius: 6px; padding: 7px 10px; }
+  a { color: #176544; text-decoration: underline; }
+}
+
+@media (max-width: 520px) {
+  .recommendation-history .history-price { grid-template-columns: 1fr; }
+}

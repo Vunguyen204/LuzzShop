@@ -1,5 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
+import { historyPath } from "../../api/recommendationHistoryApi";
 import { apiUrl, assetUrl } from "../../config/api";
 import "./style.scss";
 
@@ -124,6 +126,7 @@ const ProfilePage = () => {
           Xin chào, <span>{user?.full_name || user?.name}</span>
         </p>
 
+        {Number(user?.role_id) === 2 && <p><Link to={historyPath}>Lịch sử tư vấn và kết quả đã lưu</Link></p>}
         <div className="profile-content">
           <div className="customer-info">
             <h3>THÔNG TIN KHÁCH HÀNG</h3>

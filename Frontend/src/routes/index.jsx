@@ -7,6 +7,8 @@ import ProductDetailPage from "../pages/productDetailPage";
 import CartPage from "../pages/cartPage";
 import CheckOutPage from "../pages/checkOutPage";
 import ProfilePage from "../pages/profilePage";
+import RecommendationHistoryPage from "../pages/recommendationHistoryPage";
+import { historyPath } from "../api/recommendationHistoryApi";
 import NewsPage from "../pages/newsPage";
 import AboutUsPage from "../pages/aboutUsPage";
 import ContactUsPage from "../pages/contactUsPage";
@@ -61,6 +63,8 @@ export const ROUTERS = {
 };
 
 export const userRoutes = [
+  { path: historyPath, component: RecommendationHistoryPage },
+  { path: `${historyPath}/:id`, component: RecommendationHistoryPage },
   {
     path: ROUTERS.USER.HOME,
     component: HomePage,

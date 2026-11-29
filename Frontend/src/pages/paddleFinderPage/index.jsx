@@ -5,6 +5,8 @@ import { trackRecommendationEvent } from "../../api/recommendationAnalyticsApi";
 import PaddleFinderQuestion from "../../components/paddleFinderQuestion";
 import PaddleRecommendationCard from "../../components/paddleRecommendationCard";
 import FinderAdvisor from "../../components/finderAdvisor";
+import HistoryActions from "../../components/historyActions";
+import { nextHistoryAttempt } from "../../config/historyAttempt";
 import { FINDER_DEFAULT_ANSWERS, FINDER_QUESTIONS, answerSummary, buildFinderPayload, nextFinderStep, preserveBackendOrder, previousFinderStep, validateFinderStep } from "../../config/paddleFinder";
 import { clickedEvent, createAnalyticsId, createFinderJourney, nextFinderRun, startedEvent } from "../../config/recommendationAnalytics";
 import "./style.scss";
@@ -21,11 +23,13 @@ function PaddleFinderPage() {
   const [loading, setLoading] = useState(false);
   const requestRef = useRef({ id: 0, controller: null });
   const trackingRef = useRef(null);
+  const historyAttempt = useRef(null);
   const clickIdsRef = useRef(new Map());
 
   useEffect(() => () => requestRef.current.controller?.abort(), []);
 
   const beginTracking = (sameJourney = false) => {
+    historyAttempt.current = null;
     const tracking = sameJourney && trackingRef.current ? nextFinderRun(trackingRef.current) : createFinderJourney();
     trackingRef.current = tracking;
     void trackRecommendationEvent(startedEvent(tracking)).catch(() => undefined);
@@ -48,7 +52,15 @@ function PaddleFinderPage() {
       let tracking = trackingRef.current;
       if (!tracking) tracking = beginTracking(false);
       else if (tracking.completed) tracking = beginTracking(true);
-      const data = await getPaddleRecommendations({ ...buildFinderPayload(answers), tracking: { recommendation_id: tracking.recommendation_id, run_id: tracking.run_id } }, { signal: controller.signal });
+      const payload = buildFinderPayload(answers);
+      const previousAttempt = historyAttempt.current;
+      historyAttempt.current = nextHistoryAttempt(previousAttempt, payload, createAnalyticsId);
+      if (previousAttempt && previousAttempt !== historyAttempt.current) {
+        const editedAttempt = historyAttempt.current;
+        tracking = beginTracking(true);
+        historyAttempt.current = editedAttempt;
+      }
+      const data = await getPaddleRecommendations({ ...payload, tracking: { recommendation_id: tracking.recommendation_id, run_id: tracking.run_id } }, { signal: controller.signal, historyKey: historyAttempt.current.key });
       if (requestRef.current.id !== requestId) return;
       if (trackingRef.current?.run_id === tracking.run_id) trackingRef.current.completed = true;
       setResponse({ ...data, results: preserveBackendOrder(data.results) });
@@ -99,6 +111,7 @@ function PaddleFinderPage() {
         <div className="finder-summary">{summary.map((item) => <span key={item.key}><b>{item.label.replace("?", "")}</b>{item.value}</span>)}</div>
         {response?.results?.length > 0 ? <div className="finder-results__list">{response.results.map((item, index, list) => <PaddleRecommendationCard key={item.product_id} recommendation={item} onProductClick={trackProductClick} equivalentScore={(index > 0 && list[index - 1].suitability?.score === item.suitability?.score) || (index < list.length - 1 && list[index + 1].suitability?.score === item.suitability?.score)} />)}</div> : <div className="finder-empty"><div aria-hidden="true"><i className="fa-solid fa-magnifying-glass" /></div><h2>{response?.empty_result?.message || "Hiện chưa có vợt đáp ứng ngân sách và điều kiện tư vấn của bạn."}</h2><p>Hãy thử điều chỉnh ngân sách hoặc một vài lựa chọn để xem thêm sản phẩm phù hợp.</p><div><button onClick={editAnswers}>Chỉnh ngân sách hoặc nhu cầu</button><button className="is-secondary" onClick={reset}>Khảo sát lại</button><Link to="/category/vot-pickleball">Xem danh mục vợt</Link></div></div>}
         {response?.limitations?.length > 0 && <footer className="finder-results__limitations"><strong>Lưu ý khi tham khảo</strong><p>Gợi ý dựa trên nhu cầu bạn đã chọn và những thông số sản phẩm hiện có. Hãy xem chi tiết sản phẩm hoặc thử cầm vợt thực tế trước khi quyết định.</p></footer>}
+        <HistoryActions key={response?.history_id} id={response?.history_id} />
         <FinderAdvisor key={response?.context_fingerprint} answers={buildFinderPayload(answers).answers} recommendation={response} onRefresh={submit} />
       </section>}
     </div>
