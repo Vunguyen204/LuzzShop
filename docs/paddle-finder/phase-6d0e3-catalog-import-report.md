@@ -28,3 +28,14 @@ Giá và tồn kho trong gói là dữ liệu demo. Quyền phân phối công k
 - **Đối chiếu sau preview.** Cả 22 bảng và 4 trigger khớp baseline về schema và nội dung. Database chính vẫn có **22 sản phẩm, 84 biến thể, 0 import job**. Danh sách và SHA-256 của **28 tệp ảnh runtime** khớp. Không gửi confirm.
 
 Tệp sửa gồm `Backend/services/productImportService.js`, `Backend/routes/productRoutes.js`, `Frontend/src/pages/adminVariantPage/index.jsx` và `Database/tests/phase-6d0b2-product-import-uat.js`.
+
+## Phase 6D.0E.3C — Confirm và xác minh danh mục local
+
+**PASS.** Ngày 01/12/2026, HEAD `3f919e9a527e625429a97922203618e8b53a3c4a`. Backup đã restore-verify và SHA-256 khớp. Preflight khớp 22 bảng, 4 trigger, 22 sản phẩm, 84 biến thể, 0 job và 28 ảnh runtime. Workbook và 112 checksum WebP đầu vào khớp gói 6D.0D.3C. Các cổng ứng dụng thường dừng. Backend nhập liệu chỉ lắng nghe loopback, với `read_only` tạm thời chặn các tài khoản MariaDB thông thường trong lúc nhập. Thiết lập được khôi phục sau đó.
+
+- **Preview và confirm.** Preview mới trả HTTP 201 và `can_confirm: true`, đủ 112 sản phẩm, 258 biến thể, 112 ảnh chính, 45 hồ sơ thông số, 45 nguồn, 0 lỗi và 0 cảnh báo. Một lần confirm `CREATE_ONLY` trả HTTP 201, `COMMITTED`. Job ID `dc0af034-24df-4280-9794-193544412aed`, idempotency key được ghi trong ledger. Ledger có đúng một batch và lưu mapping ID của toàn bộ sản phẩm, biến thể cùng digest khớp preview.
+- **Dữ liệu.** Tổng 134 sản phẩm, 342 biến thể. Cả 112 sản phẩm mới chưa kích hoạt, 45 hồ sơ ở `DRAFT`, 45 nguồn ở `PENDING`, điểm Radar để NULL. Giá và tồn kho khớp preview và là dữ liệu demo.
+- **Toàn vẹn.** Kiểm tra hash DDL ban đầu dừng do bộ đếm `AUTO_INCREMENT` tăng. Đối chiếu chỉ đọc sau đó xác nhận DDL không đổi khi bỏ bộ đếm, 22 sản phẩm và 84 biến thể cũ khớp bản dump đã restore-verify. Hồ sơ và nguồn cũ cũng khớp. Số dòng và checksum của 17 bảng ngoài phạm vi import, toàn bộ constraints, indexes, FK và 4 trigger khớp baseline. Không gửi lại confirm.
+- **Ảnh.** Đúng 112 ảnh chính theo SKU và mapping ID. Cả 112 URL ảnh trả HTTP 200, checksum khớp ảnh staging và decode thành công. 28 tệp cũ khớp checksum, kho runtime có đúng 140 tệp, không có tệp ngoài mapping. Quyền phân phối công khai chưa được xác nhận.
+- **Admin và storefront.** Admin list trả 200 và chứa đủ 112 sản phẩm mới. Admin detail mẫu trả 200. Không thực hiện thao tác sửa. Public list vắng cả 112 sản phẩm. 224 kiểm tra chi tiết theo ID và slug đều trả 404. Kiểm tra storefront dựa trên API mà Frontend sử dụng, chưa chạy trình duyệt.
+- **Dọn dẹp.** Đã đóng các tiến trình loopback và xóa staging riêng của batch sau khi xác nhận kết quả. Giữ nguyên backup và gói import gốc.
