@@ -21,3 +21,4 @@ dist/
 Thumbs.db
 
 # Backend/uploads/
+.product-import-staging/

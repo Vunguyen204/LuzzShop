@@ -40,6 +40,7 @@ app.use("/api/paddle-finder", paddleFinderRoutes);
 app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/recommendation-history", require("./routes/recommendationHistoryRoutes"));
 app.use("/api/admin/recommendation-analytics", recommendationAnalyticsAdminRoutes);
+app.use("/api/admin/product-imports", require("./routes/productImportRoutes").createProductImportRouter());
 
 app.get("/", (req, res) => {
   res.send("Backend LuzzShop đang chạy");
