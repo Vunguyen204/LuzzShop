@@ -19,6 +19,7 @@ const pageTitles = [
   { path: "/admin/paddle-specs/", title: "Chi tiết thông số vợt" },
   { path: "/admin/paddle-specs", title: "Quản lý thông số vợt" },
   { path: "/admin/recommendation-analytics", title: "Thống kê tư vấn" },
+  { path: "/admin/products/import", title: "Nhập hàng loạt" },
   { path: "/admin/products/", title: "Quản lý biến thể" },
   { path: "/admin/products", title: "Quản lý sản phẩm" },
   { path: "/admin/categories", title: "Quản lý danh mục" },

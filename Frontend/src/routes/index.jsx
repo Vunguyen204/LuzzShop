@@ -22,6 +22,7 @@ import {
   AdminCategoryPage,
   AdminBrandPage,
   AdminProductPage,
+  AdminProductImportPage,
   AdminVariantPage,
   AdminOrderPage,
   AdminUserPage,
@@ -56,6 +57,7 @@ export const ROUTERS = {
     CATEGORY: "categories",
     BRAND: "brands",
     PRODUCT: "products",
+    PRODUCT_IMPORT: "products/import",
     VARIANT: "products/:productId/variants",
     ORDER: "orders",
     USER: "users",
@@ -154,6 +156,10 @@ export const adminRoutes = [
   {
     path: ROUTERS.ADMIN.VARIANT,
     component: AdminVariantPage,
+  },
+  {
+    path: ROUTERS.ADMIN.PRODUCT_IMPORT,
+    component: AdminProductImportPage,
   },
   {
     path: ROUTERS.ADMIN.ORDER,

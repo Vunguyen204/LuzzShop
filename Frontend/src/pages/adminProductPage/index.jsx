@@ -263,13 +263,14 @@ const AdminProductPage = () => {
         </div>
 
         {!isShowForm && (
-          <AdminButton
-            variant="primary"
-            icon="fa-plus"
-            onClick={handleShowAddForm}
-          >
-            Thêm sản phẩm
-          </AdminButton>
+          <div className="admin-product-page__actions">
+            <AdminButton icon="fa-file-import" onClick={() => navigate("/admin/products/import")}>
+              Nhập hàng loạt
+            </AdminButton>
+            <AdminButton variant="primary" icon="fa-plus" onClick={handleShowAddForm}>
+              Thêm sản phẩm
+            </AdminButton>
+          </div>
         )}
       </div>
 
