@@ -1,9 +1,10 @@
+const { imageSql } = require("../services/productImage");
 const db = require("../config/db").promise();
 
 const listActiveProducts = async (executor = db) => {
   const [rows] = await executor.query(`
     SELECT p.product_id,p.product_name,p.slug,p.sku,p.price,p.status,
-           CONCAT('/uploads/products/',b.slug,'/',p.image_url) image_url,
+           ${imageSql("p.image_url", "b.slug")} image_url,
            b.brand_name,b.slug brand_slug,c.category_name,c.slug category_slug,
            COALESCE(SUM(CASE WHEN pv.status=1 THEN GREATEST(pv.stock,0) ELSE 0 END),0) total_stock
       FROM products p

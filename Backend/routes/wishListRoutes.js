@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
+const { imageSql } = require("../services/productImage");
 const { authenticate, requireSelfOrAdmin } = require("../middleware/authMiddleware");
 
 // Lấy danh sách yêu thích theo user
@@ -19,12 +20,7 @@ router.get("/:userId", authenticate, requireSelfOrAdmin("userId"), (req, res) =>
       p.old_price,
       p.status,
 
-      CONCAT(
-        '/uploads/products/',
-        b.slug,
-        '/',
-        p.image_url
-      ) AS image_url,
+      ${imageSql("p.image_url", "b.slug")} AS image_url,
 
       b.brand_name,
       b.slug AS brand_slug,

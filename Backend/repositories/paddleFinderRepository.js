@@ -1,3 +1,4 @@
+const { imageSql } = require("../services/productImage");
 const db = require("../config/db").promise();
 
 const parseJson = (value, fallback = []) => {
@@ -8,7 +9,7 @@ const parseJson = (value, fallback = []) => {
 const findCandidateSnapshot = async (executor = db) => {
   const [products] = await executor.query(`
     SELECT p.product_id catalog_product_id,p.product_name,p.slug,p.sku,p.price,p.status product_status,
-           CONCAT('/uploads/products/',b.slug,'/',p.image_url) image_url,
+           ${imageSql("p.image_url", "b.slug")} image_url,
            b.brand_name,b.slug brand_slug,c.slug category_slug,ps.*
       FROM products p
       JOIN categories c ON c.category_id=p.category_id AND c.slug='vot-pickleball'

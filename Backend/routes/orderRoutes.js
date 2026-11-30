@@ -1,4 +1,5 @@
 const express = require("express");
+const { resolveImage } = require("../services/productImage");
 const router = express.Router();
 const db = require("../config/db");
 const { authenticate, optionalAuthenticate, requireAdmin, requireSelfOrAdmin } = require("../middleware/authMiddleware");
@@ -147,7 +148,7 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
     );
     const details = verified.map((item) => [
       orderResult.insertId, item.product_id, item.variant_id, item.product_name, item.sku,
-      item.variant_image ? `/uploads/products/${item.brand_slug}/${item.variant_image}` : `/uploads/products/${item.brand_slug}/${item.product_image}`,
+      resolveImage(item.variant_image,item.brand_slug) ?? resolveImage(item.product_image,item.brand_slug),
       item.color, item.size, item.quantity, centsToDecimal(item.priceCents),
       centsToDecimal(item.priceCents * item.quantity),
     ]);

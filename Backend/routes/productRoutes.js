@@ -2,7 +2,20 @@ const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
 const upload = require("../middleware/uploadProduct");
+const { imageSql, resolveImage, pinVariantImages } = require("../services/productImage");
 const { authenticate, requireAdmin } = require("../middleware/authMiddleware");
+
+const optionalIdentifier = (value) => typeof value === "string" ? value.trim() || null : value ?? null;
+
+const sendDuplicateProduct = (res, error) => {
+  const key = /for key ['`](?:products\.)?(uq_products_sku|uq_products_slug)['`]/i.exec(error.sqlMessage || "")?.[1];
+  const field = key === "uq_products_sku" ? "sku" : key === "uq_products_slug" ? "slug" : null;
+  return res.status(409).json({
+    code: "DUPLICATE_PRODUCT_IDENTIFIER",
+    field,
+    message: field ? `${field === "sku" ? "SKU" : "Slug"} đã được dùng cho sản phẩm khác.` : "Định danh sản phẩm đã tồn tại.",
+  });
+};
 
 // Lấy tất cả sản phẩm
 router.get("/", (req, res) => {
@@ -22,12 +35,7 @@ router.get("/", (req, res) => {
       COUNT(pv.variant_id) AS total_variant,
       COALESCE(SUM(pv.stock), 0) AS total_stock,
 
-      CONCAT(
-        '/uploads/products/',
-        b.slug,
-        '/',
-        p.image_url
-      ) AS image_url,
+      ${imageSql("p.image_url", "b.slug")} AS image_url,
 
       c.category_name,
       c.slug AS category_slug,
@@ -93,12 +101,7 @@ router.get("/admin", authenticate, requireAdmin, (req, res) => {
       COUNT(pv.variant_id) AS total_variant,
       COALESCE(SUM(pv.stock), 0) AS total_stock,
 
-      CONCAT(
-        '/uploads/products/',
-        b.slug,
-        '/',
-        p.image_url
-      ) AS image_url,
+      ${imageSql("p.image_url", "b.slug")} AS image_url,
 
       c.category_name,
       c.slug AS category_slug,
@@ -165,12 +168,7 @@ router.get("/featured", (req, res) => {
       COUNT(pv.variant_id) AS total_variant,
       COALESCE(SUM(pv.stock), 0) AS total_stock,
 
-      CONCAT(
-        '/uploads/products/',
-        b.slug,
-        '/',
-        p.image_url
-      ) AS image_url,
+      ${imageSql("p.image_url", "b.slug")} AS image_url,
 
       c.category_name,
       c.slug AS category_slug,
@@ -238,12 +236,7 @@ router.get("/category/:slug", (req, res) => {
 
       COALESCE(SUM(pv.stock), 0) AS total_stock,
 
-      CONCAT(
-        '/uploads/products/',
-        b.slug,
-        '/',
-        p.image_url
-      ) AS image_url,
+      ${imageSql("p.image_url", "b.slug")} AS image_url,
 
       c.category_name,
       c.slug AS category_slug,
@@ -305,6 +298,7 @@ router.post("/", authenticate, requireAdmin, (req, res) => {
     old_price,
     image_url,
   } = req.body;
+  if (image_url && !resolveImage(image_url,"local")) return res.status(400).json({message:"Đường dẫn ảnh không hợp lệ."});
 
   const sql = `
     INSERT INTO products
@@ -328,8 +322,8 @@ router.post("/", authenticate, requireAdmin, (req, res) => {
       category_id,
       brand_id,
       product_name,
-      slug,
-      sku,
+      optionalIdentifier(slug),
+      optionalIdentifier(sku),
       description,
       price,
       old_price || null,
@@ -337,6 +331,7 @@ router.post("/", authenticate, requireAdmin, (req, res) => {
     ],
     (err) => {
       if (err) {
+        if (err.code === "ER_DUP_ENTRY") return sendDuplicateProduct(res, err);
         return res.status(500).json({
           message: "Lỗi thêm sản phẩm",
           error: err,
@@ -373,7 +368,7 @@ router.post("/upload", authenticate, requireAdmin, upload.single("image"), (req,
 });
 
 // Cập nhật sản phẩm
-router.put("/:id", authenticate, requireAdmin, (req, res) => {
+router.put("/:id", authenticate, requireAdmin, async (req, res) => {
   const { id } = req.params;
 
   const {
@@ -403,33 +398,39 @@ router.put("/:id", authenticate, requireAdmin, (req, res) => {
     WHERE product_id = ?
   `;
 
-  db.query(
-    sql,
-    [
-      category_id,
-      brand_id,
-      product_name,
-      slug,
-      sku,
-      description,
-      price,
-      old_price || null,
-      image_url,
-      id,
-    ],
-    (err) => {
-      if (err) {
-        return res.status(500).json({
-          message: "Lỗi cập nhật sản phẩm",
-          error: err,
-        });
-      }
-
-      res.json({
-        message: "Cập nhật sản phẩm thành công",
-      });
-    },
-  );
+  let connection;
+  try {
+    connection = await db.promise().getConnection();
+    await connection.beginTransaction();
+    const [[current]] = await connection.execute(
+      "SELECT p.brand_id, p.image_url, b.slug FROM products p JOIN brands b ON b.brand_id=p.brand_id WHERE p.product_id=? FOR UPDATE",
+      [id],
+    );
+    if (!current) {
+      await connection.rollback();
+      return res.status(404).json({ message: "Kh?ng t?m th?y s?n ph?m" });
+    }
+    const brandChanged = Number(current.brand_id) !== Number(brand_id);
+    const kept = image_url === undefined || image_url === current.image_url || image_url === resolveImage(current.image_url,current.slug);
+    if (!kept && image_url && !resolveImage(image_url,"local")) {
+      await connection.rollback();
+      return res.status(400).json({message:"Đường dẫn ảnh không hợp lệ."});
+    }
+    const nextImage = kept ? (brandChanged ? resolveImage(current.image_url,current.slug) : current.image_url) : image_url;
+    if (brandChanged) await pinVariantImages(connection,id);
+    await connection.execute(sql, [
+      category_id, brand_id, product_name, optionalIdentifier(slug), optionalIdentifier(sku),
+      description ?? null, price, old_price || null, nextImage ?? null, id,
+    ]);
+    await connection.commit();
+    return res.json({ message: "C?p nh?t s?n ph?m th?nh c?ng" });
+  } catch (err) {
+    if (connection) await connection.rollback().catch(() => connection.destroy());
+    if (err.code === "ER_DUP_ENTRY") return sendDuplicateProduct(res,err);
+    return res.status(500).json({ message: "L?i c?p nh?t s?n ph?m" });
+  } finally {
+    connection?.release();
+  }
 });
 
 // Xóa sản phẩm
@@ -511,12 +512,7 @@ router.get("/search/:keyword", (req, res) => {
 
       COALESCE(SUM(pv.stock), 0) AS total_stock,
 
-      CONCAT(
-        '/uploads/products/',
-        b.slug,
-        '/',
-        p.image_url
-      ) AS image_url,
+      ${imageSql("p.image_url", "b.slug")} AS image_url,
 
       c.category_name,
       c.slug AS category_slug,
@@ -726,12 +722,7 @@ const getProductDetail = (whereSql, value, res) => {
 
       COALESCE(SUM(pv.stock), 0) AS total_stock,
 
-      CONCAT(
-        '/uploads/products/',
-        b.slug,
-        '/',
-        p.image_url
-      ) AS image_url,
+      ${imageSql("p.image_url", "b.slug")} AS image_url,
 
       c.category_name,
       c.slug AS category_slug,
@@ -790,12 +781,7 @@ const getProductDetail = (whereSql, value, res) => {
         pv.size,
         pv.stock,
 
-        CONCAT(
-          '/uploads/products/',
-          b.slug,
-          '/',
-          pv.image_url
-        ) AS image_url,
+        ${imageSql("pv.image_url", "b.slug")} AS image_url,
 
         pv.created_at
       FROM product_variants pv

@@ -1,3 +1,4 @@
+const { imageSql } = require("../services/productImage");
 const { TECHNICAL_FIELDS, SCORE_FIELDS } = require("../config/paddleRubric");
 
 const parseJson = (value, fallback) => {
@@ -21,7 +22,7 @@ const listPaddles = async (executor) => {
   const [rows] = await executor.query(`
     SELECT p.product_id, p.product_name, p.slug, p.sku, p.price, p.status AS product_status,
            b.brand_name, b.slug AS brand_slug,
-           CONCAT('/uploads/products/', b.slug, '/', p.image_url) AS image_url,
+           ${imageSql("p.image_url", "b.slug")} AS image_url,
            COALESCE((SELECT SUM(CASE WHEN pv.status = 1 THEN pv.stock ELSE 0 END)
                        FROM product_variants pv WHERE pv.product_id = p.product_id), 0) AS total_stock,
            ps.paddle_spec_id, ps.verification_status, ps.data_completeness,

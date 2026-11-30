@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
 const upload = require("../middleware/uploadProduct");
+const { resolveImage } = require("../services/productImage");
 const { authenticate, requireAdmin } = require("../middleware/authMiddleware");
 
 // Lấy variant theo product
@@ -30,6 +31,7 @@ router.get("/:productId", authenticate, requireAdmin, (req, res) => {
 // Thêm variant
 router.post("/", authenticate, requireAdmin, (req, res) => {
   const { product_id, color, size, stock, image_url } = req.body;
+  if (image_url && !resolveImage(image_url,"local")) return res.status(400).json({message:"Đường dẫn ảnh không hợp lệ."});
 
   const sql = `
     INSERT INTO product_variants
@@ -59,6 +61,7 @@ router.post("/", authenticate, requireAdmin, (req, res) => {
 router.put("/:id", authenticate, requireAdmin, (req, res) => {
   const { id } = req.params;
   const { color, size, stock, image_url } = req.body;
+  if (image_url && !resolveImage(image_url,"local")) return res.status(400).json({message:"Đường dẫn ảnh không hợp lệ."});
 
   const sql = `
     UPDATE product_variants
