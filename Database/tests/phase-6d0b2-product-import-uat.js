@@ -104,6 +104,21 @@ async function run() {
       assert.deepEqual(await checksum(),baseline);
       check("preview releases raw upload handles and leaves DB unchanged");
 
+      const [[active]] = await db.query("SELECT product_id,slug FROM products WHERE status=1 ORDER BY product_id LIMIT 1");
+      const routes = ["/products/"+active.product_id,"/products/slug/"+encodeURIComponent(active.slug)];
+      for (const url of routes) assert.equal((await request(url,{},null)).status,200);
+      await db.execute("UPDATE products SET status=0 WHERE product_id=?",[active.product_id]);
+      for (const url of routes) {
+        assert.equal((await request(url,{},null)).status,404);
+        assert.equal((await request(url)).status,404);
+      }
+      const detail = "/products/admin/"+active.product_id;
+      assert.equal((await request(detail,{},null)).status,401);
+      assert.equal((await request(detail,{},2)).status,403);
+      const admin = await request(detail);
+      assert.equal(admin.status,200);
+      assert.equal((await admin.json()).product_id,active.product_id);
+      check("public ID/slug visibility and protected Admin detail");
       return;
     }
     assert.equal((await request("/imports/template",{},null)).status,401);

@@ -42,7 +42,7 @@ function AdminVariantPage() {
   const fetchProduct = useCallback(async () => {
     try {
       const res = await axios.get(
-        apiUrl(`/api/products/${productId}`),
+        apiUrl(`/api/products/admin/${productId}`),
       );
       setProduct(res.data);
     } catch (error) {

@@ -811,12 +811,16 @@ const getProductDetail = (whereSql, value, res) => {
 
 // Lấy chi tiết sản phẩm theo slug
 router.get("/slug/:slug", (req, res) => {
-  getProductDetail("p.slug = ?", req.params.slug, res);
+  getProductDetail("p.slug = ? AND p.status = 1", req.params.slug, res);
+});
+
+router.get("/admin/:id", authenticate, requireAdmin, (req, res) => {
+  getProductDetail("p.product_id = ?", req.params.id, res);
 });
 
 // Lấy chi tiết sản phẩm theo id
 router.get("/:id", (req, res) => {
-  getProductDetail("p.product_id = ?", req.params.id, res);
+  getProductDetail("p.product_id = ? AND p.status = 1", req.params.id, res);
 });
 
 module.exports = router;
