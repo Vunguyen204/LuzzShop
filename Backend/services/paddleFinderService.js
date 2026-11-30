@@ -76,9 +76,9 @@ const recommend = async ({ answers, top_k: topK }) => {
     ],
   };
   if (!results.length) {
-    const insufficient = exclusions.INSUFFICIENT_PREFERENCES && !Object.keys(exclusions).some((key) => !["NOT_VERIFIED", "INSUFFICIENT_PREFERENCES"].includes(key));
+    const insufficient = exclusions.INSUFFICIENT_PREFERENCES > 0;
     response.empty_result = insufficient
-      ? { code: "INSUFFICIENT_PREFERENCES", message: "Cần thêm ít nhất một ưu tiên để xếp hạng có căn cứ.", reasons: exclusions }
+      ? { code: "INSUFFICIENT_PREFERENCES", message: "Hãy chọn ít nhất một ưu tiên cụ thể, như trọng lượng hoặc tầm với, để hệ thống có căn cứ xếp hạng vợt.", reasons: exclusions }
       : { code: "NO_CANDIDATE", message: "Chưa có vợt đã xác minh, còn hàng và nằm trong điều kiện đã chọn.", reasons: exclusions,
         suggestions: [{ action: "INCREASE_BUDGET", user_must_confirm: true }, { action: "CHANGE_PREFERENCES", user_must_confirm: true }] };
   }

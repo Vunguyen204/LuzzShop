@@ -83,6 +83,41 @@ test("Chatbot tracks a user recommendation once but never counts Advisor recompu
   await turn(service, "Giải thích kết quả Finder", state, { page_context: { type: "PADDLE_FINDER_RESULT", answers, context_fingerprint: current.context_fingerprint } });
   assert.deepEqual(calls, { start: 1, complete: 1 });
 });
+test("Chatbot asks for a concrete preference and reuses the same Finder journey", async () => {
+  const tracked = [];
+  const analytics = { safeStart: async () => null, safeComplete: async (input) => tracked.push(input) };
+  const message = "Hãy chọn ít nhất một ưu tiên cụ thể để xếp hạng vợt.";
+  const service = build({ analytics, recommend: async ({ answers: choices }) => choices.weight_preference === "LIGHTER"
+    ? recommendation()
+    : recommendation({ results: [], empty_result: { code: "INSUFFICIENT_PREFERENCES", message } }) });
+  const state = {};
+  const unclear = await turn(service, "Tư vấn vợt: không rõ trình độ, lối chơi cân bằng, không có nền tảng, ưu tiên cân bằng, không ưu tiên trọng lượng, ngân sách 5 triệu", state);
+  assert.equal(unclear.status, "CLARIFICATION_REQUIRED");
+  assert.equal(unclear.reply.text, message);
+  assert.deepEqual(unclear.required_fields, ["primary_priority", "weight_preference"]);
+  assert.deepEqual(tracked[0].results, []);
+  const explanation = await turn(service, "Giải thích kết quả Finder", state);
+  assert.equal(explanation.reply.text, message);
+  assert.deepEqual(explanation.references.product_ids, []);
+  assert.equal(tracked.length, 1);
+  const updated = await turn(service, unclear.suggested_questions[0].text, state);
+  assert.equal(updated.status, "OK");
+  assert.deepEqual(updated.recommendation.product_ids, [7]);
+  assert.equal(tracked[0].recommendation_id, tracked[1].recommendation_id);
+  assert.notEqual(tracked[0].run_id, tracked[1].run_id);
+});
+
+test("Chatbot preserves genuine no-candidate guidance", async () => {
+  const message = "Chưa có vợt đã xác minh, còn hàng và nằm trong điều kiện đã chọn.";
+  const service = build({ recommend: async () => recommendation({ results: [], empty_result: { code: "NO_CANDIDATE", message } }) });
+  const state = {};
+  await turn(service, "Tư vấn vợt cho người mới, thiên kiểm soát", state);
+  const result = await turn(service, "Tôi từng chơi cầu lông, ưu tiên dễ đánh, thích vợt nhẹ, ngân sách 5 triệu", state);
+  assert.equal(result.status, "OK");
+  assert.equal(result.reply.text, message);
+  assert.deepEqual(result.products, []);
+  assert.equal((await turn(service, "Giải thích kết quả Finder", state)).reply.text, message);
+});
 test("CB08 sessions isolate owners, support reset, expiry and duplicate IDs", async () => {
   let now = 1_000; const service = build({ now: () => now }), state = {}; const id = crypto.randomUUID();
   const first = await turn(service, "Xin chào", state, { client_message_id: id }); const duplicate = await turn(service, "Xin chào", state, { client_message_id: id }); assert.deepEqual(duplicate, first);

@@ -118,6 +118,13 @@ const createChatbotService = ({
         session.finderContext = { answers: { ...session.draftAnswers }, fingerprint: recommendation.context_fingerprint };
         session.lastProductIds = recommendation.results.map((item) => item.product_id);
         response = { ...base, reply: { text: recommendation.results.length ? "Đây là các lựa chọn do Paddle Finder xếp hạng từ sáu tiêu chí đã xác nhận." : recommendation.empty_result?.message || "Chưa có lựa chọn phù hợp.", format: "PLAIN_TEXT" }, products: recommendation.results.map((item) => ({ product_id: item.product_id, name: item.product_name, slug: item.slug, path: `/products/${encodeURIComponent(item.slug)}`, image_url: item.image_url, price: item.price, total_stock: item.total_stock, data_as_of: new Date().toISOString() })), recommendation: { context_fingerprint: recommendation.context_fingerprint, algorithm_version: recommendation.algorithm.version, product_ids: session.lastProductIds }, analytics: { recommendation_id: tracking.recommendation_id, run_id: tracking.run_id }, references: { ...base.references, product_ids: session.lastProductIds }, limitations: recommendation.limitations };
+        if (recommendation.empty_result?.code === "INSUFFICIENT_PREFERENCES") {
+          response = clarify(response, recommendation.empty_result.message, ["primary_priority", "weight_preference"]);
+          response.suggested_questions = [
+            safeSuggested("prefer_lighter_paddle", "Tư vấn vợt nhẹ hơn"),
+            safeSuggested("prefer_reach", "Tư vấn vợt ưu tiên tầm với"),
+          ];
+        }
         if (historyId) {
           response.history_id = historyId;
           Object.defineProperty(response, "historyOwner", { value: user.user_id });

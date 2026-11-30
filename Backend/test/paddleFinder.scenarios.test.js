@@ -94,3 +94,26 @@ test("S15 Radar NULL or populated does not alter score", () => {
   const after = scoreCandidate(row, input().answers);
   assert.equal(before.score_raw, after.score_raw);
 });
+
+test("empty results distinguish absent preferences from hard-filter exclusions", async () => {
+  const inactive = makeCandidate(18);
+  inactive.product.product_status = 0;
+  repository.findCandidateSnapshot = async () => [makeCandidate(7), inactive];
+  const neutral = input({
+    skill_level: "UNSURE", play_style: "BALANCED",
+    primary_priority: "BALANCED", weight_preference: "NO_PREFERENCE",
+  });
+  const unspecified = await recommend(neutral);
+  assert.equal(unspecified.results.length, 0);
+  assert.equal(unspecified.empty_result.code, "INSUFFICIENT_PREFERENCES");
+  assert.deepEqual(unspecified.empty_result.reasons, { INSUFFICIENT_PREFERENCES: 1, NOT_SALEABLE: 1 });
+  assert.match(unspecified.empty_result.message, /chọn ít nhất một ưu tiên cụ thể/i);
+
+  const unaffordable = await recommend(input({ budget_vnd: 1 }));
+  assert.equal(unaffordable.results.length, 0);
+  assert.equal(unaffordable.empty_result.code, "NO_CANDIDATE");
+  assert.equal(unaffordable.empty_result.reasons.OVER_BUDGET, 1);
+  assert.match(unaffordable.empty_result.message, /còn hàng/i);
+  const both = await recommend({ ...neutral, answers: { ...neutral.answers, budget_vnd: 1 } });
+  assert.equal(both.empty_result.code, "NO_CANDIDATE");
+});

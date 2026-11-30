@@ -150,6 +150,19 @@ test("all unsafe intent Provider scenarios are rejected or normalized to fallbac
   }
 });
 
+test("Advisor preserves the Finder reason and guidance for missing preferences", async () => {
+  const message = "Hãy chọn ít nhất một ưu tiên cụ thể để xếp hạng vợt.";
+  const empty = recommendation({ results: [], empty_result: { code: "INSUFFICIENT_PREFERENCES", message } });
+  empty.context_fingerprint = createContextFingerprint(empty);
+  let calls = 0;
+  const result = await serviceFor(empty, { classifyIntent: async () => { calls++; } }).advise(requestFor(empty));
+  assert.equal(result.status, "NO_CANDIDATE");
+  assert.equal(result.fallback.reason, "INSUFFICIENT_PREFERENCES");
+  assert.equal(result.answer, message);
+  assert.deepEqual(result.references, { product_ids: [], evidence_ids: [], claims: [] });
+  assert.equal(calls, 0);
+});
+
 test("budget reservations prevent concurrent ceiling overshoot", () => {
   const guard = new AdvisorBudgetGuard({ dailyRequests: 1, dailyTokens: 1000 });
   const first = guard.reserve({ inputTokens: 100, outputTokens: 100 });

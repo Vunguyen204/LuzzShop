@@ -55,7 +55,11 @@ const createAdvisorService = ({
         rerun_required: true, algorithm: recommendation.algorithm,
       });
     }
-    if (!recommendation.results.length) return buildFallback(recommendation, "NO_CANDIDATE");
+    if (!recommendation.results.length) {
+      const reason = recommendation.empty_result?.code === "INSUFFICIENT_PREFERENCES"
+        ? "INSUFFICIENT_PREFERENCES" : "NO_CANDIDATE";
+      return buildFallback(recommendation, reason);
+    }
     if (!config.enabled) return buildFallback(recommendation, "ADVISOR_DISABLED");
     const catalog = buildClaimCatalog(recommendation, { maxClaims: Math.min(80, recommendation.results.length * 10 + 5) });
     if (!catalog.claims.length) return buildFallback(recommendation, "INSUFFICIENT_EVIDENCE");
