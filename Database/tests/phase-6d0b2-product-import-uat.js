@@ -14,7 +14,11 @@ const sharp = fromBackend("sharp");
 fromBackend("dotenv").config({path:path.join(backend,".env"),quiet:true});
 
 const target = process.argv[2];
-if (!/^luzzshop_5e_uat_\d+_\d+$/.test(target || "")) throw Error("Independent clone required");
+const remediationOnly = process.argv.includes("--remediation-only");
+const clonePattern = remediationOnly
+  ? /^luzzshop_4d6b_restore_\d+_\d+$/
+  : /^luzzshop_5e_uat_\d+_\d+$/;
+if (!clonePattern.test(target || "")) throw Error("Independent clone required");
 const root = path.join(os.tmpdir(),"luzzshop-6d0b2-" + randomUUID());
 const check = (message) => console.log("PASS " + message);
 const migration = (name) => fs.readFile(path.join(__dirname,"../migrations",name + ".sql"),"utf8");
@@ -31,10 +35,12 @@ async function run() {
     const checksum = async () => (await db.query("CHECKSUM TABLE products, product_variants, paddle_specs, paddle_spec_sources"))[0].map(row=>row.Checksum);
     const baseline = await checksum();
     const oldCount = await count();
-    await db.query(await migration("007_unique_product_sku_slug.up"));
-    await db.query(await migration("008_create_product_import_jobs.up"));
-    assert.deepEqual(await checksum(),baseline);
-    check("UP 007/008 and baseline checksums");
+    if (!remediationOnly) {
+      await db.query(await migration("007_unique_product_sku_slug.up"));
+      await db.query(await migration("008_create_product_import_jobs.up"));
+      assert.deepEqual(await checksum(),baseline);
+      check("UP 007/008 and baseline checksums");
+    }
     Object.assign(process.env,{DB_NAME:target,JWT_SECRET:randomUUID()});
     const { createProductImportService } = require(path.join(backend,"services/productImportService"));
     const { createProductImportRouter } = require(path.join(backend,"routes/productImportRoutes"));
@@ -85,6 +91,21 @@ async function run() {
     });
 
     const service=await start();
+    if (remediationOnly) {
+      const bytes = await make("LOCK",1,w=>imageSheet(w,"LOCK1"));
+      const result = await preview(bytes,image);
+      assert.equal(result.status,201);
+      assert.equal(result.can_confirm,true,JSON.stringify(result.issues));
+      assert.equal(result.counts.images,1);
+      const staged = await fs.readdir(path.join(config.root,result.preview_id));
+      assert.equal(staged.length,2);
+      assert.ok(staged.includes("preview.json"));
+      assert.ok(staged.some(name=>name.endsWith(".png")));
+      assert.deepEqual(await checksum(),baseline);
+      check("preview releases raw upload handles and leaves DB unchanged");
+
+      return;
+    }
     assert.equal((await request("/imports/template",{},null)).status,401);
     assert.equal((await request("/imports/template",{},2)).status,403);
     const download=await request("/imports/template");assert.equal(download.status,200);

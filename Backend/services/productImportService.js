@@ -131,7 +131,9 @@ function createProductImportService(pool, {
         }
         seenUploads.add(file.originalname.toLowerCase());
         try {
-          const { bytes, extension } = await normalizeUpload(file.path,file.originalname);
+          // Decode from memory so libvips does not retain the staging file on Windows.
+          const input = await fs.readFile(file.path);
+          const { bytes, extension } = await normalizeUpload(input,file.originalname);
           if (bytes.length > 5 * 1024 * 1024 || stagedBytes + bytes.length > 150 * 1024 * 1024) throw Error("Image exceeds limit");
           stagedBytes += bytes.length;
           const local = randomUUID() + extension;
