@@ -1,9 +1,10 @@
+import ProductImage from "../../components/productImage";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import Breadcrumb from "../../components/Breadcrumb";
 import Toast from "../../components/Toast";
-import { apiUrl, assetUrl } from "../../config/api";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 function ProductDetailPage() {
@@ -171,15 +172,17 @@ function ProductDetailPage() {
               <span className="sale-badge">Giảm {discountPercent}%</span>
             )}
 
-            <img
-              src={assetUrl(currentImage)}
+            <ProductImage
+              src={selectedVariant?.image_url}
+              secondarySrc={product.image_url}
               alt={product.product_name}
             />
           </div>
 
           <div className="thumb-list">
-            <img
-              src={assetUrl(currentImage)}
+            <ProductImage
+              src={selectedVariant?.image_url}
+              secondarySrc={product.image_url}
               alt={product.product_name}
             />
           </div>
@@ -372,8 +375,9 @@ function ProductDetailPage() {
                 suất ổn định trong quá trình tập luyện hoặc thi đấu.
               </p>
 
-              <img
-                src={assetUrl(currentImage)}
+              <ProductImage
+                src={selectedVariant?.image_url}
+                secondarySrc={product.image_url}
                 alt={product.product_name}
               />
             </>

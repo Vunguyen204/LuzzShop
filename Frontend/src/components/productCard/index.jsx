@@ -1,7 +1,8 @@
+import ProductImage from "../productImage";
 import { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
-import { apiUrl, assetUrl } from "../../config/api";
+import { apiUrl } from "../../config/api";
 import { reloadWishlist, updateWishlist, useWishlist } from "../../api/wishlistState";
 import "./style.scss";
 
@@ -138,8 +139,8 @@ function ProductCard({ product, showToast }) {
             </div>
           )}
 
-          <img
-            src={assetUrl(product.image_url, "/images/no-image.png")}
+          <ProductImage
+            src={product.image_url}
             alt={product.product_name}
             loading="lazy"
             decoding="async"

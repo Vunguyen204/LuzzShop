@@ -1,5 +1,5 @@
+import ProductImage from "../productImage";
 import { Link } from "react-router-dom";
-import { assetUrl } from "../../config/api";
 import { CRITERION_LABELS, displayValue, formatPercent, formatVnd } from "../../config/paddleFinder";
 import "./style.scss";
 
@@ -17,7 +17,7 @@ function PaddleRecommendationCard({ recommendation, equivalentScore = false, onP
   return (
     <article className="finder-result-card">
       <div className="finder-result-card__rank"><span>Gợi ý</span><strong>{recommendation.rank}</strong></div>
-      <div className="finder-result-card__image"><img src={assetUrl(recommendation.image_url, "/images/no-image.png")} alt={recommendation.product_name} /></div>
+      <div className="finder-result-card__image"><ProductImage src={recommendation.image_url} alt={recommendation.product_name} /></div>
       <div className="finder-result-card__main">
         <div className="finder-result-card__identity">
           <p><i className="fa-solid fa-circle-check" /> Thông số đã xác minh</p>

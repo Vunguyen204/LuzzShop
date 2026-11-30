@@ -1,9 +1,10 @@
+import ProductImage from "../../components/productImage";
 import { useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import Breadcrumb from "../../components/Breadcrumb";
 import Toast from "../../components/Toast";
-import { apiUrl, assetUrl } from "../../config/api";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 function CheckoutPage() {
@@ -226,8 +227,8 @@ function CheckoutPage() {
 
           {cartItems.map((item) => (
             <div className="order-item" key={getCartKey(item)}>
-              <img
-                src={assetUrl(item.image_url)}
+              <ProductImage
+                src={item.image_url}
                 alt={item.product_name}
               />
 

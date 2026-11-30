@@ -1,8 +1,8 @@
+import ProductImage from "../productImage";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { sendChatbotMessage, resetChatbotSession } from "../../api/chatbotApi";
 import { trackRecommendationEvent } from "../../api/recommendationAnalyticsApi";
-import { assetUrl } from "../../config/api";
 import { formatVnd } from "../../config/paddleFinder";
 import { CHATBOT_QUICK_REPLIES, CHATBOT_UI_ENABLED, canSubmitChat, chatbotErrorMessage, clearChatSession, finderProgress, nextChatView, normalizeSuggestions, readChatSession, safeProductPath, writeChatSession } from "../../config/chatbot";
 import { clickedEvent, createAnalyticsId } from "../../config/recommendationAnalytics";
@@ -102,7 +102,7 @@ function ChatMessage({ message, onSuggestion, onProductClick }) {
   return <div className="chat-message chat-message--assistant">
     <p>{message.text}</p>
     {progress && <div className="chat-progress" aria-label={`Đã có ${progress.completed} trên ${progress.total} tiêu chí`}><div><span>Tiêu chí chọn vợt</span><strong>{progress.completed}/{progress.total}</strong></div><i><b style={{ width: `${progress.completed / progress.total * 100}%` }} /></i></div>}
-    {response.products?.length > 0 && <div className="chat-products">{response.products.map((product) => <Link to={safeProductPath(product)} key={product.product_id} onClick={() => onProductClick(response.analytics, product.product_id)}><img src={assetUrl(product.image_url, "/images/no-image.png")} alt="" /><span><strong>{product.name}</strong><b>{formatVnd(product.price)}</b><small>{product.total_stock > 0 ? `Còn ${product.total_stock} sản phẩm` : "Hết hàng"}</small></span></Link>)}</div>}
+    {response.products?.length > 0 && <div className="chat-products">{response.products.map((product) => <Link to={safeProductPath(product)} key={product.product_id} onClick={() => onProductClick(response.analytics, product.product_id)}><ProductImage src={product.image_url} alt="" /><span><strong>{product.name}</strong><b>{formatVnd(product.price)}</b><small>{product.total_stock > 0 ? `Còn ${product.total_stock} sản phẩm` : "Hết hàng"}</small></span></Link>)}</div>}
     {response.limitations?.length > 0 && <details className="chat-limitations"><summary>Giới hạn dữ liệu</summary><ul>{response.limitations.map((item) => <li key={item}>{item}</li>)}</ul></details>}
     <HistoryActions id={response.history_id} />
     {response.fallback && <small className="chat-fallback">Phản hồi an toàn được dùng vì dịch vụ nâng cao chưa sẵn sàng.</small>}

@@ -1,7 +1,8 @@
+import ProductImage from "../../components/productImage";
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
-import { apiUrl, assetUrl } from "../../config/api";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 const AdminOrderPage = () => {
@@ -271,8 +272,8 @@ const AdminOrderPage = () => {
                     <tr key={item.order_detail_id}>
                       <td>
                         {item.image_url && (
-                          <img
-                            src={assetUrl(item.image_url)}
+                          <ProductImage
+                            src={item.image_url}
                             alt={item.product_name}
                           />
                         )}

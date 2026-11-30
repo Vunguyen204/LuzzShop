@@ -1,8 +1,9 @@
+import ProductImage from "../../components/productImage";
 import { memo, useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { historyPath } from "../../api/recommendationHistoryApi";
-import { apiUrl, assetUrl } from "../../config/api";
+import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 const ProfilePage = () => {
@@ -294,8 +295,10 @@ const ProfilePage = () => {
                       {orderDetails.map((item) => (
                         <tr key={item.order_detail_id}>
                           <td>
-                            <img
-                              src={assetUrl(`/uploads/products/${item.brand_slug}/${item.image_url}`)}
+                            <ProductImage
+                              src={item.image_url?.startsWith("/uploads/products/")
+                                ? item.image_url
+                                : item.image_url && `/uploads/products/${item.brand_slug}/${item.image_url}`}
                               alt={item.product_name}
                             />
                           </td>

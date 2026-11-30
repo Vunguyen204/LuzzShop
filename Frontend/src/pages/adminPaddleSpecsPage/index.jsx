@@ -1,3 +1,4 @@
+import ProductImage from "../../components/productImage";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminButton from "../../components/adminButton";
@@ -6,10 +7,7 @@ import {
   CONFIDENCE_LABELS, VERIFICATION_STATUS_LABELS,
   radarStatusLabel, statusLabel,
 } from "../../config/paddleSpecs";
-import { assetUrl } from "../../config/api";
 import "./style.scss";
-
-const imageUrl = (path) => assetUrl(path, "/images/no-image.png");
 
 const AdminPaddleSpecsPage = () => {
   const [items, setItems] = useState([]);
@@ -88,7 +86,7 @@ const AdminPaddleSpecsPage = () => {
             const completeness = Number(quality.technical_completeness ?? quality.completeness ?? item.data_completeness ?? 0);
             const evidence = Number(quality.technical_evidence_coverage ?? 0);
             return <tr key={item.product_id}>
-              <td><div className="admin-paddles__product"><img src={imageUrl(item.image_url)} alt="" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} /><div><strong>{item.product_name}</strong><span>{item.brand_name || "Chưa có thương hiệu"} · {item.sku || `#${item.product_id}`}</span><small>{Number(item.price).toLocaleString("vi-VN")}đ · Tồn {Number(item.total_stock || 0)}</small></div></div></td>
+              <td><div className="admin-paddles__product"><ProductImage src={item.image_url} alt="" /><div><strong>{item.product_name}</strong><span>{item.brand_name || "Chưa có thương hiệu"} · {item.sku || `#${item.product_id}`}</span><small>{Number(item.price).toLocaleString("vi-VN")}đ · Tồn {Number(item.total_stock || 0)}</small></div></div></td>
               <td><span className={`paddle-status paddle-status--${state.toLowerCase()}`}>{statusLabel(state)}</span></td>
               <td><div className="paddle-progress"><div><span style={{ width: `${Math.min(completeness, 100)}%` }} /></div><strong>{completeness.toFixed(0)}%</strong></div></td>
               <td><div className="paddle-progress paddle-progress--evidence"><div><span style={{ width: `${Math.min(evidence, 100)}%` }} /></div><strong>{evidence.toFixed(0)}%</strong></div></td>

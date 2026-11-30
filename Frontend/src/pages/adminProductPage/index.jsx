@@ -1,4 +1,5 @@
-import { memo, useEffect, useState } from "react";
+import ProductImage from "../../components/productImage";
+import { memo, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
@@ -14,6 +15,7 @@ const AdminProductPage = () => {
   const [selectedBrand, setSelectedBrand] = useState("");
   const [sortType, setSortType] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
+  const imageInput = useRef(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -115,7 +117,7 @@ const AdminProductPage = () => {
       description: product.description || "",
       price: product.price,
       old_price: product.old_price || "",
-      image_url: product.image_url?.split("/").pop() || "",
+      image_url: product.image_url || "",
     });
   };
 
@@ -155,7 +157,7 @@ const AdminProductPage = () => {
 
       const payload = {
         ...formData,
-        image_url: imageName,
+        image_url: imageName || null,
       };
 
       if (editingId) {
@@ -173,7 +175,9 @@ const AdminProductPage = () => {
       fetchProducts();
     } catch (error) {
       console.log("Lỗi lưu sản phẩm:", error);
-      alert("Lưu sản phẩm thất bại");
+      alert(error.response?.status === 409
+        ? error.response.data?.message || "SKU hoặc slug đã được sử dụng."
+        : "Lưu sản phẩm thất bại");
     } finally {
       setIsSaving(false);
     }
@@ -483,17 +487,18 @@ const AdminProductPage = () => {
                 <div>
                   <input
                     id="admin-product-image"
+                    ref={imageInput}
                     type="file"
-                    accept="image/*"
+                    accept=".jpg,.jpeg,.png,.webp"
                     onChange={(e) => {
                       setSelectedFile(e.target.files[0]);
                     }}
                   />
 
-                  {selectedFile && (
-                    <img
-                      src={URL.createObjectURL(selectedFile)}
-                      alt=""
+                  {(selectedFile || formData.image_url) && (
+                    <ProductImage
+                      src={selectedFile ? URL.createObjectURL(selectedFile) : assetUrl(formData.image_url)}
+                      alt="Xem trước ảnh sản phẩm"
                       style={{
                         width: "120px",
                         height: "120px",
@@ -502,6 +507,13 @@ const AdminProductPage = () => {
                         border: "1px solid #ddd",
                       }}
                     />
+                  )}
+                  {(selectedFile || formData.image_url) && (
+                    <AdminButton icon="fa-image" onClick={() => {
+                      imageInput.current.value = "";
+                      setSelectedFile(null);
+                      setFormData((previous) => ({...previous,image_url:""}));
+                    }}>Bỏ ảnh khỏi sản phẩm</AdminButton>
                   )}
                 </div>
               </div>
@@ -572,14 +584,12 @@ const AdminProductPage = () => {
               <td>{product.product_id}</td>
 
               <td>
-                {product.image_url && (
-                  <img
-                    className="admin-table__image"
-                    src={assetUrl(product.image_url, "/images/no-image.png")}
-                    alt={product.product_name}
-                    loading="lazy"
-                  />
-                )}
+                <ProductImage
+                  className="admin-table__image"
+                  src={product.image_url}
+                  alt={product.product_name}
+                  loading="lazy"
+                />
               </td>
 
               <td>{product.product_name}</td>

@@ -1,8 +1,9 @@
+import ProductImage from "../../components/productImage";
 import { memo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Toast from "../../components/toast";
-import { apiUrl, assetUrl } from "../../config/api";
+import { apiUrl } from "../../config/api";
 import { reloadWishlist, updateWishlist, useWishlist } from "../../api/wishlistState";
 import "./style.scss";
 
@@ -162,8 +163,8 @@ const WishlistPage = () => {
                   to={`/products/${item.slug}`}
                   className="wishlist-item__image"
                 >
-                  <img
-                    src={assetUrl(item.image_url, "/images/no-image.png")}
+                  <ProductImage
+                    src={item.image_url}
                     alt={item.product_name}
                   />
                 </Link>

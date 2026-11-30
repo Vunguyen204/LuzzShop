@@ -1,8 +1,8 @@
+import ProductImage from "../../components/productImage";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Breadcrumb from "../../components/Breadcrumb";
 import Toast from "../../components/Toast";
-import { assetUrl } from "../../config/api";
 import "./style.scss";
 
 function CartPage() {
@@ -106,8 +106,8 @@ function CartPage() {
                   return (
                     <tr key={cartKey}>
                       <td className="product-info">
-                        <img
-                          src={assetUrl(item.image_url)}
+                        <ProductImage
+                          src={item.image_url}
                           alt={item.product_name}
                         />
 

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import ProductImage from "../../components/productImage";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCallback } from "react";
 import axios from "axios";
@@ -13,6 +14,7 @@ function AdminVariantPage() {
   const [product, setProduct] = useState(null);
   const [variants, setVariants] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
+  const imageInput = useRef(null);
   const [editingId, setEditingId] = useState(null);
   const [isShowForm, setIsShowForm] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -130,7 +132,7 @@ function AdminVariantPage() {
         color: formData.color,
         size: formData.size,
         stock: formData.stock,
-        image_url: imageUrl,
+        image_url: imageUrl || null,
       };
 
       if (editingId) {
@@ -198,11 +200,7 @@ function AdminVariantPage() {
 
       <section className="admin-variant-product" aria-label="Sản phẩm đang quản lý">
         <div className="admin-variant-product__image">
-          {product?.image_url ? (
-            <img src={getImageUrl(product.image_url)} alt={product.product_name} />
-          ) : (
-            <i className="fa-regular fa-image" aria-hidden="true" />
-          )}
+          <ProductImage src={getImageUrl(product?.image_url)} alt={product?.product_name} />
         </div>
         <div className="admin-variant-product__info">
           <span>Sản phẩm đang quản lý</span>
@@ -296,19 +294,25 @@ function AdminVariantPage() {
                   </label>
                   <input
                     id="variant-image"
+                    ref={imageInput}
                     type="file"
-                    accept="image/*"
+                    accept=".jpg,.jpeg,.png,.webp"
                     onChange={(e) => setSelectedFile(e.target.files[0])}
                   />
 
                   {(selectedFile || formData.image_url) && (
                     <div className="variant-upload__preview">
-                      <img
+                      <ProductImage
                         src={selectedFile ? URL.createObjectURL(selectedFile) : getImageUrl(formData.image_url)}
                         alt="Xem trước ảnh biến thể"
                         className="variant-preview"
                       />
                       <span>{selectedFile?.name || "Ảnh hiện tại"}</span>
+                      <AdminButton icon="fa-image" onClick={() => {
+                        imageInput.current.value = "";
+                        setSelectedFile(null);
+                        setFormData((previous) => ({...previous,image_url:""}));
+                      }}>Bỏ ảnh khỏi biến thể</AdminButton>
                     </div>
                   )}
                 </div>
@@ -361,14 +365,12 @@ function AdminVariantPage() {
             <tr key={variant.variant_id}>
               <td>{variant.variant_id}</td>
               <td>
-                {variant.image_url && (
-                  <img
-                    className="admin-table__image"
-                    src={getImageUrl(variant.image_url)}
-                    alt={variant.color}
-                    loading="lazy"
-                  />
-                )}
+                <ProductImage
+                  className="admin-table__image"
+                  src={getImageUrl(variant.image_url)}
+                  alt={variant.color}
+                  loading="lazy"
+                />
               </td>
               <td><strong>{variant.color}</strong></td>
               <td><span className="variant-size-badge">{variant.size || "Không có"}</span></td>
