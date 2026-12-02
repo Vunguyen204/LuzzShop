@@ -41,6 +41,61 @@ test("CB02 search and CB11 links use current catalog slugs", async () => {
   const response = await turn(build(), "Tìm giày Asics dưới 3 triệu", {});
   assert.equal(response.intent, "PRODUCT_SEARCH"); assert.equal(response.products[0].product_id, 30); assert.equal(response.products[0].path, "/products/giay-asics-court");
 });
+test("catalog search ranks meaningful matches before its card limit and enforces category intent", () => {
+  const tees = Array.from({ length: 7 }, (_, i) => ({
+    product_id: i + 100, product_name: "Áo Pro", category_slug: "ao", price: 200_000, status: 1,
+  }));
+  const target = { product_id: 52, product_name: "Vợt Scorpeus Pro IV 14mm", sku: "JOO-300823",
+    category_slug: "vot-pickleball", brand_name: "JOOLA", price: 3_000_000, total_stock: 8, status: 1 };
+  const fixture = [
+    ...tees,
+    { ...target, product_id: 54, sku: "OFF-52", status: 0 },
+    { ...target, product_id: 55, product_name: "Giày Scorpeus Pro IV", sku: "SHOE-55", category_slug: "giay-pickleball" },
+    { ...target, product_id: 56, product_name: "Scorpeus Pro V", sku: "OTHER-56" },
+    target,
+    { product_id: 57, product_name: "Phụ kiện JOOLA", category_slug: "phu-kien", brand_name: "JOOLA", price: 100_000, status: 1 },
+  ];
+  const find = (query) => catalogService.search(query, fixture).map((product) => product.product_id);
+  assert.deepEqual(find("Tìm vợt Scorpeus Pro IV"), [52]);
+  assert.deepEqual(find("Vot Scorpeus Pro IV 14mm"), [52]);
+  assert.deepEqual(find("JOO-300823"), [52]);
+  assert.deepEqual(find("Tìm giày Scorpeus Pro IV"), [55]);
+  assert.deepEqual(find("Tìm phụ kiện JOOLA"), [57]);
+  assert.equal(find("Tìm áo Pro").length, 5);
+  assert.deepEqual(find("Tìm áo Scorpeus Pro IV"), []);
+  assert.deepEqual(find("Tìm vợt không-tồn-tại"), []);
+  assert.deepEqual(find("OFF-52"), []);
+});
+test("catalog filters price range and stock before ranking, without treating model numbers as budgets", () => {
+  const fixture = [
+    { ...products[2], product_id: 31, product_name: "Giày Asics 1200 Court", price: 2_400_000 },
+    { ...products[2], product_id: 32, product_name: "Giày Asics 1200 Lite", price: 900_000 },
+    { ...products[2], product_id: 33, product_name: "Giày Asics 1200 Pro", price: 2_200_000, total_stock: 0 },
+    { ...products[2], product_id: 34, product_name: "Giày Asics 1200 Tour", price: 3_200_000 },
+  ];
+  const find = (query) => catalogService.search(query, fixture).map((product) => product.product_id);
+  assert.deepEqual(find("Tìm giày Asics 1200 từ 2 đến 3 triệu còn hàng"), [31]);
+  assert.equal(find("Asics 1200").length, 4);
+  assert.deepEqual(find("Tìm giày Asics trên 3 triệu"), [34]);
+  assert.deepEqual(find("Tìm giày Asics dưới 1.000.000đ"), [32]);
+});
+test("standalone catalog model and SKU resolve deterministically and keep the follow-up context", async () => {
+  const service = build(), state = {};
+  const search = await turn(service, "Perseus", state);
+  assert.equal(search.intent, "PRODUCT_SEARCH");
+  assert.equal(search.mode, "DETERMINISTIC");
+  assert.deepEqual(search.references.product_ids, [7]);
+  const stock = await turn(service, "Cây này còn hàng không?", state);
+  assert.equal(stock.intent, "PRODUCT_AVAILABILITY");
+  assert.deepEqual(stock.references.product_ids, [7]);
+  assert.equal(stock.products[0].total_stock, 3);
+  const sku = await turn(service, "AC30", state);
+  assert.deepEqual(sku.references.product_ids, [30]);
+  const empty = await turn(service, "Tìm vợt Asics 1200 còn hàng", state);
+  assert.equal(empty.intent, "PRODUCT_SEARCH");
+  assert.equal(empty.status, "CLARIFICATION_REQUIRED");
+  assert.deepEqual(empty.products, []);
+});
 test("CB03 price and stock are re-read and ambiguous entity clarifies", async () => {
   const service = build(), state = {}; const price = await turn(service, "Giá JOOLA Perseus Pro IV bao nhiêu?", state);
   assert.match(price.reply.text, /4\.500\.000/); const stock = await turn(service, "JOOLA Perseus Pro IV còn hàng không?", state); assert.match(stock.reply.text, /còn 3/);

@@ -37,9 +37,10 @@ const createChatbotService = ({
   });
 
   const clarify = (base, text, requiredFields = []) => ({ ...base, status: "CLARIFICATION_REQUIRED", reply: { text, format: "PLAIN_TEXT" }, required_fields: requiredFields });
-  const resolveIntent = async (message) => {
-    const routed = routeChatbotIntent(message);
-    if (routed.resolved) return { intent: routed.intent, mode: "DETERMINISTIC", fallback: null };
+  const resolveIntent = async (message, routed, catalogMatches) => {
+    if (routed.resolved || catalogMatches.length) {
+      return { intent: routed.resolved ? routed.intent : "PRODUCT_SEARCH", mode: "DETERMINISTIC", fallback: null };
+    }
     if (!config.ollamaEnabled || !intentProvider) return { intent: "CLARIFICATION", mode: "TEMPLATE_FALLBACK", fallback: "INTENT_UNRESOLVED" };
     try {
       const result = await intentProvider.classifyIntent({ question: message }, { signal: AbortSignal.timeout(ADVISOR_CONFIG.limits.providerTimeoutMs) });
@@ -65,16 +66,19 @@ const createChatbotService = ({
       delete response.history_id;
       return response;
     }
-    const route = await resolveIntent(input.message);
+    const products = await catalogService.catalog();
+    const routed = routeChatbotIntent(input.message);
+    const catalogMatches = !routed.resolved || routed.intent === "PRODUCT_SEARCH"
+      ? catalogService.search(input.message, products) : [];
+    const route = await resolveIntent(input.message, routed, catalogMatches);
     const base = responseBase(session, acquired.ownerToken, route.intent, route.mode);
     if (route.fallback) base.fallback = fallbackObject(route.fallback);
-    const products = await catalogService.catalog();
     let response;
 
     if (route.intent === "GREETING") {
       response = { ...base, reply: { text: "Xin chào! Tôi có thể tìm sản phẩm, kiểm tra giá/tồn kho, giải thích thông số và hỗ trợ chọn vợt Pickleball.", format: "PLAIN_TEXT" }, suggested_questions: [safeSuggested("find_paddle", "Tìm vợt phù hợp"), safeSuggested("search_products", "Tìm sản phẩm đang bán")] };
     } else if (route.intent === "PRODUCT_SEARCH") {
-      const found = catalogService.search(input.message, products); session.lastProductIds = found.map((item) => item.product_id);
+      const found = catalogMatches; session.lastProductIds = found.map((item) => item.product_id);
       response = found.length ? { ...base, reply: { text: `Tìm thấy ${found.length} sản phẩm phù hợp trong dữ liệu hiện hành.`, format: "PLAIN_TEXT" }, products: catalogService.cards(found), references: { ...base.references, product_ids: session.lastProductIds } }
         : clarify(base, "Chưa tìm thấy sản phẩm phù hợp. Bạn có thể nói rõ tên, thương hiệu hoặc ngân sách.", ["keyword"]);
     } else if (["PRODUCT_PRICE", "PRODUCT_AVAILABILITY", "PRODUCT_DETAIL"].includes(route.intent)) {

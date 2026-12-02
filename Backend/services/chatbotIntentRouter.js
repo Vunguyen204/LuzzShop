@@ -10,6 +10,9 @@ const routeChatbotIntent = (message) => {
   if (/tu van|chon vot|tim vot phu hop|nguoi moi|moi choi|loi choi|ngan sach/.test(value)) return { resolved: true, intent: "PADDLE_RECOMMENDATION" };
   if (/so sanh|khac nhau|cay nao hon|hai cay|2 cay/.test(value)) return { resolved: true, intent: "PRODUCT_COMPARISON" };
   if (/swingweight|twistweight|trong luong|do day loi|thong so|chieu dai|chieu rong|can bang/.test(value)) return { resolved: true, intent: "SPEC_EXPLANATION" };
+  if (/^tim\b/.test(value) && !/^tim (?:gia|ton kho|thong tin)\b|\b(?:bao nhieu|khong)\??$/.test(value)) {
+    return { resolved: true, intent: "PRODUCT_SEARCH" };
+  }
   if (/con hang|het hang|ton kho/.test(value)) return { resolved: true, intent: "PRODUCT_AVAILABILITY" };
   if (/gia bao nhieu|bao nhieu tien|\bgia\b/.test(value)) return { resolved: true, intent: "PRODUCT_PRICE" };
   if (/chi tiet|thong tin san pham|xem san pham/.test(value)) return { resolved: true, intent: "PRODUCT_DETAIL" };
