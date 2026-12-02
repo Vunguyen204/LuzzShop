@@ -4,6 +4,36 @@ const db = require("../config/db");
 const upload = require("../middleware/uploadProduct");
 const { imageSql, resolveImage, pinVariantImages } = require("../services/productImage");
 const { authenticate, requireAdmin } = require("../middleware/authMiddleware");
+const { parseCatalogQuery, buildCatalogQuery } = require("../services/catalogQuery");
+
+router.get("/catalog", async (req, res) => {
+  const { filters, invalid } = parseCatalogQuery(req.query);
+  if (invalid) {
+    return res.status(400).json({
+      code: "INVALID_CATALOG_QUERY",
+      field: invalid,
+      message: "Tham số danh mục không hợp lệ.",
+    });
+  }
+
+  const { sql, params } = buildCatalogQuery(filters);
+  try {
+    const [rows] = await db.promise().execute(sql, params);
+    const totalItems = Number(rows[0].total_items);
+    const items = rows.flatMap(({ total_items, ...product }) =>
+      product.product_id === null ? [] : [product],
+    );
+    return res.json({
+      items,
+      page: filters.page,
+      limit: filters.limit,
+      total_items: totalItems,
+      total_pages: Math.ceil(totalItems / filters.limit),
+    });
+  } catch {
+    return res.status(500).json({ message: "Không thể tải danh mục sản phẩm." });
+  }
+});
 
 const optionalIdentifier = (value) => typeof value === "string" ? value.trim() || null : value ?? null;
 

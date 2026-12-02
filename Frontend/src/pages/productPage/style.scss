@@ -181,3 +181,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+.catalog-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 24px;
+
+  p {
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  button[aria-current="page"] {
+    color: var(--primary-color);
+    font-weight: 700;
+  }
+
+  button:disabled:not([aria-current]) {
+    opacity: 0.55;
+  }
+}

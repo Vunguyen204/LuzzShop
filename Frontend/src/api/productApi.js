@@ -7,3 +7,8 @@ export const getProducts = async () => {
   const res = await axios.get(API_URL);
   return res.data;
 };
+
+export async function getCatalog(query, signal) {
+  const { data } = await axios.get(`${API_URL}/catalog?${query}`, { signal });
+  return data;
+}

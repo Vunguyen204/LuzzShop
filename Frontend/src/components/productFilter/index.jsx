@@ -2,14 +2,15 @@ function ProductFilter({
   categories,
   brands,
   selectedCategories,
-  setSelectedCategories,
+  toggleCategories,
   selectedBrands,
-  setSelectedBrands,
+  toggleBrands,
   selectedPrices,
-  setSelectedPrices,
+  togglePrices,
   selectedDiscounts,
-  setSelectedDiscounts,
-  setSortType,
+  toggleDiscounts,
+  resetFilters,
+  fixedCategory = false,
   showDiscountFilter = false,
 }) {
   const discountRanges = [
@@ -18,14 +19,6 @@ function ProductFilter({
     { value: "40to60", label: "40% - 60%" },
     { value: "above60", label: "Trên 60%" },
   ];
-
-  const handleCheckboxChange = (value, selectedList, setSelectedList) => {
-    if (selectedList.includes(value)) {
-      setSelectedList(selectedList.filter((item) => item !== value));
-    } else {
-      setSelectedList([...selectedList, value]);
-    }
-  };
 
   const getPriceLabel = (price) => {
     switch (price) {
@@ -57,7 +50,7 @@ function ProductFilter({
       <div className="filter-box">
         {(selectedPrices.length > 0 ||
           selectedBrands.length > 0 ||
-          selectedCategories.length > 0 ||
+          (!fixedCategory && selectedCategories.length > 0) ||
           selectedDiscounts.length > 0) && (
           <div className="selected-filters">
             <div className="selected-filters__header">
@@ -65,13 +58,7 @@ function ProductFilter({
 
               <button
                 className="reset-filter"
-                onClick={() => {
-                  setSelectedCategories([]);
-                  setSelectedBrands([]);
-                  setSelectedPrices([]);
-                  setSelectedDiscounts([]);
-                  setSortType("default");
-                }}
+                onClick={resetFilters}
               >
                 Xóa bộ lọc
               </button>
@@ -83,9 +70,7 @@ function ProductFilter({
                   key={discount}
                   className="filter-tag"
                   onClick={() =>
-                    setSelectedDiscounts(
-                      selectedDiscounts.filter((item) => item !== discount),
-                    )
+                    toggleDiscounts(discount)
                   }
                 >
                   × {getDiscountLabel(discount)}
@@ -97,9 +82,7 @@ function ProductFilter({
                   key={price}
                   className="filter-tag"
                   onClick={() =>
-                    setSelectedPrices(
-                      selectedPrices.filter((item) => item !== price),
-                    )
+                    togglePrices(price)
                   }
                 >
                   × {getPriceLabel(price)}
@@ -108,7 +91,7 @@ function ProductFilter({
 
               {selectedBrands.map((brandId) => {
                 const brand = brands.find(
-                  (b) => Number(b.brand_id) === Number(brandId),
+                  (b) => b.slug === brandId,
                 );
 
                 return (
@@ -116,19 +99,17 @@ function ProductFilter({
                     key={brandId}
                     className="filter-tag"
                     onClick={() =>
-                      setSelectedBrands(
-                        selectedBrands.filter((id) => id !== brandId),
-                      )
+                      toggleBrands(brandId)
                     }
                   >
-                    × {brand?.brand_name}
+                    × {brand?.brand_name ?? brandId}
                   </span>
                 );
               })}
 
-              {selectedCategories.map((categoryId) => {
+              {!fixedCategory && selectedCategories.map((categoryId) => {
                 const category = categories.find(
-                  (c) => Number(c.category_id) === Number(categoryId),
+                  (c) => c.slug === categoryId,
                 );
 
                 return (
@@ -136,12 +117,10 @@ function ProductFilter({
                     key={categoryId}
                     className="filter-tag"
                     onClick={() =>
-                      setSelectedCategories(
-                        selectedCategories.filter((id) => id !== categoryId),
-                      )
+                      toggleCategories(categoryId)
                     }
                   >
-                    × {category?.category_name}
+                    × {category?.category_name ?? categoryId}
                   </span>
                 );
               })}
@@ -155,15 +134,12 @@ function ProductFilter({
           <label key={category.category_id}>
             <input
               type="checkbox"
+              disabled={fixedCategory || (!selectedCategories.includes(category.slug) && selectedCategories.length >= 20)}
               checked={selectedCategories.includes(
-                Number(category.category_id),
+                category.slug,
               )}
               onChange={() =>
-                handleCheckboxChange(
-                  Number(category.category_id),
-                  selectedCategories,
-                  setSelectedCategories,
-                )
+                toggleCategories(category.slug)
               }
             />
             {category.category_name}
@@ -181,11 +157,7 @@ function ProductFilter({
                 type="checkbox"
                 checked={selectedDiscounts.includes(discount.value)}
                 onChange={() =>
-                  handleCheckboxChange(
-                    discount.value,
-                    selectedDiscounts,
-                    setSelectedDiscounts,
-                  )
+                  toggleDiscounts(discount.value)
                 }
               />
               {discount.label}
@@ -209,7 +181,7 @@ function ProductFilter({
               type="checkbox"
               checked={selectedPrices.includes(value)}
               onChange={() =>
-                handleCheckboxChange(value, selectedPrices, setSelectedPrices)
+                togglePrices(value)
               }
             />
             {label}
@@ -224,13 +196,10 @@ function ProductFilter({
           <label key={brand.brand_id}>
             <input
               type="checkbox"
-              checked={selectedBrands.includes(Number(brand.brand_id))}
+              disabled={!selectedBrands.includes(brand.slug) && selectedBrands.length >= 20}
+              checked={selectedBrands.includes(brand.slug)}
               onChange={() =>
-                handleCheckboxChange(
-                  Number(brand.brand_id),
-                  selectedBrands,
-                  setSelectedBrands,
-                )
+                toggleBrands(brand.slug)
               }
             />
             {brand.brand_name}
