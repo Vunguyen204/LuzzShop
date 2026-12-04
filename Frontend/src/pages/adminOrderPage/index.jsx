@@ -1,24 +1,37 @@
-import ProductImage from "../../components/productImage";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import OutlineIcon from "../../components/header/OutlineIcon";
+import OrderDetailModal from "./OrderDetailModal";
+import { orderListing, orderStatuses, orderTimestamp } from "./orderListing";
 import { apiUrl } from "../../config/api";
 import "./style.scss";
 
+const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
+const numbers = new Intl.NumberFormat("vi-VN");
+const dates = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+const emptyFilters = { search: "", status: "", sort: "newest" };
+
 const AdminOrderPage = () => {
   const [orders, setOrders] = useState([]);
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [orderItems, setOrderItems] = useState([]);
+  const [detail, setDetail] = useState(null);
+  const searchInput = useRef(null);
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [filters, setFilters] = useState(emptyFilters);
+  const [requestedPage, setRequestedPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (refresh = false) => {
+    if (!refresh) setLoading(true);
+    setError(false);
     try {
       const res = await axios.get(apiUrl("/api/orders"));
       setOrders(res.data);
-    } catch (error) {
-      console.log("Lỗi lấy đơn hàng:", error);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -30,266 +43,96 @@ const AdminOrderPage = () => {
     return () => clearTimeout(timer);
   }, []);
 
-  const handleViewOrder = async (id) => {
-    try {
-      const res = await axios.get(apiUrl(`/api/orders/${id}`));
-      setSelectedOrder(res.data.order);
-      setOrderItems(res.data.items);
-    } catch (error) {
-      console.log("Lỗi lấy chi tiết đơn hàng:", error);
-    }
+  const listing = orderListing(orders, filters, requestedPage);
+  const stats = [
+    ["Tổng đơn hàng", "receipt", orders.length],
+    ["Chờ xử lý", "history", orders.filter(({ status }) => status === "Pending").length],
+    ["Đang giao", "delivery", orders.filter(({ status }) => status === "Shipping").length],
+    ["Hoàn thành", "quality", orders.filter(({ status }) => status === "Completed").length],
+  ];
+  const changeFilter = (name, value) => {
+    setFilters((current) => ({ ...current, [name]: value }));
+    setRequestedPage(1);
   };
-
-  const closeModal = () => {
-    setSelectedOrder(null);
-    setOrderItems([]);
-  };
-
-  const updateStatus = async (id, status) => {
-    try {
-      await axios.put(apiUrl(`/api/orders/${id}/status`), {
-        status,
-      });
-
-      fetchOrders();
-      handleViewOrder(id);
-      alert("Cập nhật trạng thái thành công");
-    } catch (error) {
-      console.log("Lỗi cập nhật trạng thái:", error);
-      alert("Cập nhật trạng thái thất bại");
-    }
-  };
-
-  const getStatusText = (status) => {
-    switch (status) {
-      case "Pending":
-        return "Chờ xử lý";
-      case "Confirmed":
-        return "Đã xác nhận";
-      case "Shipping":
-        return "Đang giao";
-      case "Completed":
-        return "Hoàn thành";
-      case "Cancelled":
-        return "Đã hủy";
-      default:
-        return status;
-    }
-  };
-
-  const filteredOrders = orders.filter((order) => {
-    const keyword = searchTerm.toLowerCase();
-
-    const matchSearch =
-      order.full_name?.toLowerCase().includes(keyword) ||
-      order.phone?.includes(searchTerm) ||
-      String(order.order_id).includes(searchTerm);
-
-    const matchStatus = statusFilter ? order.status === statusFilter : true;
-
-    return matchSearch && matchStatus;
-  });
+  const resetFilters = () => { setFilters(emptyFilters); setRequestedPage(1); };
 
   return (
     <div className="admin-order-page">
-      <div className="admin-order-page__header">
+      <header className="admin-order-page__heading">
         <h2>Quản lý đơn hàng</h2>
+        <p>Theo dõi đơn hàng và tiến độ xử lý.</p>
+      </header>
+
+      <div className="admin-stats" aria-label="Thống kê toàn bộ đơn hàng">
+        {stats.map(([label, icon, value]) => <div className="admin-stats__card" key={label}>
+          <span className="admin-stats__label"><span><OutlineIcon name={icon} /></span>{label}</span>
+          <p>{loading || error ? "—" : numbers.format(value)}</p>
+        </div>)}
       </div>
 
-      <div className="admin-stats">
-        <div className="admin-stats__card">
-          <h4>Tổng đơn hàng</h4>
-          <p>{orders.length}</p>
-        </div>
-
-        <div className="admin-stats__card">
-          <h4>Chờ xử lý</h4>
-          <p>{orders.filter((o) => o.status === "Pending").length}</p>
-        </div>
-
-        <div className="admin-stats__card">
-          <h4>Hoàn thành</h4>
-          <p>{orders.filter((o) => o.status === "Completed").length}</p>
-        </div>
-      </div>
-
-      <div className="admin-order-page__toolbar">
-        <input
-          type="text"
-          placeholder="Tìm theo mã đơn, tên khách hàng, SĐT..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="">Sắp xếp</option>
-          <option value="Pending">Chờ xử lý</option>
-          <option value="Confirmed">Đã xác nhận</option>
-          <option value="Shipping">Đang giao</option>
-          <option value="Completed">Hoàn thành</option>
-          <option value="Cancelled">Đã hủy</option>
+      <div className="admin-order-filters" role="group" aria-label="Bộ lọc đơn hàng">
+        <label><OutlineIcon name="search" /><input ref={searchInput} type="search" aria-label="Tìm theo mã đơn, tên khách hàng hoặc số điện thoại"
+          placeholder="Tìm theo mã đơn, tên khách hàng, SĐT" value={filters.search}
+          onChange={(event) => changeFilter("search", event.target.value)} /></label>
+        <select aria-label="Lọc theo trạng thái" value={filters.status} onChange={(event) => changeFilter("status", event.target.value)}>
+          <option value="">Tất cả trạng thái</option>
+          {Object.entries(orderStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-
-        <AdminButton
-          variant="ghost"
-          icon="fa-rotate-left"
-          onClick={() => {
-            setSearchTerm("");
-            setStatusFilter("");
-          }}
-        >
-          Xóa bộ lọc
-        </AdminButton>
+        <select aria-label="Sắp xếp theo ngày đặt" value={filters.sort} onChange={(event) => changeFilter("sort", event.target.value)}>
+          <option value="newest">Mới nhất trước</option>
+          <option value="oldest">Cũ nhất trước</option>
+        </select>
+        <AdminButton variant="ghost" icon="fa-rotate-left" onClick={resetFilters}>Xóa bộ lọc</AdminButton>
       </div>
 
-      <div className="admin-table-wrap">
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Mã đơn</th>
-            <th>Khách hàng</th>
-            <th>SĐT</th>
-            <th>Tổng tiền</th>
-            <th>Thanh toán</th>
-            <th>Ngày đặt</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {filteredOrders.map((order) => (
-            <tr key={order.order_id}>
-              <td>#DH{order.order_id}</td>
-              <td>
-                {order.full_name}
-                {!order.user_id && <span className="admin-order-guest">Khách vãng lai</span>}
-              </td>
-              <td>{order.phone}</td>
-              <td>{Number(order.total_amount).toLocaleString()}đ</td>
-              <td>{order.payment_method}</td>
-              <td>{new Date(order.order_date).toLocaleDateString("vi-VN")}</td>
-              <td>
-                <span
-                  className={`admin-status admin-status--${order.status.toLowerCase()}`}
-                >
-                  {getStatusText(order.status)}
-                </span>
-              </td>
-              <td>
-                <AdminButton
-                  variant="secondary"
-                  size="sm"
-                  icon="fa-eye"
-                  onClick={() => handleViewOrder(order.order_id)}
-                  aria-label={`Xem chi tiết đơn hàng ${order.order_id}`}
-                >
-                  Chi tiết
-                </AdminButton>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
-
-      {selectedOrder && (
-        <div className="admin-modal" role="presentation">
-          <div className="admin-modal__content" role="dialog" aria-modal="true" aria-label="Chi tiết đơn hàng">
-            <div className="admin-modal__header">
-              <h3>Chi tiết đơn hàng #DH{selectedOrder.order_id}</h3>
-
-              <AdminButton
-                icon="fa-xmark"
-                iconOnly
-                variant="ghost"
-                onClick={closeModal}
-                aria-label="Đóng chi tiết đơn hàng"
-                title="Đóng"
-              >
-              </AdminButton>
-            </div>
-
-            <div className="admin-order-detail">
-              <div className="admin-order-detail__info">
-                <p>
-                  <strong>Khách hàng:</strong> {selectedOrder.full_name}
-                  {!selectedOrder.user_id && " (Khách vãng lai)"}
-                </p>
-                <p>
-                  <strong>SĐT:</strong> {selectedOrder.phone}
-                </p>
-                <p>
-                  <strong>Địa chỉ:</strong> {selectedOrder.shipping_address}
-                </p>
-                <p>
-                  <strong>Ghi chú:</strong> {selectedOrder.note || "Không có"}
-                </p>
-                <p>
-                  <strong>Thanh toán:</strong> {selectedOrder.payment_method}
-                </p>
-                <p>
-                  <strong>Tổng tiền:</strong>{" "}
-                  {Number(selectedOrder.total_amount).toLocaleString()}đ
-                </p>
-              </div>
-
-              <div className="admin-order-detail__status">
-                <label>Cập nhật trạng thái</label>
-
-                <select
-                  value={selectedOrder.status}
-                  onChange={(e) =>
-                    updateStatus(selectedOrder.order_id, e.target.value)
-                  }
-                >
-                  <option value="Pending">Chờ xử lý</option>
-                  <option value="Confirmed">Đã xác nhận</option>
-                  <option value="Shipping">Đang giao</option>
-                  <option value="Completed">Hoàn thành</option>
-                  <option value="Cancelled">Đã hủy</option>
-                </select>
-              </div>
-
-              <h4>Sản phẩm trong đơn</h4>
-
-              <table className="admin-items-table">
-                <thead>
-                  <tr>
-                    <th>Ảnh</th>
-                    <th>Tên sản phẩm</th>
-                    <th>Số lượng</th>
-                    <th>Giá</th>
-                    <th>Thành tiền</th>
+      <section className="admin-order-list" aria-label="Danh sách đơn hàng" aria-busy={loading}>
+        {loading ? <p className="admin-loading-state" role="status">Đang tải danh sách đơn hàng…</p>
+          : error ? <div className="admin-error-state">
+            <p role="alert">Không thể tải danh sách đơn hàng.</p>
+            <AdminButton icon="fa-rotate-right" onClick={() => fetchOrders()}>Thử lại</AdminButton>
+          </div> : <>
+            <p className="admin-order-list__count" role="status">{listing.total
+              ? `Hiển thị ${numbers.format(listing.from)}–${numbers.format(listing.to)} trong ${numbers.format(listing.total)} đơn hàng`
+              : "0 kết quả"}</p>
+            {listing.total ? <div className="admin-table-wrap" role="region" aria-label="Bảng đơn hàng có thể cuộn" tabIndex={0}>
+              <table className="admin-table">
+                <thead><tr>
+                  {["Mã đơn", "Khách hàng", "SĐT", "Tổng tiền", "Thanh toán", "Ngày đặt", "Trạng thái", "Thao tác"]
+                    .map((label) => <th key={label} scope="col">{label}</th>)}
+                </tr></thead>
+                <tbody>{listing.items.map((order) => (
+                  <tr key={order.order_id}>
+                    <th scope="row">#DH{order.order_id}</th>
+                    <td>{order.full_name}{order.user_id === null && <span className="admin-order-guest">Khách vãng lai</span>}</td>
+                    <td>{order.phone}</td>
+                    <td className="admin-order-list__price">{money.format(order.total_amount)}</td>
+                    <td>{order.payment_method}</td>
+                    <td>{orderTimestamp(order.order_date) === null ? "—" : <time dateTime={order.order_date}>{dates.format(new Date(order.order_date))}</time>}</td>
+                    <td><span className={`admin-status admin-status--${order.status?.toLowerCase()}`}>{orderStatuses[order.status] ?? order.status}</span></td>
+                    <td><AdminButton size="sm" icon="fa-eye" onClick={(event) => setDetail({ id: order.order_id, opener: event.currentTarget })}
+                      aria-label={`Xem chi tiết đơn hàng ${order.order_id}`}>Chi tiết</AdminButton></td>
                   </tr>
-                </thead>
-
-                <tbody>
-                  {orderItems.map((item) => (
-                    <tr key={item.order_detail_id}>
-                      <td>
-                        {item.image_url && (
-                          <ProductImage
-                            src={item.image_url}
-                            alt={item.product_name}
-                          />
-                        )}
-                      </td>
-                      <td>{item.product_name}</td>
-                      <td>{item.quantity}</td>
-                      <td>{Number(item.price).toLocaleString()}đ</td>
-                      <td>{Number(item.subtotal).toLocaleString()}đ</td>
-                    </tr>
-                  ))}
-                </tbody>
+                ))}</tbody>
               </table>
-            </div>
-          </div>
-        </div>
-      )}
+            </div> : <div className="admin-empty-state">
+              <OutlineIcon name="receipt" />
+              <h3>{orders.length ? "Không tìm thấy đơn hàng" : "Chưa có đơn hàng"}</h3>
+              {orders.length > 0 && <AdminButton variant="ghost" onClick={resetFilters}>Xóa bộ lọc</AdminButton>}
+            </div>}
+            {listing.pages > 1 && <nav className="admin-order-list__pagination" aria-label="Phân trang đơn hàng">
+              <AdminButton disabled={listing.page === 1} onClick={() => setRequestedPage(listing.page - 1)}>Trang trước</AdminButton>
+              {Array.from({ length: listing.pages }, (_, index) => index + 1).map((page) => <AdminButton key={page}
+                aria-label={`Trang ${page}`} aria-current={page === listing.page ? "page" : undefined}
+                variant={page === listing.page ? "primary" : "secondary"} onClick={() => setRequestedPage(page)}>{page}</AdminButton>)}
+              <AdminButton disabled={listing.page === listing.pages} onClick={() => setRequestedPage(listing.page + 1)}>Trang sau</AdminButton>
+            </nav>}
+          </>}
+      </section>
+
+      {detail && <OrderDetailModal {...detail} fallback={searchInput} onClose={() => setDetail(null)}
+        onStatusSaved={(id, status) => setOrders((current) => current.map((order) =>
+          order.order_id === id ? { ...order, status } : order
+        ))} />}
     </div>
   );
 };

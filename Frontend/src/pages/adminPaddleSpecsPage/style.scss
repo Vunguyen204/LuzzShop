@@ -18,3 +18,47 @@
 @media (max-width: 1100px) { .admin-paddles__stats { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 900px) { .admin-paddles__stats { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 620px) { .admin-paddles__stats { grid-template-columns: 1fr 1fr; } .admin-paddles__toolbar { grid-template-columns: 1fr; } .admin-paddles__alert { align-items: stretch; flex-direction: column; } }
+
+.admin-paddles {
+  min-width: 0;
+  container-type: inline-size;
+  &__header h2 { color: var(--admin-primary-dark); font-size: clamp(22px, 3vw, 29px); }
+  &__stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  &__stats article { min-width: 0; padding: 10px 12px; }
+  &__stats article > span { display: flex; align-items: center; gap: 6px; min-height: 33px; }
+  &__stats svg {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+    background: var(--admin-primary-soft);
+    color: var(--admin-primary);
+    border-radius: 7px;
+  }
+  &__toolbar {
+    grid-template-columns: minmax(175px, 1fr) minmax(135px, 200px) minmax(135px, 200px) auto;
+    label { min-width: 0; }
+    label svg { position: absolute; inset: 11px auto auto 11px; width: 18px; height: 18px; color: var(--admin-muted); pointer-events: none; }
+    select, input { min-width: 0; }
+  }
+  &__count { margin: 0 0 7px; color: var(--admin-muted); font-size: 13px; }
+  &__table-wrap:focus-visible { outline-offset: -3px; }
+  &__table { min-width: 1090px; }
+  &__table th, &__table td { padding: 8px 9px; }
+  &__product { min-width: 215px; }
+  &__product img { flex: 0 0 44px; width: 44px; height: 44px; }
+  &__product strong { overflow-wrap: anywhere; }
+  &__pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  &__state svg { width: 28px; height: 28px; color: var(--admin-primary); }
+}
+
+@container (max-width: 980px) {
+  .admin-paddles__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 680px) {
+  .admin-paddles__toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-paddles__toolbar label { grid-column: 1 / -1; }
+}
+@container (max-width: 430px) {
+  .admin-paddles__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}

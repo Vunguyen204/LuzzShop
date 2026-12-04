@@ -4,7 +4,7 @@ const { FIELD_LABELS } = require("./paddleAdvisorClaimCatalog");
 const { normalize } = require("./paddleAdvisorIntentRouter");
 const { catalogSearchTerms, fold, EXACT_SCORE, PHRASE_SCORE } = require("./catalogSearchTerms");
 
-const STOP_WORDS = new Set("tim cho toi minh muon xem san pham vot cay gia con hang het ton kho thong tin chi tiet so sanh voi va cua duoi tren trieu nghin ngan sach pickleball".split(" "));
+const STOP_WORDS = new Set("tim cho toi minh muon xem san pham vot cay gia con hang het ton kho thong tin chi tiet so sanh voi va cua duoi tren trieu nghin ngan sach pickleball bao nhieu khong nay do kia trong luong dai rong day".split(" "));
 const words = (value) => normalize(value).replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter((word) => word.length > 1 && !STOP_WORDS.has(word));
 const productCard = (product) => ({
   product_id: product.product_id, name: product.product_name, slug: product.slug,
@@ -13,7 +13,7 @@ const productCard = (product) => ({
 });
 const amountPattern = String.raw`(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(trieu|tr|nghin|ngan|k|vnd|d)?\b`;
 const rangePattern = new RegExp(String.raw`\b(?:gia\s+)?tu\s+${amountPattern}\s*(?:den|toi|-)\s*${amountPattern}`);
-const boundPattern = new RegExp(String.raw`\b(duoi|tren|toi da|toi thieu|khong qua|gia)\s+${amountPattern}`, "g");
+const boundPattern = new RegExp(String.raw`\b(duoi|tren|toi da|toi thieu|khong qua|ngan sach|gia)\s+${amountPattern}`, "g");
 const priceAmount = (digits, unit) => {
   const scale = /^(trieu|tr)$/.test(unit) ? 1_000_000 : /^(nghin|ngan|k)$/.test(unit) ? 1_000 : 1;
   const numeric = scale === 1 && /^\d{1,3}(?:[.,]\d{3})+$/.test(digits)
@@ -22,6 +22,7 @@ const priceAmount = (digits, unit) => {
 };
 
 function extractPriceFilter(query) {
+  query = query.replace(/\bngan sach\s+(?=(?:duoi|toi da|khong qua|tu)\s+\d)/g, "");
   const range = query.match(rangePattern);
   if (range) {
     const [, low, lowUnit, high, highUnit] = range;
@@ -49,30 +50,37 @@ const categorySlugs = {
 };
 const categoryKey = (product) => product.category_slug
   || fold(product.category_name || "").match(categoryIntent)?.[1].replace(/^(vot|giay).*$/, "$1-pickleball").replace(/ /g, "-");
-const phraseText = (value) => value.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const compactThickness = (value) => value.replace(/\b(\d+)\s+mm\b/g, "$1mm");
+const phraseText = (value) => compactThickness(value.replace(/[^\p{L}\p{N}]+/gu, " ").trim());
+const containsPhrase = (field, phrase) => Boolean(phrase) && ` ${field} `.includes(` ${phrase} `);
 
 function searchProducts(message, products) {
   const literal = fold(message.trim()).replace(/[?!]+$/, "");
+  if (!/[a-z]/.test(literal)) return [];
   const price = extractPriceFilter(literal);
   const stockOnly = /\b(?:con hang|co san)\b/.test(price.query);
+  const activeOnly = /\bdang ban\b/.test(price.query);
   const query = price.query
-    .replace(/\b(?:tim|giup|minh|toi|muon|cho|xem|san pham|hang cua|thuong hieu|dang ban|con hang|co san)\b/g, " ")
+    .replace(/\b(?:tim|giup|minh|toi|muon|cho|xem|san pham|hang cua|thuong hieu|dang ban|(?:dang )?con hang|co san)\b/g, " ")
     .replace(/\s+/g, " ").trim().replace(/^(?:loai|danh muc)\s+/, "");
   const category = query.match(categoryIntent)?.[1];
-  const term = query.slice(category?.length ?? 0).replace(/^[\s:,.!?-]+/, "").replace(/[?!.,]+$/, "").trim();
+  const term = compactThickness(query.slice(category?.length ?? 0).replace(/^[\s:,.!?-]+/, "").replace(/[?!.,]+$/, "").trim());
   const { phrase, tokens, required } = catalogSearchTerms(term);
-  if (!tokens.length && !category && price.min === undefined && price.max === undefined && !stockOnly) return [];
+  if (!tokens.length && !category && price.min === undefined && price.max === undefined && !stockOnly && !activeOnly) return [];
   if (term && !tokens.length) return [];
 
   return products.flatMap((product) => {
+    const hasPrice = product.price != null && String(product.price).trim() !== "" && Number.isFinite(Number(product.price));
     if ((product.status != null && Number(product.status) !== 1)
       || (category && !categorySlugs[category].includes(categoryKey(product)))
-      || Number(product.price) < (price.min ?? 0) || Number(product.price) > (price.max ?? Infinity)
-      || (stockOnly && Number(product.total_stock) <= 0)) return [];
+      || ((price.min != null || price.max != null) && !hasPrice)
+      || (price.min != null && !(Number(product.price) >= price.min))
+      || (price.max != null && !(Number(product.price) <= price.max))
+      || (stockOnly && !(Number(product.total_stock) > 0))) return [];
     const name = fold(product.product_name);
     const sku = fold(product.sku || "");
     const fields = [name, sku, fold(product.brand_name || ""), fold(product.category_name || "")].map(phraseText);
-    const matches = (text) => fields.some((field) => field.includes(text));
+    const matches = (text) => fields.some((field) => containsPhrase(field, phraseText(text)));
     const exact = sku === literal || name === literal || (Boolean(term) && (sku === term || name === term || name === query));
     const phraseMatch = Boolean(phrase) && matches(phrase);
     if (!exact && !phraseMatch && !required.every(matches)) return [];
@@ -85,12 +93,18 @@ function searchProducts(message, products) {
 const createCatalogService = ({ listProducts = catalogRepository.listActiveProducts, listPaddles = finderRepository.findCandidateSnapshot } = {}) => ({
   async catalog() { return listProducts(); },
   resolve(message, products, previousIds = []) {
-    const value = normalize(message), tokens = words(message);
-    let matches = products.filter((product) => {
-      const haystack = normalize(`${product.product_name} ${product.slug} ${product.sku || ""} ${product.brand_name || ""}`);
-      return value.includes(normalize(product.product_name)) || value.includes(normalize(product.slug)) || (tokens.length && tokens.filter((token) => haystack.includes(token)).length >= Math.min(2, tokens.length));
+    const value = normalize(message), phrase = phraseText(value), tokens = words(compactThickness(message));
+    const identifiers = (product) => [product.product_name, product.slug, product.sku].map((text) => phraseText(normalize(text)));
+    let matches = products.filter((product) => identifiers(product).some((name) => containsPhrase(phrase, name)));
+    if (!matches.length && tokens.length) matches = products.filter((product) => {
+      const fields = [...identifiers(product), phraseText(normalize(product.brand_name))];
+      return tokens.every((token) => fields.some((field) => containsPhrase(field, phraseText(token))));
     });
-    if (!matches.length && /cay (?:nay|do|kia)|san pham (?:nay|do)|hai (?:cay|lua chon)|chung/.test(value)) matches = products.filter((item) => previousIds.includes(item.product_id));
+    const refersToPrevious = /\b(?:cay|san pham) (?:nay|do|kia)\b|\b(?:hai|2) (?:cay|lua chon)\b|\bchung\b/.test(value);
+    const implicitFollowUp = /^(?:gia bao nhieu|bao nhieu tien|thong so|con hang khong|xem chi tiet|so sanh)[.!?]*$/.test(value);
+    if (!matches.length && (refersToPrevious || implicitFollowUp)) {
+      matches = previousIds.map((id) => products.find((item) => item.product_id === id)).filter(Boolean);
+    }
     return matches.slice(0, 5);
   },
   search: searchProducts,
@@ -103,7 +117,9 @@ const createCatalogService = ({ listProducts = catalogRepository.listActiveProdu
       const facts = [];
       for (const [field, label] of Object.entries(FIELD_LABELS)) {
         const value = item.spec?.[field];
-        if (value !== null && value !== undefined && supported.has(field)) facts.push({ field, label, value: Number(value), unit: field.endsWith("_g") ? "g" : field.endsWith("_mm") ? "mm" : null });
+        if (value != null && String(value).trim() !== "" && Number.isFinite(Number(value)) && supported.has(field)) {
+          facts.push({ field, label, value: Number(value), unit: field.endsWith("_g") ? "g" : field.endsWith("_mm") ? "mm" : null });
+        }
       }
       return { product: item.product, facts, evidence_ids: verifiedSources.map((source) => Number(source.paddle_spec_source_id || source.source_id)) };
     });

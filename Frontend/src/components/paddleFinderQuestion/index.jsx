@@ -13,20 +13,26 @@ function PaddleFinderQuestion({ question, value, onChange, error }) {
   if (question.type === "budget") {
     return (
       <div className="finder-question">
-        <div className="finder-question__heading"><i className={`fa-solid ${QUESTION_ICONS[question.key]}`} aria-hidden="true" /><div><h2>{question.title}</h2><p>{question.hint}</p></div></div>
+        <div className="finder-question__heading">
+          <i className={`fa-solid ${QUESTION_ICONS[question.key]}`} aria-hidden="true" />
+          <div><h2 tabIndex={-1} data-finder-step-heading>{question.title}</h2><p id="finder-step-hint">{question.hint}</p></div>
+        </div>
         <label className="finder-budget">
           <span>Ngân sách tối đa (VNĐ)</span>
-          <div><input autoFocus inputMode="numeric" type="number" min="1" max="100000000" step="100000" value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} aria-describedby="finder-step-hint" /><b>₫</b></div>
+          <div><input inputMode="numeric" type="number" min="1" max="100000000" step="100000" value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? "finder-step-hint finder-step-error" : "finder-step-hint"} /><b aria-hidden="true">₫</b></div>
           <small>Ví dụ: 4.000.000 ₫</small>
         </label>
-        {error && <p className="finder-question__error" id="finder-step-hint" role="alert">{error}</p>}
+        {error && <p className="finder-question__error" id="finder-step-error" role="alert">{error}</p>}
       </div>
     );
   }
 
   return (
     <fieldset className="finder-question" aria-describedby="finder-step-hint">
-      <legend className="finder-question__heading"><i className={`fa-solid ${QUESTION_ICONS[question.key]}`} aria-hidden="true" /><span><strong>{question.title}</strong><small id="finder-step-hint">{question.hint}</small></span></legend>
+      <legend className="finder-question__heading">
+        <i className={`fa-solid ${QUESTION_ICONS[question.key]}`} aria-hidden="true" />
+        <span><strong tabIndex={-1} data-finder-step-heading>{question.title}</strong><small id="finder-step-hint">{question.hint}</small></span>
+      </legend>
       <div className="finder-options">
         {question.options.map(([optionValue, label, description]) => (
           <label key={optionValue} className={`finder-option ${value === optionValue ? "is-selected" : ""}`}>

@@ -48,6 +48,45 @@ test("metrics use documented denominators and synthetic expected counts", async 
   assert.deepEqual(report.rates, { completion_rate: 0.6667, empty_rate: 0.5, click_through_rate: 1 });
   assert.equal(report.top_products[0].product_id, 7); assert.equal(report.top_products[0].ctr, 1);
   assert.deepEqual(report.demand_distribution.skill_level[0], { value: "BEGINNER", count: 2 });
+  assert.deepEqual(report.demand_distribution.budget_band, [
+    { value: "2M_TO_UNDER_4M", count: 1 },
+    { value: "4M_TO_UNDER_6M", count: 1 },
+  ]);
+});
+
+test("budget counts keep recorded zero and band boundaries but exclude missing budgets", async () => {
+  const budgets = [0, "1999999", 2_000_000, 4_000_000, 6_000_000];
+  const runs = [...budgets, ...Array(6).fill(null)].map((budget_vnd, index) => ({
+    started_day: "2026-11-29",
+    status: index < budgets.length ? "COMPLETED" : "STARTED",
+    budget_vnd,
+  }));
+  const range = validateAdminQuery({ from: "2026-11-28T17:00:00.000Z", to: "2026-11-29T17:00:00.000Z", source: "FINDER" });
+  const repository = { metrics: async (query) => {
+    assert.deepEqual(query, range);
+    return { runs, results: [], clicks: [] };
+  } };
+  const service = createRecommendationAnalyticsService({ repository });
+  const report = await service.report(range);
+  assert.equal(report.totals.started, 11);
+  assert.equal(report.totals.completed, 5);
+  assert.deepEqual(report.demand_distribution.budget_band, [
+    { value: "UNDER_2M", count: 2 },
+    { value: "2M_TO_UNDER_4M", count: 1 },
+    { value: "4M_TO_UNDER_6M", count: 1 },
+    { value: "6M_AND_ABOVE", count: 1 },
+  ]);
+  assert.equal(report.demand_distribution.budget_band.reduce((total, row) => total + row.count, 0), 5);
+
+  runs.forEach((run) => { run.budget_vnd = null; });
+  const missing = await service.report(range);
+  assert.deepEqual(missing.demand_distribution.budget_band, []);
+  for (const key of Object.keys(report)) {
+    if (key !== "demand_distribution") assert.deepEqual(missing[key], report[key]);
+  }
+  for (const key of Object.keys(report.demand_distribution)) {
+    if (key !== "budget_band") assert.deepEqual(missing.demand_distribution[key], report.demand_distribution[key]);
+  }
 });
 
 test("empty metrics return zeros instead of NaN", async () => {

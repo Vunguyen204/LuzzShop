@@ -1,52 +1,66 @@
-import ProductImage from "../../components/productImage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import Breadcrumb from "../../components/Breadcrumb";
-import Toast from "../../components/Toast";
+import Breadcrumb from "../../components/breadcrumb";
+import Toast from "../../components/toast";
+import ProductGallery from "./ProductGallery";
+import ProductContent from "./ProductContent";
+import OutlineIcon from "../../components/header/OutlineIcon";
+import WishlistButton from "../../components/wishlistButton";
 import { apiUrl } from "../../config/api";
+import { productPricing } from "../../config/productPricing";
 import "./style.scss";
 
-function ProductDetailPage() {
-  // const { id } = useParams();
-  const { slug } = useParams();
+const purchasePolicies = [
+  ["quality", "Chất lượng", "Cam kết sản phẩm chính hãng"],
+  ["delivery", "Giao hàng", "Giao hàng toàn quốc"],
+  ["returns", "Đổi trả", "Đổi trả trong 7 ngày nếu lỗi sản phẩm"],
+  ["support", "Tư vấn", "Hỗ trợ tư vấn chọn sản phẩm"],
+];
+
+function ProductDetail({ slug }) {
   const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
-  const [selectedColor, setSelectedColor] = useState("");
-  const [selectedSize, setSelectedSize] = useState("");
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [quantity, setQuantity] = useState(1);
-  const [activeTab, setActiveTab] = useState("description");
   const [toast, setToast] = useState(null);
+  const [buying, setBuying] = useState(false);
+  const checkoutTimer = useRef(null);
+  const toastTimer = useRef(null);
 
   const showToast = (message, type = "success") => {
+    clearTimeout(toastTimer.current);
     setToast({ message, type });
-    setTimeout(() => setToast(null), 2500);
+    toastTimer.current = setTimeout(() => setToast(null), 2500);
   };
 
   useEffect(() => {
-    axios
-      // .get(apiUrl(`/api/products/${id}`))
-      .get(apiUrl(`/api/products/slug/${slug}`))
-      .then((res) => {
-        setProduct(res.data);
-
-        if (res.data.variants?.length > 0) {
-          const firstVariant = res.data.variants[0];
-          setSelectedVariant(firstVariant);
-          setSelectedColor(firstVariant.color || "");
-          setSelectedSize(firstVariant.size || "");
-        }
-      })
-      .catch((err) => console.log("Lỗi lấy chi tiết:", err));
+    const controller = new AbortController();
+    const { signal } = controller;
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      axios.get(apiUrl(`/api/products/slug/${slug}`), { signal }).then(({ data }) => {
+        if (signal.aborted) return;
+        setProduct(data);
+        setSelectedVariant(data.variants?.[0] ?? null);
+      }).catch((error) => {
+        if (!signal.aborted) console.log("Lỗi lấy chi tiết:", error);
+      });
+    });
+    return () => {
+      controller.abort();
+      clearTimeout(checkoutTimer.current);
+      clearTimeout(toastTimer.current);
+    };
   }, [slug]);
 
   if (!product) return <p className="loading">Đang tải sản phẩm...</p>;
 
-  const price = Number(product.price);
-  const oldPrice = Number(product.old_price);
+  const { price, oldPrice, isSale, discount, savings } = productPricing(product);
   const variants = product.variants || [];
+  const selectedColor = selectedVariant?.color || "";
+  const selectedSize = selectedVariant?.size || "";
 
   const colors = [
     ...new Set(variants.map((item) => item.color).filter(Boolean)),
@@ -62,75 +76,82 @@ function ProductDetailPage() {
   ];
 
   const currentStock = Number(selectedVariant?.stock || 0);
+  const inStock = Boolean(selectedVariant?.variant_id) && Number.isSafeInteger(currentStock) && currentStock > 0;
+  const canBuy = inStock && Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= currentStock;
 
   const currentImage = selectedVariant?.image_url || product.image_url;
   const currentSku = product.sku || `SP${product.product_id}`;
-  const isSale = oldPrice > 0 && oldPrice > price;
-  const discountPercent = isSale
-    ? Math.round(((oldPrice - price) / oldPrice) * 100)
-    : 0;
+  const selectVariant = (variant) => {
+    setSelectedVariant(variant);
+    setQuantity(1);
+  };
 
   const handleAddToCart = () => {
-    if (variants.length > 0 && !selectedVariant) {
+    if (checkoutTimer.current !== null) return false;
+    if (variants.length > 0 && !selectedVariant?.variant_id) {
       showToast("Vui lòng chọn phân loại sản phẩm", "warning");
       return false;
     }
 
-    if (currentStock <= 0) {
+    if (!inStock) {
       showToast("Sản phẩm đã hết hàng", "error");
       return false;
     }
-
-    const cart = JSON.parse(localStorage.getItem("cart")) || [];
-
-    const existingItem = cart.find(
-      (item) =>
-        item.product_id === product.product_id &&
-        item.variant_id === (selectedVariant?.variant_id || null),
-    );
-
-    if (existingItem) {
-      const totalQuantity = Number(existingItem.quantity) + quantity;
-
-      if (totalQuantity > currentStock) {
-        showToast(`Chỉ còn ${currentStock} sản phẩm trong kho`, "error");
-        return false;
-      }
-
-      existingItem.quantity = totalQuantity;
-    } else {
-      cart.push({
-        product_id: product.product_id,
-        variant_id: selectedVariant?.variant_id || null,
-
-        product_name: product.product_name,
-        sku: currentSku,
-
-        color: selectedColor || null,
-        size: selectedSize || null,
-
-        price: product.price,
-        old_price: product.old_price,
-
-        image_url: currentImage,
-
-        stock: currentStock,
-        quantity,
-      });
+    if (!canBuy) {
+      showToast(`Chọn số lượng từ 1 đến ${currentStock} sản phẩm`, "error");
+      return false;
     }
 
-    localStorage.setItem("cart", JSON.stringify(cart));
-    window.dispatchEvent(new Event("cartUpdated"));
-    showToast("Đã thêm vào giỏ hàng", "success");
+    try {
+      const cart = JSON.parse(localStorage.getItem("cart")) || [];
 
-    return true;
+      const existingItem = cart.find(
+        (item) =>
+          item.product_id === product.product_id &&
+          item.variant_id === selectedVariant.variant_id,
+      );
+
+      if (existingItem) {
+        const totalQuantity = Number(existingItem.quantity) + quantity;
+        if (totalQuantity > currentStock) {
+          showToast(`Chỉ còn ${currentStock} sản phẩm trong kho`, "error");
+          return false;
+        }
+        existingItem.quantity = totalQuantity;
+      } else {
+        cart.push({
+          product_id: product.product_id,
+          variant_id: selectedVariant.variant_id,
+          product_name: product.product_name,
+          sku: currentSku,
+          color: selectedColor || null,
+          size: selectedSize || null,
+          price: product.price,
+          old_price: product.old_price,
+          image_url: currentImage,
+          stock: currentStock,
+          quantity,
+        });
+      }
+
+      localStorage.setItem("cart", JSON.stringify(cart));
+      window.dispatchEvent(new Event("cartUpdated"));
+      showToast("Đã thêm vào giỏ hàng", "success");
+
+      return true;
+    } catch {
+      showToast("Thêm vào giỏ hàng thất bại", "error");
+      return false;
+    }
   };
 
   const handleBuyNow = () => {
     const added = handleAddToCart();
 
     if (added) {
-      setTimeout(() => {
+      setBuying(true);
+      checkoutTimer.current = setTimeout(() => {
+        checkoutTimer.current = null;
         navigate("/checkout");
       }, 500);
     }
@@ -139,10 +160,12 @@ function ProductDetailPage() {
   const handleQuantityChange = (value) => {
     const newQuantity = Number(value);
 
+    if (!inStock || buying) return;
     if (!newQuantity || newQuantity < 1) {
       setQuantity(1);
       return;
     }
+    if (!Number.isSafeInteger(newQuantity)) return;
 
     if (newQuantity > currentStock) {
       showToast(`Chỉ còn ${currentStock} sản phẩm trong kho`, "error");
@@ -154,8 +177,8 @@ function ProductDetailPage() {
   };
 
   return (
-    <div className="product-detail-page">
-      <Breadcrumb productName={product.product_name} />
+    <div className="product-detail-page" data-purchase-page>
+      <Breadcrumb items={[{ to: "/products", label: "Sản phẩm" }, { label: product.product_name }]} />
 
       {toast && (
         <Toast
@@ -166,115 +189,78 @@ function ProductDetailPage() {
       )}
 
       <div className="product-detail-container">
-        <div className="product-images">
-          <div className="main-image">
-            {isSale && (
-              <span className="sale-badge">Giảm {discountPercent}%</span>
-            )}
-
-            <ProductImage
-              src={selectedVariant?.image_url}
-              secondarySrc={product.image_url}
-              alt={product.product_name}
-            />
-          </div>
-
-          <div className="thumb-list">
-            <ProductImage
-              src={selectedVariant?.image_url}
-              secondarySrc={product.image_url}
-              alt={product.product_name}
-            />
-          </div>
+        <div className="product-detail-media">
+          <ProductGallery key={selectedVariant?.variant_id ?? "cover"}
+            name={product.product_name} variantImage={selectedVariant?.image_url} productImage={product.image_url}
+            discount={isSale ? discount : null} />
+          <WishlistButton productId={product.product_id} showToast={showToast} className="product-images__wishlist" />
         </div>
 
         <div className="product-info">
+          {product.brand_name && <p className="product-info__brand">{product.brand_name}</p>}
           <h1>{product.product_name}</h1>
 
           <div className="product-meta">
-            <span>
-              Mã: <b>{currentSku}</b>
-            </span>
-
-            <span>|</span>
-
-            <span>
-              Thương hiệu: <b>{product.brand_name || "Đang cập nhật"}</b>
-            </span>
-
-            <span>|</span>
-
-            <span>
-              Tình trạng:{" "}
-              <b className={currentStock > 0 ? "stock" : "out-stock"}>
-                {currentStock > 0 ? "Còn hàng" : "Hết hàng"}
-              </b>
-            </span>
+            <span>SKU <b>{currentSku}</b></span>
+            <span className={inStock ? "stock" : "out-stock"}>{inStock ? "Còn hàng" : "Hết hàng"}</span>
           </div>
 
           <div className="price-box">
-            <span className="current-price">{price.toLocaleString()}đ</span>
-
+            <div className="price-box__amounts">
+              <span className={isSale ? "current-price is-sale" : "current-price"}>{price.toLocaleString()}đ</span>
+              {isSale && <span className="old-price">{oldPrice.toLocaleString()}đ</span>}
+            </div>
             {isSale && (
-              <span className="old-price">{oldPrice.toLocaleString()}đ</span>
+              <p className="price-box__savings"><strong>Giảm {discount}%</strong> Tiết kiệm {savings.toLocaleString()}đ</p>
             )}
           </div>
 
-          <div className="short-desc">
-            {product.description ||
-              "Sản phẩm Pickleball chính hãng, chất lượng cao, phù hợp cho nhiều trình độ người chơi."}
-          </div>
+          {product.description && <div className="short-desc">{product.description}</div>}
 
           {colors.length > 0 && (
             <div className="option-box">
-              <h3>Chọn màu:</h3>
+              <h3>Màu sắc{selectedColor && <> <strong>{selectedColor}</strong></>}</h3>
 
               <div className="option-grid">
-                {colors.map((color) => (
-                  <button
-                    key={color}
-                    className={selectedColor === color ? "active" : ""}
-                    onClick={() => {
-                      const availableVariants = variants.filter(
-                        (item) => item.color === color,
-                      );
-
-                      const newVariant = availableVariants[0];
-
-                      setSelectedColor(color);
-                      setSelectedVariant(newVariant || null);
-                      setSelectedSize(newVariant?.size || "");
-                      setQuantity(1);
-                    }}
-                  >
-                    {color}
-                  </button>
-                ))}
+                {colors.map((color) => {
+                  const choices = variants.filter((item) => item.color === color);
+                  const soldOut = !choices.some((item) => Number(item.stock) > 0);
+                  return (
+                    <button type="button" key={color} className="option-choice"
+                      aria-pressed={selectedColor === color}
+                      aria-label={soldOut ? `${color}, hết hàng` : undefined}
+                      data-sold-out={soldOut || undefined} disabled={buying}
+                      onClick={() => selectVariant(choices[0])}>
+                      {color}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
 
           {sizes.length > 0 && (
             <div className="option-box size-option-box">
-              <h3>Chọn size:</h3>
+              <h3>Kích thước{selectedSize && <> <strong>{selectedSize}</strong></>}</h3>
 
               <div className="size-grid">
                 {sizes.map((size) => {
                   const variant = variants.find(
                     (item) =>
-                      item.color === selectedColor && item.size === size,
+                      (item.color || "") === selectedColor && item.size === size,
                   );
+                  const soldOut = !variant || Number(variant.stock) <= 0;
 
                   return (
                     <button
+                      type="button"
                       key={size}
-                      className={`size-btn ${selectedSize === size ? "active" : ""}`}
-                      disabled={variant && Number(variant.stock) <= 0}
-                      onClick={() => {
-                        setSelectedSize(size);
-                        setSelectedVariant(variant || null);
-                        setQuantity(1);
-                      }}
+                      className="size-btn option-choice"
+                      aria-pressed={selectedSize === size}
+                      aria-label={soldOut ? `${size}, hết hàng` : undefined}
+                      data-sold-out={soldOut || undefined}
+                      disabled={soldOut || buying}
+                      onClick={() => selectVariant(variant)}
                     >
                       {size}
                     </button>
@@ -284,152 +270,58 @@ function ProductDetailPage() {
             </div>
           )}
 
-          <div className="quantity-row">
-            <button
-              onClick={() => handleQuantityChange(quantity - 1)}
-              disabled={quantity <= 1 || currentStock <= 0}
-            >
-              -
-            </button>
-
-            <input
-              type="number"
-              min="1"
-              max={currentStock}
-              value={quantity}
-              disabled={currentStock <= 0}
-              onChange={(e) => handleQuantityChange(e.target.value)}
-            />
-
-            <button
-              onClick={() => handleQuantityChange(quantity + 1)}
-              disabled={quantity >= currentStock || currentStock <= 0}
-            >
-              +
-            </button>
+          <div className="quantity-block">
+            <label htmlFor="product-quantity">Số lượng</label>
+            <div className="quantity-row">
+              <button type="button" aria-label="Giảm số lượng"
+                onClick={() => handleQuantityChange(quantity - 1)} disabled={quantity <= 1 || !inStock || buying}>−</button>
+              <input id="product-quantity" type="number" inputMode="numeric" min="1" step="1"
+                max={inStock ? currentStock : undefined} value={quantity} disabled={!inStock || buying}
+                onChange={(e) => handleQuantityChange(e.target.value)} />
+              <button type="button" aria-label="Tăng số lượng"
+                onClick={() => handleQuantityChange(quantity + 1)} disabled={quantity >= currentStock || !inStock || buying}>+</button>
+            </div>
+            <p className="stock-note">{inStock ? `Còn ${currentStock} sản phẩm` : "Sản phẩm đã hết hàng"}</p>
           </div>
-
-          <p className="stock-note">
-            {currentStock > 0
-              ? `Còn lại: ${currentStock} sản phẩm`
-              : "Sản phẩm đã hết hàng"}
-          </p>
 
           <div className="action-buttons">
             <button
+              type="button"
               className="buy-now"
               onClick={handleBuyNow}
-              disabled={currentStock <= 0}
+              disabled={!canBuy || buying}
+              aria-busy={buying}
             >
-              Mua ngay
+              {buying ? "Đang chuyển…" : "Mua ngay"}
             </button>
 
             <button
+              type="button"
               className="add-cart"
               onClick={handleAddToCart}
-              disabled={currentStock <= 0}
+              disabled={!canBuy || buying}
             >
-              Thêm vào giỏ hàng
+              <OutlineIcon name="cart" />Thêm vào giỏ hàng
             </button>
           </div>
 
-          <div className="support-box">
-            <h4>Yên tâm mua hàng</h4>
-            <p>✔ Cam kết sản phẩm chính hãng</p>
-            <p>✔ Đổi trả trong 7 ngày nếu lỗi sản phẩm</p>
-            <p>✔ Giao hàng toàn quốc</p>
-            <p>✔ Hỗ trợ tư vấn chọn sản phẩm</p>
-          </div>
+          <section className="support-box" aria-labelledby="purchase-policies-heading">
+            <h2 id="purchase-policies-heading">Yên tâm mua hàng</h2>
+            <ul>
+              {purchasePolicies.map(([icon, title, text]) => (
+                <li key={icon}><OutlineIcon name={icon} /><div><strong>{title}</strong><p>{text}</p></div></li>
+              ))}
+            </ul>
+          </section>
         </div>
       </div>
 
-      <div className="product-tabs">
-        <div className="tab-header">
-          <span
-            className={activeTab === "description" ? "active" : ""}
-            onClick={() => setActiveTab("description")}
-          >
-            Mô tả sản phẩm
-          </span>
-
-          <span
-            className={activeTab === "specification" ? "active" : ""}
-            onClick={() => setActiveTab("specification")}
-          >
-            Thông số kỹ thuật
-          </span>
-        </div>
-
-        <div className="tab-content">
-          {activeTab === "description" ? (
-            <>
-              <h2>1. Giới thiệu {product.product_name}</h2>
-
-              <p>
-                {product.description ||
-                  "Sản phẩm được thiết kế phù hợp cho người chơi Pickleball ở nhiều trình độ khác nhau."}
-              </p>
-
-              <p>
-                Sản phẩm mang lại cảm giác kiểm soát tốt, độ bền cao và hiệu
-                suất ổn định trong quá trình tập luyện hoặc thi đấu.
-              </p>
-
-              <ProductImage
-                src={selectedVariant?.image_url}
-                secondarySrc={product.image_url}
-                alt={product.product_name}
-              />
-            </>
-          ) : (
-            <table className="spec-table">
-              <tbody>
-                <tr>
-                  <td>Tên sản phẩm</td>
-                  <td>{product.product_name}</td>
-                </tr>
-
-                <tr>
-                  <td>Mã sản phẩm</td>
-                  <td>{currentSku}</td>
-                </tr>
-
-                <tr>
-                  <td>Thương hiệu</td>
-                  <td>{product.brand_name || "Đang cập nhật"}</td>
-                </tr>
-
-                <tr>
-                  <td>Danh mục</td>
-                  <td>{product.category_name || "Đang cập nhật"}</td>
-                </tr>
-
-                <tr>
-                  <td>Màu sắc</td>
-                  <td>{selectedColor || "Đang cập nhật"}</td>
-                </tr>
-
-                <tr>
-                  <td>Size</td>
-                  <td>{selectedSize || "Không có"}</td>
-                </tr>
-
-                <tr>
-                  <td>Tình trạng</td>
-                  <td>{currentStock > 0 ? "Còn hàng" : "Hết hàng"}</td>
-                </tr>
-
-                <tr>
-                  <td>Giá bán</td>
-                  <td>{price.toLocaleString()}đ</td>
-                </tr>
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
+      <ProductContent product={product} sku={currentSku} variant={selectedVariant} />
     </div>
   );
 }
 
-export default ProductDetailPage;
+export default function ProductDetailPage() {
+  const { slug } = useParams();
+  return <ProductDetail slug={slug} key={slug} />;
+}

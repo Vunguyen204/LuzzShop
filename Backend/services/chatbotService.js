@@ -3,7 +3,8 @@ const { createAdvisorService } = require("./paddleAdvisorService");
 const { ADVISOR_CONFIG } = require("../config/paddleAdvisorConfig");
 const { CHATBOT_CONFIG } = require("../config/chatbotConfig");
 const { OllamaIntentProvider } = require("../providers/ollamaIntentProvider");
-const { routeChatbotIntent, ADVISOR_TO_CHATBOT } = require("./chatbotIntentRouter");
+const { routeChatbotIntent, isCatalogLookup, ADVISOR_TO_CHATBOT } = require("./chatbotIntentRouter");
+const { normalize } = require("./paddleAdvisorIntentRouter");
 const { createCatalogService } = require("./chatbotCatalogService");
 const { extractFinderAnswers, missingFinderFields, LABELS } = require("./chatbotFinderDraftService");
 const { ChatbotSessionStore } = require("./chatbotSessionStore");
@@ -20,6 +21,8 @@ const defaultProvider = CHATBOT_CONFIG.ollamaEnabled && ADVISOR_CONFIG.ollama.en
   ? new OllamaIntentProvider(ADVISOR_CONFIG.ollama) : null;
 const safeSuggested = (id, text) => ({ id, text });
 const fallbackObject = (reason) => ({ reason, retryable: false });
+const catalogIntents = new Set(["PRODUCT_SEARCH", "PRODUCT_PRICE", "PRODUCT_AVAILABILITY", "PRODUCT_DETAIL", "SPEC_EXPLANATION", "PRODUCT_COMPARISON"]);
+const conversationalIntents = new Set(["ACKNOWLEDGEMENT", "COURTESY", "FOLLOW_UP", "ORDINAL"]);
 
 const createChatbotService = ({
   config = CHATBOT_CONFIG, store = defaultStore, catalogService = createCatalogService(),
@@ -41,7 +44,7 @@ const createChatbotService = ({
     if (routed.resolved || catalogMatches.length) {
       return { intent: routed.resolved ? routed.intent : "PRODUCT_SEARCH", mode: "DETERMINISTIC", fallback: null };
     }
-    if (!config.ollamaEnabled || !intentProvider) return { intent: "CLARIFICATION", mode: "TEMPLATE_FALLBACK", fallback: "INTENT_UNRESOLVED" };
+    if (!config.ollamaEnabled || !intentProvider) return { intent: "CLARIFICATION", mode: "DETERMINISTIC", fallback: null };
     try {
       const result = await intentProvider.classifyIntent({ question: message }, { signal: AbortSignal.timeout(ADVISOR_CONFIG.limits.providerTimeoutMs) });
       const mapped = ADVISOR_TO_CHATBOT[result.intent];
@@ -66,17 +69,63 @@ const createChatbotService = ({
       delete response.history_id;
       return response;
     }
-    const products = await catalogService.catalog();
-    const routed = routeChatbotIntent(input.message);
-    const catalogMatches = !routed.resolved || routed.intent === "PRODUCT_SEARCH"
-      ? catalogService.search(input.message, products) : [];
+    const value = normalize(input.message);
+    let routed = routeChatbotIntent(input.message);
+    const draft = session.finderPending || routed.intent === "PADDLE_RECOMMENDATION" ? extractFinderAnswers(input.message) : {};
+    if (session.finderPending && Object.keys(draft).length &&
+        (!routed.resolved || (["PRODUCT_SEARCH", "SPEC_EXPLANATION"].includes(routed.intent)
+          && !/\b(?:tim|xem|thong so|bao nhieu|swingweight|twistweight)\b/.test(value)))) {
+      routed = { resolved: true, intent: "PADDLE_RECOMMENDATION" };
+    }
+    if (routed.intent === "FOLLOW_UP" && !session.finderPending && session.finderContext) {
+      routed = { resolved: true, intent: "FINDER_RESULT_EXPLANATION" };
+    }
+
+    let products;
+    const loadCatalog = async () => products ??= await catalogService.catalog();
+    const catalogMatches = routed.intent === "PRODUCT_SEARCH" || (!routed.resolved && isCatalogLookup(input.message))
+      ? catalogService.search(input.message, await loadCatalog()) : [];
     const route = await resolveIntent(input.message, routed, catalogMatches);
-    const base = responseBase(session, acquired.ownerToken, route.intent, route.mode);
+    if (catalogIntents.has(route.intent)) await loadCatalog();
+    const separateTopic = ["GREETING", "STORE_POLICY", "PICKLEBALL_KNOWLEDGE", "COURTESY"].includes(route.intent);
+    if (separateTopic || catalogIntents.has(route.intent)) {
+      session.finderPending = false;
+      session.draftAnswers = {};
+      session.finderContext = null;
+    }
+    if (separateTopic) {
+      session.lastProductIds = [];
+      session.choiceProductIds = [];
+    }
+    const choice = route.intent === "ORDINAL" ? session.choiceProductIds?.[Number(value.match(/\d+/)?.[0]) - 1] : undefined;
+    const selected = choice == null ? null : (await loadCatalog()).find((product) =>
+      product.product_id === choice && (product.status == null || Number(product.status) === 1));
+    const publicIntent = selected ? "PRODUCT_DETAIL" : conversationalIntents.has(route.intent) ? "CLARIFICATION" : route.intent;
+    const base = responseBase(session, acquired.ownerToken, publicIntent, route.mode);
     if (route.fallback) base.fallback = fallbackObject(route.fallback);
     let response;
 
     if (route.intent === "GREETING") {
       response = { ...base, reply: { text: "Xin chào! Tôi có thể tìm sản phẩm, kiểm tra giá/tồn kho, giải thích thông số và hỗ trợ chọn vợt Pickleball.", format: "PLAIN_TEXT" }, suggested_questions: [safeSuggested("find_paddle", "Tìm vợt phù hợp"), safeSuggested("search_products", "Tìm sản phẩm đang bán")] };
+    } else if (route.intent === "COURTESY") {
+      response = { ...base, reply: { ...base.reply, text: "Cảm ơn bạn! Khi cần tìm sản phẩm hoặc chọn vợt, bạn cứ nhắn cho mình nhé." } };
+    } else if (selected) {
+      session.lastProductIds = [selected.product_id];
+      response = { ...base, reply: { ...base.reply, text: `Đây là thông tin của ${selected.product_name}.` },
+        products: catalogService.cards([selected]), references: { ...base.references, product_ids: session.lastProductIds } };
+    } else if (conversationalIntents.has(route.intent)) {
+      const pending = session.finderPending && missingFinderFields(session.draftAnswers);
+      if (pending?.length) {
+        response = clarify({ ...base, intent: "PADDLE_RECOMMENDATION" }, `Để tiếp tục chọn vợt, bạn cho mình biết thêm về ${LABELS[pending[0]]} nhé.`, pending);
+      } else if (route.intent === "ACKNOWLEDGEMENT") {
+        response = { ...base, reply: { ...base.reply, text: "Mình sẵn sàng hỗ trợ khi bạn muốn tìm sản phẩm hoặc chọn vợt." } };
+      } else if (route.intent === "FOLLOW_UP" && session.lastProductIds.length) {
+        response = clarify(base, "Danh sách vừa rồi gồm các sản phẩm khớp yêu cầu của bạn. Bạn muốn mình giải thích giá, tình trạng còn hàng hay thông số của sản phẩm nào?", ["intent"]);
+      } else if (route.intent === "ORDINAL" && choice == null && session.choiceProductIds?.length) {
+        response = clarify(base, `Bạn có thể chọn số từ 1 đến ${session.choiceProductIds.length} trong danh sách vừa rồi.`, ["product"]);
+      } else {
+        response = clarify(base, "Bạn muốn tìm sản phẩm hay cần tư vấn chọn vợt? Bạn có thể gửi tên sản phẩm hoặc mô tả nhu cầu.", ["intent"]);
+      }
     } else if (route.intent === "PRODUCT_SEARCH") {
       const found = catalogMatches; session.lastProductIds = found.map((item) => item.product_id);
       response = found.length ? { ...base, reply: { text: `Tìm thấy ${found.length} sản phẩm phù hợp trong dữ liệu hiện hành.`, format: "PLAIN_TEXT" }, products: catalogService.cards(found), references: { ...base.references, product_ids: session.lastProductIds } }
@@ -100,8 +149,7 @@ const createChatbotService = ({
         else response = { ...base, reply: { text: snapshot.facts.map((fact) => `${fact.label}: ${fact.value}${fact.unit ? ` ${fact.unit}` : ""}`).join("; "), format: "PLAIN_TEXT" }, products: catalogService.cards([resolved.product]), references: { claim_ids: snapshot.facts.map((fact) => `fact:${resolved.product.product_id}:${fact.field}`), product_ids: [resolved.product.product_id], evidence_ids: snapshot.evidence_ids } };
       }
     } else if (route.intent === "PRODUCT_COMPARISON") {
-      let matches = catalogService.resolve(input.message, products, session.lastProductIds);
-      if (matches.length < 2 && session.lastProductIds.length >= 2) matches = products.filter((item) => session.lastProductIds.includes(item.product_id)).slice(0, 3);
+      const matches = catalogService.resolve(input.message, products, session.lastProductIds).slice(0, 3);
       if (matches.length < 2) response = clarify(base, "Hãy nêu rõ 2–3 sản phẩm cần so sánh.", ["product_ids"]);
       else {
         const facts = await catalogService.paddleFacts(matches.map((item) => item.product_id)); session.lastProductIds = matches.map((item) => item.product_id);
@@ -109,8 +157,14 @@ const createChatbotService = ({
         response = { ...base, reply: { text: lines.join(" | "), format: "PLAIN_TEXT" }, products: catalogService.cards(matches), references: { claim_ids: [], product_ids: session.lastProductIds, evidence_ids: [...new Set(facts.flatMap((item) => item.evidence_ids))] }, limitations: ["So sánh chỉ dùng giá, tồn kho và thông số đã xác minh; không tạo điểm mới."] };
       }
     } else if (route.intent === "PADDLE_RECOMMENDATION") {
-      Object.assign(session.draftAnswers, extractFinderAnswers(input.message));
+      if (!session.finderPending) {
+        session.draftAnswers = {};
+        session.finderContext = null;
+      }
+      session.lastProductIds = [];
+      Object.assign(session.draftAnswers, draft);
       const missing = missingFinderFields(session.draftAnswers);
+      session.finderPending = missing.length > 0;
       if (missing.length) response = clarify(base, `Cần thêm: ${missing.map((field) => LABELS[field]).join(", ")}. Tôi không tự điền câu trả lời còn thiếu.`, missing);
       else {
         session.analyticsRecommendationId ||= crypto.randomUUID();
@@ -123,6 +177,7 @@ const createChatbotService = ({
         session.lastProductIds = recommendation.results.map((item) => item.product_id);
         response = { ...base, reply: { text: recommendation.results.length ? "Đây là các lựa chọn do Paddle Finder xếp hạng từ sáu tiêu chí đã xác nhận." : recommendation.empty_result?.message || "Chưa có lựa chọn phù hợp.", format: "PLAIN_TEXT" }, products: recommendation.results.map((item) => ({ product_id: item.product_id, name: item.product_name, slug: item.slug, path: `/products/${encodeURIComponent(item.slug)}`, image_url: item.image_url, price: item.price, total_stock: item.total_stock, data_as_of: new Date().toISOString() })), recommendation: { context_fingerprint: recommendation.context_fingerprint, algorithm_version: recommendation.algorithm.version, product_ids: session.lastProductIds }, analytics: { recommendation_id: tracking.recommendation_id, run_id: tracking.run_id }, references: { ...base.references, product_ids: session.lastProductIds }, limitations: recommendation.limitations };
         if (recommendation.empty_result?.code === "INSUFFICIENT_PREFERENCES") {
+          session.finderPending = true;
           response = clarify(response, recommendation.empty_result.message, ["primary_priority", "weight_preference"]);
           response.suggested_questions = [
             safeSuggested("prefer_lighter_paddle", "Tư vấn vợt nhẹ hơn"),
@@ -149,8 +204,12 @@ const createChatbotService = ({
       response = { ...base, status: "OUT_OF_SCOPE", reply: { text: "Nội dung chính sách chính thức chưa được cấu hình cho chatbot. Vui lòng xem trang chính sách hoặc liên hệ LuzzShop.", format: "PLAIN_TEXT" }, limitations: ["Chưa có policy corpus được phê duyệt."] };
     } else if (route.intent === "OUT_OF_SCOPE") {
       response = { ...base, status: "OUT_OF_SCOPE", reply: { text: "Tôi chỉ hỗ trợ đọc dữ liệu sản phẩm, Paddle Finder và nội dung đã được phê duyệt; không thể sửa dữ liệu, tạo đơn hoặc thực thi lệnh.", format: "PLAIN_TEXT" } };
-    } else response = clarify(base, "Bạn muốn tìm sản phẩm, xem giá/tồn kho, thông số hay tư vấn chọn vợt?", ["intent"]);
+    } else response = clarify(base, "Mình chưa rõ bạn muốn hỏi về điều gì. Bạn có thể gửi tên sản phẩm hoặc cho biết bạn muốn tìm hàng, xem thông số hay chọn vợt.", ["intent"]);
 
+    if (catalogIntents.has(route.intent) || selected || route.intent === "PADDLE_RECOMMENDATION") {
+      session.choiceProductIds = response.products.map((product) => product.product_id);
+      if (!response.products.length && response.status === "CLARIFICATION_REQUIRED") session.lastProductIds = [];
+    }
     store.remember(session, input.client_message_id, response); return response;
   };
 

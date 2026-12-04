@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
@@ -41,6 +41,6 @@ test("dashboard binds the daily series to three labeled bars and handles empty d
   assert.match(dashboard, /Tỷ lệ nhấp đề xuất/); assert.match(dashboard, /không phải tỷ lệ mua hàng/);
   assert.match(dashboard, /days=\{data\?\.daily_series\}/);
   for (const metric of ["started", "completed", "empty"]) assert.match(dashboard, new RegExp(`\\["${metric}",`));
-  assert.match(dashboard, /if \(!hasRuns\)/);
+  assert.match(dashboard, /!hasRuns/);
   assert.match(dashboard, /Đang tổng hợp dữ liệu tư vấn/); assert.match(dashboard, /Không tải được thống kê/); assert.match(dashboard, /Chưa có lượt tư vấn/);
 });

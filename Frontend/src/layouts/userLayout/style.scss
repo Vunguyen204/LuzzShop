@@ -1,3 +1,36 @@
 .main-content {
   min-height: 70vh;
+  background-color: var(--background-color);
+  color: var(--text-color);
+
+  :where(input[type="checkbox"], input[type="radio"]) {
+    accent-color: var(--primary-color);
+  }
+
+  :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    color: var(--text-color);
+
+    &::placeholder {
+      color: var(--gray-color);
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline-color: var(--primary-color);
+    }
+  }
+
+  :where(a) {
+    color: var(--primary-color);
+
+    &:hover {
+      color: var(--primary-hover);
+    }
+  }
+}
+
+.header-top a:focus-visible,
+.footer a:focus-visible,
+.finder-promo a:focus-visible {
+  outline-color: var(--surface-color);
 }

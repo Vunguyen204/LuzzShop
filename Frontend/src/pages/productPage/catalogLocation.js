@@ -1,4 +1,12 @@
-const filterKeys = ["category", "brand", "price_band", "discount_band"];
+const filterKeys = ["category", "brand", "price_band", "discount_band", "min_price", "max_price"];
+export const clearCatalogFilters = Object.fromEntries(filterKeys.map((key) => [key, null]));
+
+export function parsePriceRange(min, max) {
+  const [low, high] = [min.trim(), max.trim()];
+  const valid = (value) => !value || /^\d{1,10}(?:\.\d{1,2})?$/.test(value);
+  if (!valid(low) || !valid(high) || (low && high && Number(low) > Number(high))) return null;
+  return { min_price: low || null, max_price: high || null };
+}
 
 export function catalogRequest(location, { slug, saleOnly } = {}) {
   const request = new URLSearchParams();
@@ -38,4 +46,10 @@ export function pageLinks(page, totalPages) {
   return pages.flatMap((value, index) =>
     index > 0 && value - pages[index - 1] > 1 ? [`gap-${value}`, value] : [value],
   );
+}
+
+export function catalogItemRange({ page, limit, total_items: total, items }) {
+  if (!items.length) return null;
+  const offset = (page - 1) * limit;
+  return { start: offset + 1, end: Math.min(offset + items.length, total), total };
 }

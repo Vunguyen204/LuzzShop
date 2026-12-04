@@ -1,159 +1,166 @@
-import { useState } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
-import AdminButton from "../../components/adminButton";
+import { useEffect, useRef, useState } from "react";
+import { Link, matchPath, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
+import OutlineIcon from "../../components/header/OutlineIcon";
+import { signOut } from "../../components/header/signOut";
+import { useStoreAccount } from "../../components/header/useStoreAccount";
 import "./style.scss";
 
+const overview = { to: "/admin", label: "Tổng quan", icon: "dashboard", end: true };
 const navigation = [
-  { to: "/admin", label: "Tổng quan", icon: "fa-chart-line", end: true },
-  { to: "/admin/products", label: "Sản phẩm", icon: "fa-box-open" },
-  { to: "/admin/paddle-specs", label: "Thông số vợt", icon: "fa-table-list" },
-  { to: "/admin/recommendation-analytics", label: "Thống kê tư vấn", icon: "fa-chart-column" },
-  { to: "/admin/categories", label: "Danh mục", icon: "fa-layer-group" },
-  { to: "/admin/brands", label: "Thương hiệu", icon: "fa-certificate" },
-  { to: "/admin/menus", label: "Menu", icon: "fa-bars-staggered" },
-  { to: "/admin/orders", label: "Đơn hàng", icon: "fa-receipt" },
-  { to: "/admin/users", label: "Người dùng", icon: "fa-users" },
+  { label: "Tổng quan", items: [overview] },
+  { label: "Sản phẩm", items: [
+    { to: "/admin/products", label: "Sản phẩm", icon: "package" },
+    { to: "/admin/categories", label: "Danh mục", icon: "category" },
+    { to: "/admin/brands", label: "Thương hiệu", icon: "quality" },
+  ] },
+  { label: "Bán hàng", items: [
+    { to: "/admin/orders", label: "Đơn hàng", icon: "receipt" },
+    { to: "/admin/users", label: "Người dùng", icon: "account" },
+  ] },
+  { label: "Tư vấn chọn vợt", items: [
+    { to: "/admin/paddle-specs", label: "Thông số vợt", icon: "paddle" },
+    { to: "/admin/recommendation-analytics", label: "Thống kê tư vấn", icon: "chart" },
+  ] },
+  { label: "Cửa hàng", items: [{ to: "/admin/menus", label: "Menu", icon: "menu" }] },
 ];
 
-const pageTitles = [
-  { path: "/admin/paddle-specs/", title: "Chi tiết thông số vợt" },
-  { path: "/admin/paddle-specs", title: "Quản lý thông số vợt" },
-  { path: "/admin/recommendation-analytics", title: "Thống kê tư vấn" },
-  { path: "/admin/products/import", title: "Nhập hàng loạt" },
-  { path: "/admin/products/", title: "Quản lý biến thể" },
-  { path: "/admin/products", title: "Quản lý sản phẩm" },
-  { path: "/admin/categories", title: "Quản lý danh mục" },
-  { path: "/admin/brands", title: "Quản lý thương hiệu" },
-  { path: "/admin/menus", title: "Quản lý menu" },
-  { path: "/admin/orders", title: "Quản lý đơn hàng" },
-  { path: "/admin/users", title: "Quản lý người dùng" },
-  { path: "/admin", title: "Tổng quan" },
+const pages = [
+  ["/admin/products/import", "Nhập hàng loạt"],
+  ["/admin/products/:productId/variants", "Quản lý biến thể"],
+  ["/admin/paddle-specs/:productId", "Chi tiết thông số vợt"],
 ];
 
-const AdminLayout = () => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const location = useLocation();
-  const token = localStorage.getItem("token");
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+function SidebarContent({ close, collapsed, closeButton }) {
+  return <>
+    <div className="admin-sidebar__logo">
+      <Link to="/" aria-label="Về trang chủ LuzzShop" onClick={close}><img src="/images/logo-white.svg" alt="" /></Link>
+      {closeButton}
+    </div>
+    <nav className="admin-sidebar__nav" aria-label="Điều hướng quản trị">
+      {navigation.map(({ label, items }) => (
+        <section key={label} aria-label={label}>
+          <p className="admin-sidebar__label">{label}</p>
+          <ul>
+            {items.map(({ to, end, icon, label: name }) => (
+              <li key={to}>
+                <NavLink to={to} end={end} onClick={close} aria-label={name}>
+                  <OutlineIcon name={icon} /><span>{name}</span>
+                  {collapsed && <span className="admin-sidebar__tooltip" aria-hidden="true">{name}</span>}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </nav>
+    <div className="admin-sidebar__bottom">
+      <Link to="/" onClick={close} aria-label="Xem cửa hàng"><OutlineIcon name="external" /><span>Xem cửa hàng</span>
+        {collapsed && <span className="admin-sidebar__tooltip" aria-hidden="true">Xem cửa hàng</span>}
+      </Link>
+    </div>
+  </>;
+}
 
-  if (!token || Number(user?.role_id) !== 1) {
-    return <Navigate to="/login" replace />;
-  }
+function AdminShell({ user }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const drawer = useRef(null);
+  const drawerTrigger = useRef(null);
+  const drawerClose = useRef(null);
+  const account = useRef(null);
+  const accountTrigger = useRef(null);
+  const { pathname } = useLocation();
+  const current = navigation.flatMap(({ items }) => items)
+    .find(({ to, end }) => matchPath({ path: to, end: Boolean(end) }, pathname)) ?? overview;
+  const childTitle = pages.find(([path]) => matchPath(path, pathname))?.[1];
+  const title = childTitle || current.label;
+  const name = user.full_name || user.name || user.email || "Quản trị viên";
+  const role = "Quản trị viên";
 
-  const currentTitle =
-    pageTitles.find(({ path }) =>
-      path === "/admin" ? location.pathname === path : location.pathname.startsWith(path),
-    )?.title || "Quản trị LuzzShop";
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 768px)");
+    const closeOnDesktop = (event) => { if (!event.matches) drawer.current?.close(); };
+    media.addEventListener("change", closeOnDesktop);
+    return () => media.removeEventListener("change", closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const outside = (event) => { if (!account.current?.contains(event.target)) setAccountOpen(false); };
+    const escape = (event) => {
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+        accountTrigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [accountOpen]);
+
+  const closeDrawer = () => drawer.current?.close();
+  const openDrawer = () => {
+    setAccountOpen(false);
+    drawer.current?.showModal();
+    drawerClose.current?.focus();
+    setDrawerOpen(true);
+  };
 
   return (
-    <div className={`admin-page${isCollapsed ? " admin-page--collapsed" : ""}`}>
-      <aside
-        className={`admin-sidebar${isMobileOpen ? " admin-sidebar--open" : ""}`}
-        aria-label="Điều hướng quản trị"
-      >
-        <div className="admin-sidebar__top">
-          <div className="admin-sidebar__logo">
-            <Link to="/" aria-label="Về trang chủ LuzzShop">
-              <img src="/images/logo-white.svg" alt="LuzzShop" />
-            </Link>
-            <AdminButton
-              icon="fa-xmark"
-              iconOnly
-              variant="ghost"
-              className="admin-sidebar__mobile-close"
-              onClick={() => setIsMobileOpen(false)}
-              aria-label="Đóng menu quản trị"
-              title="Đóng menu"
-            >
-            </AdminButton>
-          </div>
-
-          <nav className="admin-sidebar__nav">
-            <p className="admin-sidebar__label">Quản trị</p>
-            <ul>
-              {navigation.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.end}
-                    onClick={() => setIsMobileOpen(false)}
-                    title={isCollapsed ? item.label : undefined}
-                  >
-                    <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-
-        <div className="admin-sidebar__bottom">
-          <Link to="/">
-            <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
-            <span>Xem cửa hàng</span>
-          </Link>
-        </div>
+    <div className={`admin-page${collapsed ? " admin-page--collapsed" : ""}`}>
+      <aside id="admin-sidebar" className="admin-sidebar admin-sidebar--desktop">
+        <SidebarContent collapsed={collapsed} />
       </aside>
-
-      {isMobileOpen && (
-        <button
-          type="button"
-          className="admin-sidebar-backdrop"
-          onClick={() => setIsMobileOpen(false)}
-          aria-label="Đóng menu quản trị"
-        />
-      )}
-
+      <dialog ref={drawer} id="admin-drawer" className="admin-sidebar admin-sidebar--drawer" aria-label="Menu quản trị"
+        onClose={() => { setDrawerOpen(false); drawerTrigger.current?.focus(); }}
+        onClick={(event) => { if (event.target === event.currentTarget) closeDrawer(); }}>
+        <div className="admin-sidebar__drawer-content">
+          <SidebarContent close={closeDrawer} closeButton={
+            <button ref={drawerClose} className="admin-shell-button" type="button" onClick={closeDrawer} aria-label="Đóng menu quản trị"><OutlineIcon name="close" /></button>
+          } />
+        </div>
+      </dialog>
       <div className="admin-workspace">
         <header className="admin-topbar">
           <div className="admin-topbar__left">
-            <AdminButton
-              icon="fa-bars"
-              iconOnly
-              variant="ghost"
-              className="admin-topbar__menu"
-              onClick={() => setIsMobileOpen(true)}
-              aria-label="Mở menu quản trị"
-              aria-expanded={isMobileOpen}
-              title="Mở menu"
-            >
-            </AdminButton>
-            <AdminButton
-              icon={isCollapsed ? "fa-angles-right" : "fa-angles-left"}
-              iconOnly
-              variant="ghost"
-              className="admin-topbar__collapse"
-              onClick={() => setIsCollapsed((value) => !value)}
-              aria-label={isCollapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
-              aria-pressed={isCollapsed}
-              title={isCollapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
-            >
-            </AdminButton>
-            <div>
-              <p>Trang quản trị</p>
-              <h1>{currentTitle}</h1>
+            <button type="button" ref={drawerTrigger} className="admin-shell-button admin-topbar__menu" onClick={openDrawer}
+              aria-label="Mở menu quản trị" aria-controls="admin-drawer" aria-expanded={drawerOpen}><OutlineIcon name="menu" /></button>
+            <button type="button" className="admin-shell-button admin-topbar__collapse" aria-controls="admin-sidebar"
+              onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"} aria-expanded={!collapsed}>
+              <OutlineIcon name={collapsed ? "panelOpen" : "panelClose"} />
+            </button>
+            <div className="admin-topbar__heading">
+              <nav aria-label="Đường dẫn quản trị">
+                {current === overview ? <span>Quản trị</span> : <Link to="/admin">Tổng quan</Link>}
+                {childTitle && <><span aria-hidden="true">/</span><Link to={current.to}>{current.label}</Link></>}
+              </nav>
+              <h1>{title}</h1>
             </div>
           </div>
-
-          <div className="admin-topbar__account">
-            <span className="admin-topbar__avatar" aria-hidden="true">
-              {(user?.full_name || user?.name || user?.email || "A").charAt(0).toUpperCase()}
-            </span>
-            <div>
-              <strong>{user?.full_name || user?.name || "Quản trị viên"}</strong>
-              <span>Administrator</span>
-            </div>
+          <div className="admin-topbar__account" ref={account}>
+            <button type="button" className="admin-topbar__account-trigger" ref={accountTrigger}
+              onClick={() => setAccountOpen(!accountOpen)} aria-label={`Tài khoản ${name}`} aria-expanded={accountOpen} aria-controls="admin-account-panel">
+              <span className="admin-topbar__avatar" aria-hidden="true">{name.trim().charAt(0).toLocaleUpperCase("vi") || "A"}</span>
+              <span className="admin-topbar__identity"><strong>{name}</strong><small>{role}</small></span>
+              <OutlineIcon name="chevron" />
+            </button>
+            {accountOpen && <div className="admin-topbar__account-panel" id="admin-account-panel">
+              <strong>{name}</strong><small>{role}</small>
+              <button type="button" onClick={signOut}><OutlineIcon name="logout" /> Đăng xuất</button>
+            </div>}
           </div>
         </header>
-
-        <main className="admin-main">
-          <Outlet />
-        </main>
+        <main className="admin-main"><Outlet /></main>
       </div>
     </div>
   );
-};
+}
 
-export default AdminLayout;
+export default function AdminLayout() {
+  const user = useStoreAccount();
+  return Number(user?.role_id) === 1 ? <AdminShell user={user} /> : <Navigate to="/login" replace />;
+}

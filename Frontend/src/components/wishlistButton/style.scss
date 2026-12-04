@@ -1,0 +1,19 @@
+.wishlist-button {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: var(--surface-color);
+  color: var(--primary-color);
+  cursor: pointer;
+
+  svg { width: 22px; height: 22px; }
+  &:hover { border-color: currentColor; }
+  &[aria-pressed="true"] { color: var(--danger-color); }
+  &[aria-pressed="true"] svg { fill: currentColor; }
+  &:disabled { opacity: .65; cursor: wait; }
+}

@@ -1,3 +1,22 @@
-.admin-menu-page {
-  width: 100%;
+﻿.admin-menu-page {
+  .admin-stats__label i { font-size: 16px; }
+  .admin-table tbody th { white-space: normal; overflow-wrap: anywhere; }
+}
+
+.admin-modal__content.menu-editor {
+  width: min(540px, calc(100% - 28px));
+
+  .menu-editor__fields { border: 0; padding: 0; min-width: 0; margin: 0; }
+  .product-editor__body p { overflow-wrap: anywhere; }
+  .menu-editor__hint {
+    margin: 14px 0 0;
+    padding: 9px 12px;
+    border-radius: 8px;
+    color: var(--admin-primary-dark);
+    background: var(--admin-primary-soft);
+    font-size: 13px;
+  }
+  @media (max-width: 520px) {
+    .product-editor__grid { grid-template-columns: minmax(0, 1fr); }
+  }
 }

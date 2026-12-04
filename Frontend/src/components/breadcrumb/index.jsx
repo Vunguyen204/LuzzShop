@@ -23,10 +23,26 @@ const breadcrumbMap = {
   contactus: "Liên hệ",
 };
 
-function Breadcrumb({ productName }) {
+function Breadcrumb({ productName, items }) {
   const location = useLocation();
 
   const pathnames = location.pathname.split("/").filter((item) => item);
+
+  if (items) {
+    return (
+      <nav className="breadcrumb" aria-label="Đường dẫn trang">
+        <div className="breadcrumb__container">
+          <Link to="/">Trang chủ</Link>
+          {items.map(({ to, label }) => (
+            <span key={to ?? label}>
+              <i className="fa fa-angle-right" aria-hidden="true" />
+              {to ? <Link to={to}>{label}</Link> : <span aria-current="page">{label}</span>}
+            </span>
+          ))}
+        </div>
+      </nav>
+    );
+  }
 
   return (
     <div className="breadcrumb">

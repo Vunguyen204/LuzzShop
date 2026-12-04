@@ -5,6 +5,22 @@ const upload = require("../middleware/uploadProduct");
 const { imageSql, resolveImage, pinVariantImages } = require("../services/productImage");
 const { authenticate, requireAdmin } = require("../middleware/authMiddleware");
 const { parseCatalogQuery, buildCatalogQuery } = require("../services/catalogQuery");
+const { buildBestSellersQuery } = require("../services/bestSellersQuery");
+const { loadPublicPaddleSpecs } = require("../services/publicPaddleSpecs");
+
+router.get("/best-sellers", async (req, res) => {
+  const query = buildBestSellersQuery(req.query);
+  if (!query) return res.status(400).json({ message: "Tham số danh mục không hợp lệ." });
+  try {
+    const [rows] = await db.promise().execute(query.sql, query.params);
+    return res.json({
+      mode: rows.length && !rows[0].is_fallback ? "best_sellers" : "featured",
+      items: rows.map(({ is_fallback, ...product }) => product),
+    });
+  } catch {
+    return res.status(500).json({ message: "Không thể tải sản phẩm bán chạy." });
+  }
+});
 
 router.get("/catalog", async (req, res) => {
   const { filters, invalid } = parseCatalogQuery(req.query);
@@ -737,7 +753,7 @@ router.get("/search/:keyword", (req, res) => {
 //   });
 // });
 
-const getProductDetail = (whereSql, value, res) => {
+const getProductDetail = (whereSql, value, res, includeTechnicalSpecs = false) => {
   const sql = `
     SELECT
       p.product_id,
@@ -823,7 +839,7 @@ const getProductDetail = (whereSql, value, res) => {
       ORDER BY pv.color ASC, pv.size ASC
     `;
 
-    db.query(variantSql, [product.product_id], (err2, variantResults) => {
+    db.query(variantSql, [product.product_id], async (err2, variantResults) => {
       if (err2) {
         return res.status(500).json({
           message: "Lỗi lấy biến thể sản phẩm",
@@ -831,17 +847,26 @@ const getProductDetail = (whereSql, value, res) => {
         });
       }
 
-      res.json({
+      const response = {
         ...product,
         variants: variantResults,
-      });
+      };
+      if (includeTechnicalSpecs) {
+        try {
+          response.technical_specs = await loadPublicPaddleSpecs(db.promise(), product);
+        } catch (error) {
+          console.error("Không thể tải thông số kỹ thuật công khai:", error.code ?? error.name);
+          response.technical_specs = null;
+        }
+      }
+      res.json(response);
     });
   });
 };
 
 // Lấy chi tiết sản phẩm theo slug
 router.get("/slug/:slug", (req, res) => {
-  getProductDetail("p.slug = ? AND p.status = 1", req.params.slug, res);
+  getProductDetail("p.slug = ? AND p.status = 1", req.params.slug, res, true);
 });
 
 router.get("/admin/:id", authenticate, requireAdmin, (req, res) => {

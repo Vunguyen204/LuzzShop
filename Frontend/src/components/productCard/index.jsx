@@ -1,28 +1,39 @@
 import ProductImage from "../productImage";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { apiUrl } from "../../config/api";
-import { reloadWishlist, updateWishlist, useWishlist } from "../../api/wishlistState";
+import { productPricing } from "../../config/productPricing";
+import OutlineIcon from "../header/OutlineIcon";
+import WishlistButton from "../wishlistButton";
 import "./style.scss";
 
-function ProductCard({ product, showToast }) {
+function ProductCard({ product, showToast, purchaseOnDetail = false }) {
   const navigate = useNavigate();
+  const [addingToCart, setAddingToCart] = useState(false);
+  const variantNavigation = useRef(null);
+  const stock = Number(product.total_stock);
+  const stockKnown = product.total_stock != null && String(product.total_stock).trim() !== "" && Number.isFinite(stock);
+  const inStock = stockKnown && stock > 0;
+  const productPath = `/products/${product.slug}`;
+  useEffect(() => () => clearTimeout(variantNavigation.current), []);
+
   const handleAddToCart = async (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!inStock || addingToCart) return;
+    setAddingToCart(true);
+
+    if (Number(product.total_variant) !== 1) {
+      showToast("Vui lòng chọn phân loại sản phẩm", "warning");
+      variantNavigation.current = setTimeout(() => {
+        setAddingToCart(false);
+        navigate(productPath);
+      }, 500);
+      return;
+    }
 
     try {
-      if (Number(product.total_variant) !== 1) {
-        showToast("Vui lòng chọn phân loại sản phẩm", "warning");
-
-        setTimeout(() => {
-          navigate(`/products/${product.slug}`);
-        }, 500);
-
-        return;
-      }
-
       const res = await axios.get(
         apiUrl(`/api/products/${product.product_id}`),
       );
@@ -36,7 +47,7 @@ function ProductCard({ product, showToast }) {
 
       const stock = Number(variant.stock);
 
-      if (stock <= 0) {
+      if (!Number.isFinite(stock) || stock <= 0) {
         showToast("Sản phẩm đã hết hàng", "error");
         return;
       }
@@ -83,104 +94,66 @@ function ProductCard({ product, showToast }) {
     } catch (error) {
       console.log("Lỗi thêm giỏ hàng:", error);
       showToast("Thêm vào giỏ hàng thất bại", "error");
-    }
-  };
-
-  const isSale =
-    product.old_price && Number(product.old_price) > Number(product.price);
-
-  const { items, signedIn, ready, failed } = useWishlist();
-  const [savingWishlist, setSavingWishlist] = useState(false);
-  const isLiked = items.some((item) => Number(item.product_id) === Number(product.product_id));
-  const handleAddWishlist = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!signedIn) {
-      showToast("Vui lòng đăng nhập để thêm yêu thích", "error");
-      return;
-    }
-
-    if (savingWishlist) return;
-    if (!ready) {
-      if (failed) await reloadWishlist().catch(() => showToast("Không thể tải danh sách yêu thích", "error"));
-      return;
-    }
-    setSavingWishlist(true);
-    try {
-      await updateWishlist(product.product_id, !isLiked);
-      if (isLiked) {
-        showToast("Đã xóa khỏi danh sách yêu thích", "success");
-      } else {
-        showToast("Đã thêm vào danh sách yêu thích", "success");
-      }
-    } catch (error) {
-      console.log("Lỗi wishlist:", error);
-      showToast("Cập nhật yêu thích thất bại", "error");
     } finally {
-      setSavingWishlist(false);
+      setAddingToCart(false);
     }
   };
+
+  const { price, oldPrice, isSale, discount } = productPricing(product);
+  const priceKnown = product.price != null && String(product.price).trim() !== "" && Number.isFinite(price);
 
   return (
     <div className="product-card">
-      {/* <Link to={`/products/${product.product_id}`}> */}
-      <Link to={`/products/${product.slug}`}>
+      <Link className="product-card__link" to={productPath}>
         <div className="product-card__image">
           {isSale && (
-            <div className="sale-badge">
-              Giảm{" "}
-              {Math.round(
-                ((Number(product.old_price) - Number(product.price)) /
-                  Number(product.old_price)) *
-                  100,
-              )}
-              %
-            </div>
+            <span className="sale-badge" aria-label={`Giảm ${discount}%`}>-{discount}%</span>
           )}
 
           <ProductImage
             src={product.image_url}
-            alt={product.product_name}
+            alt=""
             loading="lazy"
             decoding="async"
           />
         </div>
 
         <div className="product-card__content">
-          <h3>{product.product_name}</h3>
+          <span className="product-card__brand">{product.brand_name}</span>
+          <h3 title={product.product_name}>{product.product_name}</h3>
 
           <div className="price-box">
             <span className={isSale ? "sale-price" : "current-price"}>
-              {Number(product.price).toLocaleString()}đ
+              {priceKnown ? `${price.toLocaleString()}đ` : "Chưa có giá"}
             </span>
 
-            <span className={isSale ? "old-price" : "old-price hidden"}>
-              {isSale ? `${Number(product.old_price).toLocaleString()}đ` : "0đ"}
-            </span>
+            {isSale && <span className="old-price">{oldPrice.toLocaleString()}đ</span>}
           </div>
         </div>
       </Link>
 
+      <WishlistButton className="product-card__wishlist" productId={product.product_id} showToast={showToast} />
+
       <div className="product-card__actions">
-        <button
+        <p className={`product-card__stock${inStock ? " is-available" : ""}`}>
+          {inStock && <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 8 3 3 7-7" /></svg>}
+          {inStock ? "Còn hàng" : stockKnown ? "Hết hàng" : "Chưa có thông tin tồn kho"}
+        </p>
+        {purchaseOnDetail && (!stockKnown || inStock) ? (
+          <Link className="product-card__actions__add-cart-btn" to={productPath}>
+            <OutlineIcon name="cart" />Xem để mua
+          </Link>
+        ) : <button
+          type="button"
           className="product-card__actions__add-cart-btn"
           onClick={handleAddToCart}
-          disabled={Number(product.total_stock) <= 0}
+          disabled={!inStock || addingToCart}
+          aria-busy={addingToCart}
         >
-          {Number(product.total_stock) <= 0 ? "Hết hàng" : "Thêm vào giỏ hàng"}
-        </button>
-
-        <button
-          className="product-card__actions__wishlist-btn"
-          onClick={handleAddWishlist}
-          disabled={savingWishlist || (!ready && !failed)}
-          aria-label={isLiked ? "Xóa khỏi danh sách yêu thích" : "Thêm vào danh sách yêu thích"}
-          aria-pressed={isLiked}
-          title="Thêm vào yêu thích"
-        >
-          <i className={`fa-${isLiked ? "solid" : "regular"} fa-heart`}></i>
-        </button>
+          <OutlineIcon name="cart" />
+          {addingToCart ? "Đang xử lý…" : "Thêm vào giỏ hàng"}
+        </button>}
       </div>
     </div>
   );

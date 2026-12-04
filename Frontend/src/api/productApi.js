@@ -12,3 +12,11 @@ export async function getCatalog(query, signal) {
   const { data } = await axios.get(`${API_URL}/catalog?${query}`, { signal });
   return data;
 }
+
+export async function getBestSellers(category, signal) {
+  const { data } = await axios.get(`${API_URL}/best-sellers`, {
+    params: category ? { category } : undefined,
+    signal,
+  });
+  return data;
+}

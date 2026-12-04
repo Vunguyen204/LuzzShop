@@ -5,11 +5,13 @@ const FIELD_LABELS = Object.freeze({
   static_weight_max_g: "trọng lượng tối đa", paddle_width_mm: "chiều rộng mặt vợt",
   paddle_length_mm: "chiều dài tổng thể", handle_length_mm: "chiều dài cán",
   grip_circumference_mm: "chu vi cán", core_thickness_mm: "độ dày lõi",
-  balance_point_mm: "điểm cân bằng", swing_weight: "swingweight", twist_weight: "twistweight",
+  balance_point_mm: "điểm cân bằng", swing_weight: "quán tính khi vung vợt (swingweight)",
+  twist_weight: "quán tính khi xoắn vợt (twistweight)", face_material: "vật liệu mặt vợt",
+  core_material: "vật liệu lõi", construction: "cấu tạo", paddle_shape: "hình dáng vợt",
 });
 
 const GLOSSARY = Object.freeze({
-  suitability_score: "Điểm phù hợp là chỉ số tham khảo do Recommendation Engine tính từ nhu cầu đã chọn; đây không phải xác suất.",
+  suitability_score: "Điểm phù hợp cho biết cây vợt đáp ứng nhu cầu bạn đã chọn đến mức nào. Đây là chỉ số tham khảo, không phải xác suất, đánh giá chất lượng tuyệt đối hay cam kết hiệu suất.",
   scoring_coverage: "Độ phủ chấm điểm cho biết tỷ lệ tiêu chí có đủ dữ liệu xác minh để đánh giá.",
   static_weight: "Trọng lượng tĩnh không đồng nghĩa với quán tính khi vung vợt.",
 });

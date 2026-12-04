@@ -2,6 +2,7 @@ import Banner from "../../components/banner";
 import CategorySection from "../../components/categorySection";
 import ProductSection from "../../components/productSection";
 import PaddleFinderPromo from "../../components/paddleFinderPromo";
+import BrandSection from "../../components/brandSection";
 
 function HomePage() {
   return (
@@ -10,6 +11,7 @@ function HomePage() {
       <CategorySection />
       <PaddleFinderPromo />
       <ProductSection />
+      <BrandSection />
     </>
   );
 }

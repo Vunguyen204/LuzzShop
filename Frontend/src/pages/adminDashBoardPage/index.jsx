@@ -1,161 +1,166 @@
-import { memo, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
+import OutlineIcon from "../../components/header/OutlineIcon";
+import { useStoreAccount } from "../../components/header/useStoreAccount";
 import { apiUrl } from "../../config/api";
 import "./style.scss";
 
-const DashBoardPage = () => {
-  const user = JSON.parse(localStorage.getItem("user"));
-  const [revenueByMonth, setRevenueByMonth] = useState([]);
+const numbers = new Intl.NumberFormat("vi-VN");
+const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
+const compact = new Intl.NumberFormat("vi-VN", { notation: "compact", compactDisplay: "long", maximumFractionDigits: 1 });
+const dates = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+const kpis = [
+  ["totalProducts", "Sản phẩm", "package", numbers],
+  ["totalOrders", "Đơn hàng", "receipt", numbers],
+  ["totalUsers", "Người dùng", "account", numbers],
+  ["totalRevenue", "Doanh thu", "chart", currency],
+];
+const statuses = {
+  Pending: ["Chờ xử lý", "pending"],
+  Confirmed: ["Đã xác nhận", "confirmed"],
+  Shipping: ["Đang giao", "shipping"],
+  Completed: ["Hoàn thành", "completed"],
+  Cancelled: ["Đã hủy", "cancelled"],
+};
+const monthLabel = ({ month, year }) => `${String(month).padStart(2, "0")}/${year}`;
+const loading = { status: "loading" };
 
-  const [dashboard, setDashboard] = useState({
-    totalProducts: 0,
-    totalOrders: 0,
-    totalUsers: 0,
-    totalRevenue: 0,
-  });
-
-  const [recentOrders, setRecentOrders] = useState([]);
-
+function useDashboardData(path) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState(loading);
   useEffect(() => {
-    axios
-      .get(apiUrl("/api/dashboard/"))
-      .then((res) => {
-        setDashboard(res.data);
-      })
-      .catch((err) => {
-        console.log("Lỗi lấy dashboard:", err);
-      });
+    const controller = new AbortController();
+    const { signal } = controller;
+    queueMicrotask(async () => {
+      if (signal.aborted) return;
+      try {
+        const { data } = await axios.get(apiUrl(`/api/dashboard/${path}`), { signal });
+        if (!signal.aborted) setState({ status: "ready", data });
+      } catch {
+        if (!signal.aborted) setState({ status: "error" });
+      }
+    });
+    return () => controller.abort();
+  }, [path, attempt]);
+  return { ...state, retry: () => { setState(loading); setAttempt((value) => value + 1); } };
+}
 
-    axios
-      .get(apiUrl("/api/dashboard/recent-orders"))
-      .then((res) => {
-        setRecentOrders(res.data);
-      })
-      .catch((err) => {
-        console.log("Lỗi lấy đơn hàng:", err);
-      });
+function LoadError({ message, retry }) {
+  return <div className="dashboard-state">
+    <p role="alert">{message}</p>
+    <button type="button" className="dashboard-action" onClick={retry}>Thử lại</button>
+  </div>;
+}
 
-    axios
-      .get(apiUrl("/api/dashboard/revenue-by-month"))
-      .then((res) => {
-        setRevenueByMonth(res.data);
-      })
-      .catch((err) => {
-        console.log("Lỗi lấy doanh thu theo tháng:", err);
-      });
-  }, []);
-
-  const getStatusText = (status) => {
-    switch (status) {
-      case "Pending":
-        return "Chờ xử lý";
-      case "Confirmed":
-        return "Đã xác nhận";
-      case "Shipping":
-        return "Đang giao";
-      case "Completed":
-        return "Hoàn thành";
-      case "Cancelled":
-        return "Đã hủy";
-      default:
-        return status;
-    }
-  };
+function RevenueChart({ rows }) {
+  const [point, setPoint] = useState(null);
+  const top = Math.max(4, ...rows.map(({ revenue }) => Number(revenue)));
+  const step = Math.ceil(top / 4);
+  const limit = step * 4;
   return (
-    <div className="admin-dashboard">
-      <div className="admin-dashboard__header">
-        <h1>Trang quản trị</h1>
-        <span>Xin chào, {user?.full_name || "Admin"}</span>
+    <div className="dashboard-chart">
+      <div className="dashboard-chart__caption">
+        <span>Doanh thu (₫)</span>
+        {point && <span className="dashboard-chart__tooltip">
+          <strong>Tháng {monthLabel(point)}</strong> · {currency.format(point.revenue)} · {numbers.format(point.totalOrders)} đơn hoàn thành
+        </span>}
       </div>
-
-      <div className="admin-dashboard__cards">
-        <div className="admin-dashboard__card">
-          <h3>Sản phẩm</h3>
-          <p>{dashboard.totalProducts}</p>
+      <div className="dashboard-chart__body">
+        <div className="dashboard-chart__axis" aria-hidden="true">
+          {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{compact.format(tick * step)}</span>)}
         </div>
-
-        <div className="admin-dashboard__card">
-          <h3>Đơn hàng</h3>
-          <p>{dashboard.totalOrders}</p>
+        <div className="dashboard-chart__scroll">
+          <ul className="dashboard-chart__bars" style={{ "--bar-count": rows.length }}>
+            {rows.map((row) => {
+              const month = monthLabel(row);
+              const label = `Tháng ${month}, ${currency.format(row.revenue)}, ${numbers.format(row.totalOrders)} đơn hoàn thành`;
+              return <li key={month}>
+                <button type="button" className="dashboard-chart__bar" aria-label={label}
+                  onFocus={() => setPoint(row)} onBlur={() => setPoint(null)}
+                  onPointerEnter={() => setPoint(row)} onPointerLeave={(event) => {
+                    if (document.activeElement !== event.currentTarget) setPoint(null);
+                  }} onClick={() => setPoint(row)}>
+                  <span style={{ height: `${Number(row.revenue) / limit * 100}%` }} />
+                </button>
+                <span className="dashboard-chart__month" aria-hidden="true">{month}</span>
+              </li>;
+            })}
+          </ul>
         </div>
-
-        <div className="admin-dashboard__card">
-          <h3>Người dùng</h3>
-          <p>{dashboard.totalUsers}</p>
-        </div>
-
-        <div className="admin-dashboard__card">
-          <h3>Doanh thu</h3>
-          <p>{Number(dashboard.totalRevenue).toLocaleString()}đ</p>
-        </div>
-      </div>
-
-      <div className="admin-dashboard__table-box">
-        <h2>Đơn hàng gần đây</h2>
-
-        <table>
-          <thead>
-            <tr>
-              <th>Mã đơn</th>
-              <th>Khách hàng</th>
-              <th>Ngày đặt</th>
-              <th>Tổng tiền</th>
-              <th>Trạng thái</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {recentOrders.map((order) => (
-              <tr key={order.order_id}>
-                <td>#DH{order.order_id}</td>
-                <td>
-                  {order.full_name}
-                  {!order.user_id && " · Khách vãng lai"}
-                </td>
-                <td>
-                  {new Date(order.order_date).toLocaleDateString("vi-VN")}
-                </td>
-                <td>{Number(order.total_amount).toLocaleString()}đ</td>
-                <td>
-                  <span
-                    className={`admin-dashboard__status admin-dashboard__status--${order.status.toLowerCase()}`}
-                  >
-                    {getStatusText(order.status)}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="admin-dashboard__table-box">
-        <h2>Doanh thu theo tháng</h2>
-
-        <table>
-          <thead>
-            <tr>
-              <th>Tháng</th>
-              <th>Số đơn hoàn thành</th>
-              <th>Doanh thu</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {revenueByMonth.map((item) => (
-              <tr key={`${item.month}-${item.year}`}>
-                <td>
-                  Tháng {item.month}/{item.year}
-                </td>
-                <td>{item.totalOrders}</td>
-                <td>{Number(item.revenue).toLocaleString()}đ</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
     </div>
   );
-};
+}
 
-export default memo(DashBoardPage);
+function RecentOrders({ orders }) {
+  return <div className="dashboard-orders" role="region" aria-label="Bảng đơn hàng gần đây" tabIndex={0}>
+    <table>
+      <thead>
+        <tr>{["Mã đơn", "Khách hàng", "Ngày đặt", "Tổng tiền", "Trạng thái"].map((name) => <th scope="col" key={name}>{name}</th>)}</tr>
+      </thead>
+      <tbody>
+        {orders.map((order) => {
+          const [label, variant] = statuses[order.status] ?? [order.status, "neutral"];
+          return <tr key={order.order_id}>
+            <th scope="row">#DH{order.order_id}</th>
+            <td>{order.full_name}{!order.user_id && <small>Khách vãng lai</small>}</td>
+            <td><time dateTime={order.order_date}>{dates.format(new Date(order.order_date))}</time></td>
+            <td>{currency.format(order.total_amount)}</td>
+            <td><span className={`dashboard-status dashboard-status--${variant}`}>{label}</span></td>
+          </tr>;
+        })}
+      </tbody>
+    </table>
+  </div>;
+}
+
+export default function DashboardPage() {
+  const user = useStoreAccount();
+  const overview = useDashboardData("");
+  const revenue = useDashboardData("revenue-by-month");
+  const orders = useDashboardData("recent-orders");
+  const name = user?.full_name || user?.name || "Quản trị viên";
+
+  return (
+    <div className="admin-dashboard">
+      <header className="admin-dashboard__header">
+        <div><h2>Tổng quan quản trị</h2><p>Theo dõi tình hình hoạt động của LuzzShop</p></div>
+        <p>Xin chào, <strong>{name}</strong></p>
+      </header>
+
+      <section aria-label="Chỉ số tổng quan" aria-busy={overview.status === "loading"}>
+        {overview.status === "error" ? <div className="dashboard-panel">
+          <LoadError message="Không thể tải chỉ số tổng quan." retry={overview.retry} />
+        </div> : <dl className="dashboard-kpis">
+          {kpis.map(([key, label, icon, formatter]) => (
+            <div className="dashboard-kpi" key={key}>
+              <dt><span className="dashboard-kpi__icon"><OutlineIcon name={icon} /></span>{label}</dt>
+              <dd>{overview.status === "loading" ? <span className="dashboard-skeleton dashboard-skeleton--value" aria-hidden="true" />
+                : formatter.format(overview.data[key])}</dd>
+            </div>
+          ))}
+        </dl>}
+      </section>
+
+      <section className="dashboard-panel" aria-labelledby="dashboard-revenue" aria-busy={revenue.status === "loading"}>
+        <div className="dashboard-panel__head"><h3 id="dashboard-revenue">Doanh thu theo tháng</h3></div>
+        {revenue.status === "loading" && <div className="dashboard-skeleton dashboard-skeleton--chart" aria-hidden="true" />}
+        {revenue.status === "error" && <LoadError message="Không thể tải doanh thu theo tháng." retry={revenue.retry} />}
+        {revenue.status === "ready" && (revenue.data.length
+          ? <RevenueChart rows={revenue.data} /> : <p className="dashboard-state">Chưa có dữ liệu doanh thu.</p>)}
+      </section>
+
+      <section className="dashboard-panel" aria-labelledby="dashboard-orders" aria-busy={orders.status === "loading"}>
+        <div className="dashboard-panel__head">
+          <h3 id="dashboard-orders">Đơn hàng gần đây</h3>
+          <Link className="dashboard-action" to="/admin/orders" aria-label="Xem tất cả đơn hàng">Xem tất cả <OutlineIcon name="arrow" /></Link>
+        </div>
+        {orders.status === "loading" && <div className="dashboard-skeleton dashboard-skeleton--orders" aria-hidden="true" />}
+        {orders.status === "error" && <LoadError message="Không thể tải đơn hàng gần đây." retry={orders.retry} />}
+        {orders.status === "ready" && (orders.data.length
+          ? <RecentOrders orders={orders.data} /> : <p className="dashboard-state">Chưa có đơn hàng</p>)}
+      </section>
+    </div>
+  );
+}

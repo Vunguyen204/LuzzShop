@@ -1,352 +1,107 @@
-import { memo, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import OutlineIcon from "../../components/header/OutlineIcon";
+import { useStoreAccount } from "../../components/header/useStoreAccount";
 import { apiUrl } from "../../config/api";
+import UserModal from "./UserModal";
+import { roleKind, roleLabel, userListing } from "./userListing";
 import "./style.scss";
 
-const AdminUserPage = () => {
-  const [users, setUsers] = useState([]);
-  const [roles, setRoles] = useState([]);
-  const currentUser = JSON.parse(localStorage.getItem("user"));
+const dates = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short" });
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-
-  const [isShowForm, setIsShowForm] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const [formData, setFormData] = useState({
-    full_name: "",
-    email: "",
-    phone: "",
-    address: "",
-    role_id: "",
-  });
-
-  const fetchUsers = async () => {
-    try {
-      const res = await axios.get(apiUrl("/api/users"));
-      setUsers(res.data);
-    } catch (error) {
-      console.log("Lỗi lấy người dùng:", error);
-    }
-  };
-
-  const fetchRoles = async () => {
-    try {
-      const res = await axios.get(apiUrl("/api/users/roles"));
-      setRoles(res.data);
-    } catch (error) {
-      console.log("Lỗi lấy quyền:", error);
-    }
-  };
+export default function AdminUserPage() {
+  const account = useStoreAccount();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState("");
+  const [page, setPage] = useState(1);
+  const [editor, setEditor] = useState(null);
+  const searchInput = useRef(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchUsers();
-      fetchRoles();
-    }, 0);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  const resetForm = () => {
-    setFormData({
-      full_name: "",
-      email: "",
-      phone: "",
-      address: "",
-      role_id: "",
+    const controller = new AbortController();
+    queueMicrotask(async () => {
+      if (controller.signal.aborted) return;
+      try {
+        const [users, roles] = await Promise.all(["/api/users", "/api/users/roles"].map((path) => axios.get(apiUrl(path), { signal: controller.signal })));
+        if (!controller.signal.aborted) setData({ users: users.data, roles: roles.data });
+      } catch {
+        if (!controller.signal.aborted) setError(true);
+      }
     });
-    setEditingId(null);
-    setIsShowForm(false);
-  };
+    return () => controller.abort();
+  }, [attempt]);
 
-  const handleEdit = (user) => {
-    setEditingId(user.user_id);
-    setIsShowForm(true);
+  const users = data?.users ?? [];
+  const roles = data?.roles ?? [];
+  const admins = users.filter((user) => roleKind(user, roles) === "admin").length;
+  const customers = users.filter((user) => roleKind(user, roles) === "customer").length;
+  const listing = userListing(users, search, role, page);
+  const reset = () => { setSearch(""); setRole(""); setPage(1); };
+  const protectedUser = (user) => String(user.user_id) === String(account?.user_id) ||
+    (roleKind(user, roles) === "admin" && admins <= 1);
+  const open = (event, user, deleting = false) => setEditor({ user, deleting, opener: event.currentTarget });
 
-    setFormData({
-      full_name: user.full_name || "",
-      email: user.email || "",
-      phone: user.phone || "",
-      address: user.address || "",
-      role_id: user.role_id || "",
-    });
-  };
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSaving(true);
-
-    try {
-      await axios.put(apiUrl(`/api/users/${editingId}`), formData);
-
-      alert("Cập nhật người dùng thành công");
-      resetForm();
-      fetchUsers();
-    } catch (error) {
-      console.log("Lỗi cập nhật người dùng:", error);
-      alert("Cập nhật người dùng thất bại");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Bạn có chắc muốn xóa người dùng này không?")) return;
-
-    try {
-      await axios.delete(apiUrl(`/api/users/${id}`));
-
-      alert("Xóa người dùng thành công");
-      fetchUsers();
-    } catch (error) {
-      console.log("Lỗi xóa người dùng:", error);
-      alert("Xóa người dùng thất bại");
-    }
-  };
-
-  const filteredUsers = users
-    .filter((user) => {
-      const keyword = searchTerm.toLowerCase();
-
-      return (
-        user.full_name?.toLowerCase().includes(keyword) ||
-        user.email?.toLowerCase().includes(keyword) ||
-        user.phone?.includes(searchTerm)
-      );
-    })
-    .filter((user) =>
-      roleFilter ? Number(user.role_id) === Number(roleFilter) : true,
-    );
-
-  return (
-    <div className="admin-user-page">
-      <div className="admin-user-page__header">
-        <h2>Quản lý người dùng</h2>
-      </div>
-
-      <div className="admin-stats">
-        <div className="admin-stats__card">
-          <h4>Tổng người dùng</h4>
-          <p>{users.length}</p>
-        </div>
-
-        <div className="admin-stats__card">
-          <h4>Admin</h4>
-          <p>{users.filter((u) => u.role_name === "Admin").length}</p>
-        </div>
-
-        <div className="admin-stats__card">
-          <h4>User</h4>
-          <p>{users.filter((u) => u.role_name === "User").length}</p>
-        </div>
-      </div>
-
-      <div className="admin-user-page__toolbar">
-        <input
-          type="text"
-          placeholder="Tìm theo tên, email, SĐT..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-
-        <select
-          value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-        >
-          <option value="">Tất cả quyền</option>
-
-          {roles.map((role) => (
-            <option key={role.role_id} value={role.role_id}>
-              {role.role_name}
-            </option>
-          ))}
-        </select>
-
-        <AdminButton
-          variant="ghost"
-          icon="fa-rotate-left"
-          onClick={() => {
-            setSearchTerm("");
-            setRoleFilter("");
-          }}
-        >
-          Xóa bộ lọc
-        </AdminButton>
-      </div>
-
-      {isShowForm && (
-        <div className="admin-modal" role="presentation">
-          <div className="admin-modal__content" role="dialog" aria-modal="true" aria-label="Biểu mẫu người dùng">
-            <div className="admin-modal__header">
-              <h3>Cập nhật người dùng</h3>
-
-              <AdminButton
-                icon="fa-xmark"
-                iconOnly
-                variant="ghost"
-                onClick={resetForm}
-                aria-label="Đóng biểu mẫu"
-                title="Đóng"
-              >
-              </AdminButton>
-            </div>
-
-            <form className="admin-form" onSubmit={handleSubmit}>
-              <div className="admin-form__row">
-                <label>Họ tên</label>
-                <input
-                  type="text"
-                  name="full_name"
-                  value={formData.full_name}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="admin-form__row">
-                <label>Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="admin-form__row">
-                <label>SĐT</label>
-                <input
-                  type="text"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="admin-form__row">
-                <label>Địa chỉ</label>
-                <textarea
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="admin-form__row">
-                <label>Quyền</label>
-                <select
-                  name="role_id"
-                  value={formData.role_id}
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="">-- Chọn quyền --</option>
-
-                  {roles.map((role) => (
-                    <option key={role.role_id} value={role.role_id}>
-                      {role.role_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="admin-form__actions">
-                <AdminButton variant="primary" icon="fa-floppy-disk" type="submit" loading={isSaving}>
-                  Cập nhật
-                </AdminButton>
-
-                <AdminButton
-                  variant="secondary"
-                  icon="fa-xmark"
-                  onClick={resetForm}
-                >
-                  Hủy
-                </AdminButton>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      <div className="admin-table-wrap">
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Họ tên</th>
-            <th>Email</th>
-            <th>SĐT</th>
-            <th>Địa chỉ</th>
-            <th>Ngày tạo</th>
-            <th>Quyền</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {filteredUsers.map((user) => (
-            <tr key={user.user_id}>
-              <td>{user.user_id}</td>
-              <td>{user.full_name}</td>
-              <td>{user.email}</td>
-              <td>{user.phone || "-"}</td>
-              <td>{user.address || "-"}</td>
-              <td>{new Date(user.created_at).toLocaleDateString("vi-VN")}</td>
-              <td>
-                <span
-                  className={`admin-role-badge ${
-                    user.role_name === "Admin"
-                      ? "admin-role-badge--admin"
-                      : "admin-role-badge--user"
-                  }`}
-                >
-                  {user.role_name}
-                </span>
-              </td>
-              <td>
-                <div className="admin-actions">
-                  <AdminButton
-                    variant="secondary"
-                    size="sm"
-                    icon="fa-pen"
-                    onClick={() => handleEdit(user)}
-                    aria-label={`Sửa người dùng ${user.full_name || user.email}`}
-                  >
-                    Sửa
-                  </AdminButton>
-
-                  {user.user_id !== currentUser?.user_id && (
-                    <AdminButton
-                      variant="danger"
-                      size="sm"
-                      icon="fa-trash-can"
-                      onClick={() => handleDelete(user.user_id)}
-                      aria-label={`Xóa người dùng ${user.full_name || user.email}`}
-                    >
-                      Xóa
-                    </AdminButton>
-                  )}
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
+  return <div className="admin-user-page">
+    <header className="admin-user-page__heading"><h2>Quản lý người dùng</h2><p>Quản lý thông tin tài khoản và quyền truy cập.</p></header>
+    <div className="admin-stats" aria-label="Thống kê toàn bộ người dùng">
+      {[["Tổng người dùng", "account", users.length], ["Quản trị viên", "quality", admins], ["Khách hàng", "bag", customers]].map(([label, icon, value]) =>
+        <div className="admin-stats__card" key={label}><span className="admin-stats__label"><span><OutlineIcon name={icon} /></span>{label}</span>
+          <p>{data ? value.toLocaleString("vi-VN") : "—"}</p></div>)}
     </div>
-  );
-};
-
-export default memo(AdminUserPage);
+    <div className="admin-user-filters" role="group" aria-label="Bộ lọc người dùng">
+      <label><OutlineIcon name="search" /><input ref={searchInput} type="search" aria-label="Tìm theo họ tên, email hoặc số điện thoại"
+        placeholder="Tìm theo họ tên, email hoặc SĐT" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
+      <select aria-label="Lọc theo vai trò" value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}>
+        <option value="">Tất cả vai trò</option>
+        {roles.map((item) => <option key={item.role_id} value={item.role_id}>{roleLabel(item, roles)}</option>)}
+      </select>
+      <AdminButton variant="ghost" icon="fa-rotate-left" onClick={reset}>Xóa bộ lọc</AdminButton>
+    </div>
+    <section className="admin-user-list" aria-label="Danh sách người dùng" aria-busy={!data && !error}>
+      {error ? <div className="admin-error-state"><p role="alert">Không thể tải danh sách người dùng hoặc vai trò.</p>
+        <AdminButton icon="fa-rotate-right" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>Thử lại</AdminButton></div>
+        : !data ? <p className="admin-loading-state" role="status">Đang tải danh sách người dùng…</p> : <>
+          <p className="admin-user-list__count" role="status">{listing.total ? `Hiển thị ${listing.from}–${listing.to} trong ${listing.total} người dùng` : "0 kết quả"}</p>
+          {listing.total ? <div className="admin-table-wrap" role="region" aria-label="Bảng người dùng có thể cuộn" tabIndex={0}>
+            <table className="admin-table">
+              <thead><tr>{["ID", "Người dùng", "Số điện thoại", "Địa chỉ", "Ngày tạo", "Vai trò", "Thao tác"]
+                .map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <tbody>{listing.rows.map((user) => (
+                <tr key={user.user_id}><td>{user.user_id}</td>
+                  <th scope="row"><div className="admin-user-identity">
+                    <span className="admin-user-avatar" aria-hidden="true">{(user.full_name || user.email || "?").trim().charAt(0).toLocaleUpperCase("vi")}</span>
+                    <span><strong>{user.full_name || "—"}</strong><small>{user.email}</small></span>
+                  </div></th>
+                  <td>{user.phone || "—"}</td><td>{user.address || "—"}</td>
+                  <td>{user.created_at && Number.isFinite(Date.parse(user.created_at)) ? dates.format(new Date(user.created_at)) : "—"}</td>
+                  <td><span className={`admin-role-badge admin-role-badge--${roleKind(user, roles)}`}>{roleLabel(user, roles)}</span></td>
+                  <td><div className="admin-actions">
+                    <AdminButton size="sm" icon="fa-pen" onClick={(event) => open(event, user)} aria-label={`Sửa người dùng ${user.full_name || user.email}`}>Sửa</AdminButton>
+                    {!protectedUser(user) && <AdminButton size="sm" variant="danger" icon="fa-trash-can" onClick={(event) => open(event, user, true)}
+                      aria-label={`Xóa người dùng ${user.full_name || user.email}`}>Xóa</AdminButton>}
+                  </div></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div> : <div className="admin-empty-state"><OutlineIcon name="account" /><h3>{users.length ? "Không tìm thấy người dùng" : "Chưa có người dùng"}</h3>
+            {users.length > 0 && <AdminButton variant="ghost" onClick={reset}>Xóa bộ lọc</AdminButton>}</div>}
+          {listing.pages > 1 && <nav className="admin-user-list__pagination" aria-label="Phân trang người dùng">
+            <AdminButton disabled={listing.page === 1} onClick={() => setPage(listing.page - 1)}>Trang trước</AdminButton>
+            {Array.from({ length: listing.pages }, (_, index) => index + 1).map((number) => <AdminButton key={number}
+              aria-label={`Trang ${number}`} aria-current={number === listing.page ? "page" : undefined}
+              variant={number === listing.page ? "primary" : "secondary"} onClick={() => setPage(number)}>{number}</AdminButton>)}
+            <AdminButton disabled={listing.page === listing.pages} onClick={() => setPage(listing.page + 1)}>Trang sau</AdminButton>
+          </nav>}
+        </>}
+    </section>
+    {editor && <UserModal {...editor} roles={roles} protectedAccount={protectedUser(users.find((user) => user.user_id === editor.user.user_id) ?? editor.user)}
+      fallback={searchInput} onClose={() => setEditor(null)}
+      onSaved={(patch) => setData((current) => ({ ...current, users: patch
+        ? current.users.map((user) => user.user_id === editor.user.user_id ? { ...user, ...patch } : user)
+        : current.users.filter((user) => user.user_id !== editor.user.user_id) }))} />}
+  </div>;
+}

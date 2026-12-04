@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import AdminButton from "../../components/adminButton";
+import OutlineIcon from "../../components/header/OutlineIcon";
 import { confirmProductImport, downloadProductImportTemplate, previewProductImport } from "../../api/productImportApi";
 import "./style.scss";
 
@@ -20,6 +21,29 @@ const countLabels = { products: "Sản phẩm", variants: "Biến thể", images
 const invalidPreview = new Set(["PREVIEW_EXPIRED", "PREVIEW_NOT_FOUND", "PREVIEW_CONSUMED", "PREVIEW_CHANGED", "IMAGE_CHANGED", "CATALOG_CHANGED", "DUPLICATE_IDENTIFIER", "IDEMPOTENCY_CONFLICT"]);
 const fileIssues = (error) => Array.isArray(error.response?.data?.issues) ? error.response.data.issues : [];
 const errorMessage = (error, fallback) => typeof error.response?.data?.message === "string" ? error.response.data.message : fallback;
+const steps = ["Chuẩn bị tệp", "Kiểm tra dữ liệu", "Xác nhận nhập", "Kết quả"];
+
+function FilePicker({ name, label, accept, multiple, summary, disabled, onChange }) {
+  const input = useRef(null);
+  return <fieldset className="bulk-import__picker" disabled={disabled}>
+    <legend>{label}</legend>
+    <p id={`bulk-${name}-selection`}>{summary || "Chưa chọn tệp"}</p>
+    <input ref={input} name={name} type="file" accept={accept} multiple={multiple} hidden
+      onChange={(event) => {
+        if (event.target.files.length) onChange(name, Array.from(event.target.files));
+        event.target.value = "";
+      }} />
+    <div>
+      <AdminButton variant="secondary" icon="fa-folder-open" aria-describedby={`bulk-${name}-selection`}
+        aria-label={`${summary ? "Thay" : "Chọn"} ${multiple ? "ảnh sản phẩm" : "tệp Excel"}`}
+        onClick={() => input.current.click()}>{summary ? "Thay tệp" : "Chọn tệp"}</AdminButton>
+      {summary && <AdminButton variant="ghost" onClick={(event) => {
+        event.currentTarget.previousElementSibling?.focus();
+        onChange(name, []);
+      }}>Bỏ chọn</AdminButton>}
+    </div>
+  </fieldset>;
+}
 
 function Counts({ counts }) {
   return <dl className="bulk-import__counts">
@@ -32,7 +56,7 @@ function Issues({ issues }) {
   return <ul className="bulk-import__issues" aria-label="Kết quả kiểm tra tệp">
     {issues.map(({ severity, sheet, row, field, message }, index) => (
       <li key={index} data-warning={severity === "WARNING"}>
-        <strong>{severity === "WARNING" ? "Cảnh báo" : "Lỗi"} · {[sheet, row && `Dòng ${row}`, field].filter(Boolean).join(" / ")}</strong>
+        <strong>{[severity === "WARNING" ? "Cảnh báo" : "Lỗi", sheet, row && `Dòng ${row}`, field].filter(Boolean).join(" · ")}</strong>
         <span>{message}</span>
       </li>
     ))}
@@ -65,9 +89,16 @@ function ProductPreview({ item, files }) {
     <p>Đường dẫn sản phẩm: <strong>{product.slug}</strong></p>
     {product.old_price_vnd != null && <p>Giá cũ: {money.format(product.old_price_vnd)}</p>}
     <h4>Biến thể và tồn kho</h4>
-    <ul>{variants.map((variant) => <li key={variant.variant_key}>
-      {variant.variant_key} · {[variant.color, variant.size].filter(Boolean).join(" / ") || "Không phân loại"} · Tồn {variant.stock}
-    </li>)}</ul>
+    <div className="bulk-import__table" role="region" aria-label="Bảng biến thể có thể cuộn" tabIndex={0}>
+      <table>
+        <thead><tr>{["Mã biến thể", "Phân loại", "Tồn kho"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+        <tbody>{variants.map((variant) => <tr key={variant.variant_key}>
+          <th scope="row">{variant.variant_key}</th>
+          <td>{[variant.color, variant.size].filter(Boolean).join(" / ") || "Không phân loại"}</td>
+          <td>{variant.stock}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
     {images.length > 0 && <div className="bulk-import__images">
       {images.map((image) => <div key={`${image.role}-${image.variant_key}`}>
         <ImagePreview file={files.get(image.filename)} filename={image.filename} />
@@ -94,19 +125,22 @@ export default function AdminProductImportPage() {
   const [busy, setBusy] = useState("");
   const [retry, setRetry] = useState(false);
   const [approved, setApproved] = useState(false);
+  const [previewAttempted, setPreviewAttempted] = useState(false);
   const inFlight = useRef(false);
   const key = useRef(null);
+  const confirmation = useRef(null);
 
-  function changeFiles(event) {
+  function changeFiles(name, files) {
     if (inFlight.current || retry) return;
-    if (event.target.name === "workbook") setWorkbook(event.target.files[0] ?? null);
-    else setImages(Array.from(event.target.files));
+    if (name === "workbook") setWorkbook(files[0] ?? null);
+    else setImages(files);
     key.current = null;
     setPreview(null);
     setResult(null);
     setError(null);
     setIssues([]);
     setApproved(false);
+    setPreviewAttempted(false);
   }
 
   async function run(kind, action) {
@@ -126,6 +160,7 @@ export default function AdminProductImportPage() {
     event.preventDefault();
     if (!workbook || retry) return;
     void run("preview", async () => {
+      setPreviewAttempted(true);
       setPreview(null);
       setResult(null);
       setApproved(false);
@@ -140,6 +175,7 @@ export default function AdminProductImportPage() {
 
   function confirm() {
     if (!preview?.can_confirm || !approved || result) return;
+    confirmation.current?.close();
     void run("confirm", async () => {
       try {
         if (!globalThis.crypto?.randomUUID) {
@@ -164,12 +200,25 @@ export default function AdminProductImportPage() {
     });
   }
 
+  function cancelConfirmation() {
+    setApproved(false);
+    confirmation.current?.close();
+  }
+
   const filesByName = new Map(images.map((file) => [file.name, file]));
+  const step = result ? 3 : preview?.can_confirm ? 2 : previewAttempted ? 1 : 0;
   return <div className="bulk-import">
     <header className="bulk-import__header">
       <div><h2>Nhập hàng loạt</h2><p>Tạo sản phẩm mới từ mẫu Excel tiếng Việt, tối đa 150 sản phẩm mỗi lô.</p></div>
-      <Link to={listPath}>Về danh sách sản phẩm</Link>
+      <Link className="bulk-import__back" to={listPath}><OutlineIcon name="arrow" />Quay lại</Link>
     </header>
+
+    <nav aria-label="Tiến trình nhập hàng">
+      <ol className="bulk-import__steps">
+        {steps.map((label, index) => <li key={label} aria-current={index === step ? "step" : undefined}
+          data-done={index < step}><span aria-hidden="true">{index + 1}</span>{label}</li>)}
+      </ol>
+    </nav>
 
     <section className="bulk-import__section" aria-labelledby="bulk-input">
       <div className="bulk-import__header">
@@ -181,11 +230,20 @@ export default function AdminProductImportPage() {
       </div>
       <form onSubmit={requestPreview}>
         <div className="bulk-import__files">
-          <label>Tệp Excel (.xlsx)<input name="workbook" type="file" accept=".xlsx" onChange={changeFiles} disabled={Boolean(busy) || retry} /></label>
-          <label>Ảnh sản phẩm (tùy chọn)<input name="images" type="file" accept=".jpg,.jpeg,.png,.webp" multiple onChange={changeFiles} disabled={Boolean(busy) || retry} /></label>
+          <FilePicker name="workbook" label="Tệp Excel (.xlsx)" accept=".xlsx" summary={workbook?.name}
+            disabled={Boolean(busy) || retry} onChange={changeFiles} />
+          <FilePicker name="images" label="Ảnh sản phẩm (tùy chọn)" accept=".jpg,.jpeg,.png,.webp" multiple
+            summary={images.length ? `${images.length} ảnh đã chọn` : ""} disabled={Boolean(busy) || retry} onChange={changeFiles} />
         </div>
-        <p>Chọn các tệp ảnh riêng lẻ có tên trùng với khai báo trong sheet Hình ảnh. Tối đa 5 MiB mỗi tệp và 150 MiB cả lượt tải.</p>
+        <aside className="bulk-import__guidance" aria-label="Hướng dẫn nhập tệp">
+          <h4>Hướng dẫn nhập</h4>
+          <ul>
+            <li>Giữ nguyên bảy sheet trong mẫu Excel. Mỗi lô tối đa 150 sản phẩm.</li>
+            <li>Tên ảnh phải trùng với khai báo trong sheet Hình ảnh. Tối đa 5 MiB mỗi ảnh và 150 MiB cả lượt tải.</li>
+          </ul>
+        </aside>
         <AdminButton variant="primary" type="submit" disabled={!workbook || Boolean(busy) || retry} loading={busy === "preview"}>Kiểm tra và xem trước</AdminButton>
+        {busy === "preview" && <p role="status">Đang kiểm tra tệp và đối chiếu dữ liệu…</p>}
       </form>
     </section>
     {error && <div role="alert" className="bulk-import__notice">{error}</div>}
@@ -198,13 +256,30 @@ export default function AdminProductImportPage() {
       <Issues issues={preview.issues} />
       {preview.products.map((item) => <ProductPreview key={item.product.product_key} item={item} files={filesByName} />)}
       {preview.can_confirm ? <div className="bulk-import__confirm">
-        {retry ? <p role="status">Hãy thử lại trên màn hình này để lấy kết quả bằng cùng khóa xác nhận.</p> :
-          <label><input type="checkbox" checked={approved} disabled={Boolean(busy)} onChange={(event) => setApproved(event.target.checked)} />
-            Tôi đã kiểm tra nội dung và đồng ý tạo các sản phẩm ở trạng thái ngừng bán.
-          </label>}
-        <AdminButton variant="primary" disabled={!approved || Boolean(busy)} loading={busy === "confirm"} onClick={confirm}>
+        <p role="status">{busy === "confirm" ? "Đang chờ kết quả nhập…" : retry
+          ? "Hãy thử lại trên màn hình này để lấy kết quả bằng cùng khóa xác nhận."
+          : "Đã hoàn tất kiểm tra. Xem lại dữ liệu trước khi xác nhận nhập."}</p>
+        <AdminButton variant="primary" disabled={Boolean(busy)} loading={busy === "confirm"}
+          onClick={retry ? confirm : () => confirmation.current.showModal()}>
           {retry ? "Thử lại cùng lượt xác nhận" : "Xác nhận nhập sản phẩm"}
         </AdminButton>
+        <dialog ref={confirmation} className="admin-modal__content bulk-import__dialog" aria-labelledby="bulk-confirm-title"
+          onCancel={(event) => { event.preventDefault(); cancelConfirmation(); }}
+          onClick={(event) => { if (event.target === event.currentTarget) cancelConfirmation(); }}>
+          <div>
+            <header className="admin-modal__header"><h3 id="bulk-confirm-title">Xác nhận nhập sản phẩm</h3></header>
+            <div className="bulk-import__dialog-body">
+              <p>Sản phẩm mới được tạo ở trạng thái ngừng bán.</p>
+              <label><input type="checkbox" checked={approved} onChange={(event) => setApproved(event.target.checked)} />
+                Tôi đã kiểm tra nội dung và đồng ý nhập lô này.
+              </label>
+            </div>
+            <footer>
+              <AdminButton onClick={cancelConfirmation}>Hủy</AdminButton>
+              <AdminButton variant="primary" disabled={!approved} onClick={confirm}>Xác nhận nhập</AdminButton>
+            </footer>
+          </div>
+        </dialog>
       </div> : <p role="status">Hãy sửa các lỗi trong tệp rồi kiểm tra lại để tiếp tục.</p>}
     </section>}
 
@@ -217,7 +292,7 @@ export default function AdminProductImportPage() {
           {preview.products.find((item) => item.product.product_key === product.product_key)?.product.product_name || product.product_key}
         </Link> · Mã sản phẩm {product.product_id}
       </li>)}</ul>
-      <Link to={listPath}>Quản lý sản phẩm</Link>
+      <Link className="bulk-import__back" to={listPath}><OutlineIcon name="arrow" />Quản lý sản phẩm</Link>
     </section>}
   </div>;
 }

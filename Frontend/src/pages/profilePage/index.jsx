@@ -1,333 +1,135 @@
-import ProductImage from "../../components/productImage";
-import { memo, useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
-import { historyPath } from "../../api/recommendationHistoryApi";
+import { Navigate, useLocation } from "react-router-dom";
+import OrderHistory from "./OrderHistory";
+import Breadcrumb from "../../components/breadcrumb";
+import { useStoreAccount } from "../../components/header/useStoreAccount";
 import { apiUrl } from "../../config/api";
-import "./style.scss";
+import AccountSidebar from "./AccountSidebar";
 
-const ProfilePage = () => {
-  const [user] = useState(() => {
-    const currentUser = localStorage.getItem("user");
-    return currentUser ? JSON.parse(currentUser) : null;
-  });
+const fields = [
+  ["full_name", "Họ và tên", "text", "name"],
+  ["phone", "Số điện thoại", "tel", "tel"],
+  ["address", "Địa chỉ mặc định", "textarea", "street-address"],
+];
 
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    full_name: user?.full_name || user?.name || "",
-    phone: user?.phone || "",
-    address: user?.address || "",
-  });
+function PersonalInformation({ user }) {
+  const [draft, setDraft] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const pending = useRef(false);
+  const editButton = useRef(null);
+  const saved = { full_name: user.full_name || user.name || "", phone: user.phone || "", address: user.address || "" };
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+  function finishEditing() {
+    setDraft(null);
+    requestAnimationFrame(() => editButton.current?.focus());
+  }
 
-  const handleUpdateProfile = async () => {
+  async function save(event) {
+    event.preventDefault();
+    if (!draft || pending.current) return;
+    const data = { full_name: draft.full_name.trim(), phone: draft.phone.trim(), address: draft.address.trim() };
+    if (!data.full_name) {
+      setFeedback({ field: "full_name", message: "Vui lòng nhập họ và tên." });
+      event.currentTarget.elements.full_name.focus();
+      return;
+    }
+    pending.current = true;
+    setBusy(true);
+    setFeedback(null);
     try {
-      await axios.put(
-        apiUrl(`/api/users/${user.user_id}`),
-        formData,
-      );
-
-      const newUser = {
-        ...user,
-        ...formData,
-      };
-
-      localStorage.setItem("user", JSON.stringify(newUser));
-      alert("Cập nhật thông tin thành công");
-      window.location.reload();
+      const token = localStorage.getItem("token");
+      await axios.put(apiUrl(`/api/users/${user.user_id}`), data);
+      if (localStorage.getItem("token") !== token) return;
+      localStorage.setItem("user", JSON.stringify({ ...user, ...data }));
+      window.dispatchEvent(new Event("authUpdated"));
+      setFeedback({ message: "Cập nhật thông tin thành công." });
+      finishEditing();
     } catch (error) {
-      console.log(error);
-      console.log(error.response?.data);
-      alert(error.response?.data?.message || "Cập nhật thông tin thất bại");
+      setFeedback({ error: true, message: error.response?.data?.message || "Cập nhật thông tin thất bại." });
+    } finally {
+      pending.current = false;
+      setBusy(false);
     }
-  };
-  const getStatusText = (status) => {
-    switch (status) {
-      case "Pending":
-        return "Chờ xác nhận";
+  }
 
-      case "Confirmed":
-        return "Đã xác nhận";
+  function startEditing() {
+    setFeedback(null);
+    setDraft(saved);
+    requestAnimationFrame(() => document.getElementById("profile-full_name")?.focus());
+  }
 
-      case "Shipping":
-        return "Đang giao";
+  const visibleFields = user.email ? [fields[0], ["email", "Email", "email", "email"], ...fields.slice(1)] : fields;
+  return (
+    <section className="customer-info" aria-labelledby="personal-heading">
+      <h2 id="personal-heading">Thông tin cá nhân</h2>
+      <p className="profile-description">Quản lý thông tin tài khoản của bạn</p>
+      {draft ? (
+        <form onSubmit={save} noValidate>
+          <fieldset disabled={busy}>
+            {visibleFields.map(([name, label, type, autoComplete]) => {
+              const id = `profile-${name}`;
+              const invalid = feedback?.field === name;
+              const props = {
+                id, name, autoComplete,
+                value: name === "email" ? user.email : draft[name],
+                readOnly: name === "email",
+                required: name === "full_name",
+                "aria-invalid": invalid || undefined,
+                "aria-describedby": invalid ? "profile-name-error" : undefined,
+                onChange: name === "email" ? undefined : (event) => {
+                  setDraft({ ...draft, [name]: event.target.value });
+                  if (invalid) setFeedback(null);
+                },
+              };
+              return (
+                <div className="profile-field" key={name}>
+                  <label htmlFor={id}>{label}{props.required && <span aria-hidden="true"> *</span>}</label>
+                  {type === "textarea" ? <textarea {...props} rows={2} /> : <input {...props} type={type} />}
+                  {invalid && <p className="profile-error" id="profile-name-error" role="alert">{feedback.message}</p>}
+                </div>
+              );
+            })}
+            <div className="profile-actions">
+              <button className="profile-primary" type="submit" aria-busy={busy}>{busy ? "Đang lưu…" : "Lưu thông tin"}</button>
+              <button type="button" onClick={() => { setFeedback(null); finishEditing(); }}>Hủy</button>
+            </div>
+          </fieldset>
+        </form>
+      ) : (
+        <>
+          <dl className="profile-data">
+            {visibleFields.map(([name, label]) => (
+              <div key={name}><dt>{label}</dt><dd>{(name === "email" ? user.email : saved[name]) || "Chưa cập nhật"}</dd></div>
+            ))}
+          </dl>
+          <button className="profile-primary" ref={editButton} type="button" onClick={startEditing}>Chỉnh sửa thông tin</button>
+        </>
+      )}
+      {feedback && !feedback.field && (
+        <p className={feedback.error ? "profile-error" : "profile-success"} role={feedback.error ? "alert" : "status"}>{feedback.message}</p>
+      )}
+    </section>
+  );
+}
 
-      case "Completed":
-        return "Hoàn thành";
+export default function ProfilePage() {
+  const user = useStoreAccount();
+  const orders = new URLSearchParams(useLocation().search).get("section") === "orders";
 
-      case "Cancelled":
-        return "Đã hủy";
-
-      default:
-        return status;
-    }
-  };
-  const [orders, setOrders] = useState([]);
-  const [orderDetails, setOrderDetails] = useState([]);
-  const [selectedOrder, setSelectedOrder] = useState(null);
-
-  const handleViewOrder = async (order) => {
-    try {
-      setSelectedOrder(order);
-
-      const res = await axios.get(
-        apiUrl(`/api/orders/${order.order_id}/detail`),
-      );
-
-      setOrderDetails(res.data);
-    } catch (error) {
-      console.log("Lỗi lấy chi tiết đơn hàng:", error);
-    }
-  };
-
-  const handleCancelOrder = async (order) => {
-    if (!window.confirm("Bạn có chắc muốn hủy đơn hàng này không?")) return;
-
-    try {
-      await axios.patch(
-        apiUrl(`/api/orders/${order.order_id}/cancel`),
-        {},
-      );
-
-      alert("Hủy đơn hàng thành công");
-
-      setOrders((prev) =>
-        prev.map((item) =>
-          item.order_id === order.order_id
-            ? { ...item, status: "Cancelled" }
-            : item,
-        ),
-      );
-    } catch (error) {
-      alert(error.response?.data?.message || "Hủy đơn hàng thất bại");
-    }
-  };
-
-  useEffect(() => {
-    if (!user?.user_id) return;
-
-    axios
-      .get(apiUrl(`/api/orders/user/${user.user_id}`))
-      .then((res) => setOrders(res.data))
-      .catch((err) => console.log(err));
-  }, [user]);
-
+  if (!user?.user_id) return <Navigate to="/login" replace />;
   return (
     <div className="profile-page">
-      <div className="container">
-        <h2>THÔNG TIN TÀI KHOẢN</h2>
-
-        <p className="hello">
-          Xin chào, <span>{user?.full_name || user?.name}</span>
-        </p>
-
-        {Number(user?.role_id) === 2 && <p><Link to={historyPath}>Lịch sử tư vấn và kết quả đã lưu</Link></p>}
-        <div className="profile-content">
-          <div className="customer-info">
-            <h3>THÔNG TIN KHÁCH HÀNG</h3>
-
-            {isEditing ? (
-              <>
-                <input
-                  type="text"
-                  name="full_name"
-                  value={formData.full_name}
-                  onChange={handleChange}
-                  placeholder="Họ tên"
-                />
-
-                <input
-                  type="text"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="Số điện thoại"
-                />
-
-                <input
-                  type="text"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  placeholder="Địa chỉ"
-                />
-
-                <button onClick={handleUpdateProfile}>LƯU THÔNG TIN</button>
-                <button onClick={() => setIsEditing(false)}>HỦY</button>
-              </>
-            ) : (
-              <>
-                <p>
-                  <i className="fa-solid fa-user"></i>
-                  <strong> Họ tên:</strong> {user?.full_name || user?.name}
-                </p>
-
-                <p>
-                  <i className="fa-solid fa-phone"></i>
-                  <strong> Số ĐT:</strong> {user?.phone}
-                </p>
-
-                <p>
-                  <i className="fa-solid fa-location-dot"></i>
-                  <strong> Địa chỉ:</strong> {user?.address || ""}
-                </p>
-
-                <button onClick={() => setIsEditing(true)}>
-                  SỬA THÔNG TIN
-                </button>
-              </>
-            )}
-          </div>
-
-          <div className="order-info">
-            <h3>ĐƠN HÀNG CỦA BẠN</h3>
-
-            <table>
-              <thead>
-                <tr>
-                  <th>Đơn hàng</th>
-                  <th>Ngày</th>
-                  <th>Địa chỉ</th>
-                  <th>Giá trị</th>
-                  <th>Tình trạng</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {orders.length > 0 ? (
-                  orders.map((order) => (
-                    <tr key={order.order_id}>
-                      <td>#{order.order_id}</td>
-                      <td>{new Date(order.order_date).toLocaleDateString()}</td>
-                      <td>{order.shipping_address}</td>
-                      <td>{Number(order.total_amount).toLocaleString()}đ</td>
-                      <td>
-                        <span
-                          className={`status ${order.status.toLowerCase()}`}
-                        >
-                          {getStatusText(order.status)}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="order-actions">
-                          <button
-                            className="btn-view-order"
-                            onClick={() => handleViewOrder(order)}
-                          >
-                            Xem
-                          </button>
-
-                          {order.status === "Pending" && (
-                            <button
-                              className="btn-cancel-order"
-                              onClick={() => handleCancelOrder(order)}
-                            >
-                              Hủy
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="6" className="empty-order">
-                      Không có đơn hàng nào.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-            {selectedOrder && (
-              <div className="order-detail-modal">
-                <div className="order-detail-modal__content">
-                  <button
-                    className="order-detail-modal__close"
-                    onClick={() => {
-                      setSelectedOrder(null);
-                      setOrderDetails([]);
-                    }}
-                  >
-                    ×
-                  </button>
-
-                  <h3>CHI TIẾT ĐƠN HÀNG #{selectedOrder.order_id}</h3>
-
-                  <p>
-                    <strong>Người đặt:</strong>{" "}
-                    {user?.full_name || user?.name}{" "}
-                  </p>
-                  <p>
-                    <strong>Số điện thoại:</strong> {user?.phone}
-                  </p>
-                  <p>
-                    <strong>Địa chỉ:</strong> {selectedOrder.shipping_address}
-                  </p>
-                  <p>
-                    <strong>Ngày đặt:</strong>{" "}
-                    {new Date(selectedOrder.order_date).toLocaleDateString()}
-                  </p>
-
-                  <p>
-                    <strong>Trạng thái:</strong>{" "}
-                    {getStatusText(selectedOrder.status)}
-                  </p>
-
-                  <table className="order-detail-table">
-                    <thead>
-                      <tr>
-                        <th>Ảnh</th>
-                        <th>Sản phẩm</th>
-                        <th>SL</th>
-                        <th>Giá</th>
-                        <th>Tạm tính</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {orderDetails.map((item) => (
-                        <tr key={item.order_detail_id}>
-                          <td>
-                            <ProductImage
-                              src={item.image_url?.startsWith("/uploads/products/")
-                                ? item.image_url
-                                : item.image_url && `/uploads/products/${item.brand_slug}/${item.image_url}`}
-                              alt={item.product_name}
-                            />
-                          </td>
-                          <td>{item.product_name}</td>
-                          <td>{item.quantity}</td>
-                          <td>{Number(item.price).toLocaleString()}đ</td>
-                          <td>
-                            {(
-                              Number(item.price) * Number(item.quantity)
-                            ).toLocaleString()}
-                            đ
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-
-                  <h4>
-                    Tổng tiền:{" "}
-                    {Number(selectedOrder.total_amount).toLocaleString()}đ
-                  </h4>
-                </div>
-              </div>
-            )}
-          </div>
+      <Breadcrumb items={[{ label: "Tài khoản của tôi" }]} />
+      <div className="profile-container">
+        <h1>Tài khoản của tôi</h1>
+        <div className="profile-content" key={user.user_id}>
+          <AccountSidebar user={user} section={orders ? "orders" : "personal"} />
+          {!orders && <PersonalInformation user={user} />}
+          <OrderHistory user={user} active={orders} />
         </div>
       </div>
     </div>
   );
-};
-
-export default memo(ProfilePage);
+}

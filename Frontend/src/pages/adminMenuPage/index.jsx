@@ -1,313 +1,111 @@
-import { memo, useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
+import OutlineIcon from "../../components/header/OutlineIcon";
 import { apiUrl } from "../../config/api";
+import { filterMenus } from "./menuForm";
+import MenuEditor from "./MenuEditor";
+import "../../components/adminTaxonomy/style.scss";
 import "./style.scss";
 
-const AdminMenuPage = () => {
+export default function AdminMenuPage() {
   const [menus, setMenus] = useState([]);
-  const [isShowForm, setIsShowForm] = useState(false);
-  const [formData, setFormData] = useState({
-    menu_name: "",
-    slug: "",
-    ordering: "",
-    status: 1,
-  });
-  const [editingId, setEditingId] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [editor, setEditor] = useState(null);
+  const addButton = useRef(null);
 
-  const fetchMenus = async () => {
+  async function load(signal, refresh = false) {
+    if (!refresh) setLoading(true);
+    setError(false);
     try {
-      const res = await axios.get(apiUrl("/api/menus"));
-      setMenus(res.data);
-    } catch (error) {
-      console.log("Lỗi lấy menu:", error);
+      const { data } = await axios.get(apiUrl("/api/menus"), { signal });
+      if (!signal?.aborted) setMenus(data);
+    } catch {
+      if (!signal?.aborted) setError(true);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
     }
-  };
+  }
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchMenus();
-    }, 0);
-
-    return () => clearTimeout(timer);
+    const controller = new AbortController();
+    queueMicrotask(() => { if (!controller.signal.aborted) load(controller.signal); });
+    return () => controller.abort();
   }, []);
 
-  const resetForm = () => {
-    setFormData({
-      menu_name: "",
-      slug: "",
-      ordering: "",
-      status: 1,
-    });
-    setEditingId(null);
-    setIsShowForm(false);
-  };
+  function open(event, menu = null, deleting = false) {
+    setNotice("");
+    setEditor({ opener: event.currentTarget, menu, deleting });
+  }
 
-  const handleShowAddForm = () => {
-    setFormData({
-      menu_name: "",
-      slug: "",
-      ordering: "",
-      status: 1,
-    });
-    setEditingId(null);
-    setIsShowForm(true);
-  };
+  function reset() {
+    setSearch("");
+    setStatus("");
+  }
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const displayed = filterMenus(menus, search, status);
+  const stats = [
+    ["Tổng menu", "fa-bars", menus.length],
+    ["Đang hiển thị", "fa-eye", menus.filter((menu) => Number(menu.status) === 1).length],
+    ["Đang ẩn", "fa-eye-slash", menus.filter((menu) => Number(menu.status) === 0).length],
+  ];
 
-    setFormData({
-      ...formData,
-      [name]: name === "ordering" || name === "status" ? Number(value) : value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const normalizedSlug = formData.slug.trim().replace(/\/+$/, "") || "/";
-    const hasDuplicateSlug = menus.some(
-      (menu) =>
-        Number(menu.menu_id) !== Number(editingId) &&
-        (menu.slug.trim().replace(/\/+$/, "") || "/").toLowerCase() ===
-          normalizedSlug.toLowerCase(),
-    );
-
-    if (hasDuplicateSlug) {
-      alert("Slug menu đã tồn tại");
-      return;
-    }
-
-    setIsSaving(true);
-
-    const payload = { ...formData, slug: normalizedSlug };
-
-    try {
-      if (editingId) {
-        await axios.put(
-          apiUrl(`/api/menus/${editingId}`),
-          payload,
-        );
-        alert("Cập nhật menu thành công");
-      } else {
-        await axios.post(apiUrl("/api/menus"), payload);
-        alert("Thêm menu thành công");
-      }
-
-      resetForm();
-      fetchMenus();
-    } catch (error) {
-      console.log("Lỗi lưu menu:", error);
-      alert(error.response?.data?.message || "Lưu menu thất bại");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleEdit = (menu) => {
-    setEditingId(menu.menu_id);
-    setIsShowForm(true);
-
-    setFormData({
-      menu_name: menu.menu_name,
-      slug: menu.slug,
-      ordering: menu.ordering,
-      status: menu.status,
-    });
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Bạn có chắc muốn xóa menu này không?")) return;
-
-    try {
-      await axios.delete(apiUrl(`/api/menus/${id}`));
-      alert("Xóa menu thành công");
-      fetchMenus();
-    } catch (error) {
-      console.log("Lỗi xóa menu:", error);
-      alert("Xóa menu thất bại");
-    }
-  };
-
-  return (
-    <div className="admin-menu-page">
-      <div className="admin-menu-page__header">
-        <h2>Quản lý Menu</h2>
-
-        {!isShowForm && (
-          <AdminButton
-            variant="primary"
-            icon="fa-plus"
-            onClick={handleShowAddForm}
-          >
-            Thêm menu
-          </AdminButton>
-        )}
-      </div>
-
-      {isShowForm && (
-        <div className="admin-modal" role="presentation">
-          <div className="admin-modal__content" role="dialog" aria-modal="true" aria-label="Biểu mẫu menu">
-            <div className="admin-modal__header">
-              <h3>{editingId ? "Cập nhật Menu" : "Thêm Menu"}</h3>
-
-              <AdminButton
-                icon="fa-xmark"
-                iconOnly
-                variant="ghost"
-                onClick={resetForm}
-                aria-label="Đóng biểu mẫu"
-                title="Đóng"
-              >
-              </AdminButton>
-            </div>
-
-            <form className="admin-form" onSubmit={handleSubmit}>
-              <div className="admin-form__row">
-                <label>Tên menu</label>
-                <input
-                  type="text"
-                  name="menu_name"
-                  value={formData.menu_name}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="admin-form__row">
-                <label>Slug</label>
-                <input
-                  type="text"
-                  name="slug"
-                  value={formData.slug}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="admin-form__row">
-                <label>Thứ tự</label>
-                <input
-                  type="number"
-                  name="ordering"
-                  value={formData.ordering}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="admin-form__row">
-                <label>Trạng thái</label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                >
-                  <option value={1}>Hiển thị</option>
-                  <option value={0}>Ẩn</option>
-                </select>
-              </div>
-
-              <div className="admin-form__actions">
-                <AdminButton variant="primary" icon="fa-floppy-disk" type="submit" loading={isSaving}>
-                  {editingId ? "Cập nhật" : "Lưu menu"}
-                </AdminButton>
-
-                <AdminButton
-                  variant="secondary"
-                  icon="fa-xmark"
-                  onClick={resetForm}
-                >
-                  Hủy
-                </AdminButton>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      <div className="admin-stats">
-        <div className="admin-stats__card">
-          <h4>Tổng menu</h4>
-          <p>{menus.length}</p>
-        </div>
-
-        <div className="admin-stats__card">
-          <h4>Đang hiển thị</h4>
-          <p>{menus.filter((m) => Number(m.status) === 1).length}</p>
-        </div>
-
-        <div className="admin-stats__card">
-          <h4>Đang ẩn</h4>
-          <p>{menus.filter((m) => Number(m.status) === 0).length}</p>
-        </div>
-      </div>
-
-      <div className="admin-table-wrap">
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Tên menu</th>
-            <th>Slug</th>
-            <th>Thứ tự</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {menus.map((menu) => (
-            <tr key={menu.menu_id}>
-              <td>{menu.menu_id}</td>
-              <td>{menu.menu_name}</td>
-              <td>{menu.slug}</td>
-              <td>{menu.ordering}</td>
-
-              <td>
-                <span
-                  className={`admin-status ${
-                    Number(menu.status) === 1
-                      ? "admin-status--active"
-                      : "admin-status--inactive"
-                  }`}
-                >
-                  {Number(menu.status) === 1 ? "Hiển thị" : "Ẩn"}
-                </span>
-              </td>
-
-              <td>
-                <div className="admin-actions">
-                  <AdminButton
-                    variant="secondary"
-                    size="sm"
-                    icon="fa-pen"
-                    onClick={() => handleEdit(menu)}
-                    aria-label={`Sửa menu ${menu.menu_name}`}
-                  >
-                    Sửa
-                  </AdminButton>
-
-                  <AdminButton
-                    variant="danger"
-                    size="sm"
-                    icon="fa-trash-can"
-                    onClick={() => handleDelete(menu.menu_id)}
-                    aria-label={`Xóa menu ${menu.menu_name}`}
-                  >
-                    Xóa
-                  </AdminButton>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
+  return <div className="admin-taxonomy admin-menu-page">
+    <header className="admin-taxonomy__header">
+      <div><h2>Quản lý menu</h2><p>Quản lý tên, đường dẫn và thứ tự điều hướng trên Header cửa hàng.</p></div>
+      <AdminButton ref={addButton} variant="primary" icon="fa-plus" onClick={(event) => open(event)}>Thêm menu</AdminButton>
+    </header>
+    <div className="admin-stats" aria-label="Thống kê menu">
+      {stats.map(([label, icon, value]) => <div className="admin-stats__card" key={label}>
+        <span className="admin-stats__label"><span><i className={`fa-solid ${icon}`} aria-hidden="true" /></span>{label}</span>
+        <p>{loading || error ? "—" : value}</p>
+      </div>)}
     </div>
-  );
-};
-
-export default memo(AdminMenuPage);
+    <div className="admin-taxonomy__filters" role="group" aria-label="Bộ lọc menu">
+      <label><OutlineIcon name="search" />
+        <input type="search" aria-label="Tìm theo tên menu hoặc đường dẫn" placeholder="Tìm theo tên menu hoặc đường dẫn"
+          value={search} onChange={(event) => setSearch(event.target.value)} />
+      </label>
+      <select aria-label="Lọc theo trạng thái" value={status} onChange={(event) => setStatus(event.target.value)}>
+        <option value="">Tất cả trạng thái</option><option value="1">Hiển thị</option><option value="0">Đang ẩn</option>
+      </select>
+      <AdminButton icon="fa-rotate-left" variant="ghost" onClick={reset}>Xóa bộ lọc</AdminButton>
+    </div>
+    <section className="admin-taxonomy__listing" aria-label="Danh sách menu" aria-busy={loading}>
+      {notice && <p className="admin-taxonomy__notice" role="status">{notice}</p>}
+      {loading ? <p className="admin-loading-state" role="status">Đang tải menu…</p>
+        : error ? <div className="admin-error-state">
+          <p role="alert">Không thể tải danh sách menu.</p>
+          <AdminButton icon="fa-rotate-right" onClick={() => load()}>Thử lại</AdminButton>
+        </div> : <>
+          <p className="admin-taxonomy__count" role="status">Tìm thấy {displayed.length} trên {menus.length} menu</p>
+          {displayed.length ? <div className="admin-table-wrap" role="region" aria-label="Bảng menu có thể cuộn" tabIndex={0}>
+            <table className="admin-table admin-taxonomy__table">
+              <thead><tr>{["ID", "Tên menu", "Đường dẫn", "Thứ tự", "Trạng thái", "Thao tác"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <tbody>{displayed.map((menu) => {
+                const active = Number(menu.status) === 1;
+                return <tr key={menu.menu_id}>
+                  <td>{menu.menu_id}</td><th scope="row">{menu.menu_name}</th><td>{menu.slug}</td><td>{menu.ordering}</td>
+                  <td><span className={`admin-status admin-status--${active ? "active" : "inactive"}`}>{active ? "Hiển thị" : "Đang ẩn"}</span></td>
+                  <td><div className="admin-actions">
+                    <AdminButton size="sm" icon="fa-pen" aria-label={`Sửa menu ${menu.menu_name}`} onClick={(event) => open(event, menu)}>Sửa</AdminButton>
+                    <AdminButton size="sm" variant="danger" icon="fa-trash-can" aria-label={`Xóa menu ${menu.menu_name}`} onClick={(event) => open(event, menu, true)}>Xóa</AdminButton>
+                  </div></td>
+                </tr>;
+              })}</tbody>
+            </table>
+          </div> : <div className="admin-empty-state">
+            <OutlineIcon name="search" />
+            <h3>{menus.length ? "Không tìm thấy menu" : "Chưa có menu"}</h3>
+            {menus.length > 0 && <AdminButton variant="ghost" onClick={reset}>Xóa bộ lọc</AdminButton>}
+          </div>}
+        </>}
+    </section>
+    {editor && <MenuEditor editor={editor} menus={menus} addButton={addButton} onClose={() => setEditor(null)}
+      onSaved={async (message) => { setNotice(message); await load(undefined, true); }} />}
+  </div>;
+}

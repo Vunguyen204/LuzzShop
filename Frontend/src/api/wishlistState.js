@@ -25,6 +25,12 @@ const subscribeAccount = (notify) => {
   };
 };
 
+export function useWishlistCount() {
+  const scope = useSyncExternalStore(subscribeAccount, readScope);
+  const state = useSyncExternalStore(store.subscribe, store.snapshot);
+  return scope && state.scope === scope && Array.isArray(state.items) ? state.items.length : 0;
+}
+
 export const useWishlist = () => {
   const scope = useSyncExternalStore(subscribeAccount, readScope);
   const state = useSyncExternalStore(store.subscribe, store.snapshot);

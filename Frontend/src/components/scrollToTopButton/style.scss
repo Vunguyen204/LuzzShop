@@ -23,3 +23,12 @@
     transform: translateY(-3px);
   }
 }
+
+body:has(.chatbot-widget:is(.chatbot-widget--closed, .chatbot-widget--minimized)) .scroll-top-btn {
+  right: calc(var(--chat-offset) + env(safe-area-inset-right, 0px) + (var(--chat-launcher-size) - 40px) / 2);
+  bottom: calc(var(--chat-offset) + env(safe-area-inset-bottom, 0px) + var(--chat-launcher-size) + 12px + var(--chat-purchase-lift, 0px));
+  transition-property: background-color, transform;
+}
+
+body:has(.chatbot-widget--open) .scroll-top-btn,
+:root[data-chat-inline] .scroll-top-btn { display: none; }

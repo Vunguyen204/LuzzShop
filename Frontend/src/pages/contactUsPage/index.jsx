@@ -1,6 +1,7 @@
 import { memo } from "react";
 import "./style.scss";
 import Breadcrumb from "../../components/Breadcrumb";
+import { storeContact } from "../../config/storeContact";
 
 const ContactUsPage = () => {
   return (
@@ -32,17 +33,13 @@ const ContactUsPage = () => {
           <div className="contact-page__item">
             <h4>Địa chỉ</h4>
 
-            <p>
-              2 Lý Thường Kiệt, Quận Hải Châu,
-              <br />
-              Thành phố Đà Nẵng
-            </p>
+            <p>{storeContact.address}</p>
           </div>
 
           <div className="contact-page__item">
             <h4>Email</h4>
 
-            <p>support@luzzshop.com</p>
+            <p><a href={storeContact.email.href}>{storeContact.email.label}</a></p>
           </div>
 
           <div className="contact-page__item">
@@ -58,7 +55,7 @@ const ContactUsPage = () => {
           <div className="contact-page__item">
             <h4>Hotline</h4>
 
-            <p>0901 234 567</p>
+            <p><a href={storeContact.phone.href}>{storeContact.phone.label}</a></p>
           </div>
 
           <div className="contact-page__description">

@@ -28,6 +28,7 @@ const distribution = (runs, field) => Object.entries(runs.reduce((acc, row) => {
   const value = row[field]; if (value != null) acc[value] = (acc[value] || 0) + 1; return acc;
 }, {})).map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 const budgetBand = (value) => {
+  if (value == null) return null;
   const amount = Number(value); if (!Number.isFinite(amount)) return null;
   if (amount < 2_000_000) return "UNDER_2M"; if (amount < 4_000_000) return "2M_TO_UNDER_4M";
   if (amount < 6_000_000) return "4M_TO_UNDER_6M"; return "6M_AND_ABOVE";

@@ -1,116 +1,226 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import AdminButton from "../../components/adminButton";
 import { getRecommendationAnalytics } from "../../api/recommendationAnalyticsApi";
 import { analyticsLabel, dateRangeQuery, distributionPercent, formatAnalyticsPercent } from "../../config/recommendationAnalytics";
+import { productPage, quickFilters, trendAxis, validateFilters } from "./viewModel";
 import "./style.scss";
 
-const inputDate = (date) => {
-  return new Date(date.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
-};
-const defaultFilters = () => {
-  const to = new Date(), from = new Date(to.getTime() - 29 * 86_400_000);
-  return { from: inputDate(from), to: inputDate(to), source: "ALL" };
-};
-const errorMessage = (error) => error.response?.data?.error?.message || (error.code === "ECONNABORTED" ? "Yêu cầu thống kê đã quá thời gian chờ." : "Không thể tải dữ liệu analytics lúc này.");
-
-const Distribution = ({ title, group, items = [] }) => {
-  const total = items.reduce((sum, item) => sum + Number(item.count || 0), 0);
-  return <article className="analytics-distribution"><h3>{title}</h3>{items.length ? <ul>{items.map((item) => {
-    const percent = distributionPercent(item.count, total);
-    return <li key={item.value}><div><span>{analyticsLabel(group, item.value)}</span><strong>{item.count} <small>({percent}%)</small></strong></div><i aria-hidden="true"><b style={{ width: `${percent}%` }} /></i></li>;
-  })}</ul> : <p>Chưa có dữ liệu trong khoảng thời gian này.</p>}</article>;
-};
-
+const number = new Intl.NumberFormat("vi-VN");
+const presets = [7, 30, 90];
 const trendMetrics = [
   ["started", "Bắt đầu"],
   ["completed", "Có kết quả"],
   ["empty", "Không có kết quả"],
 ];
+const groups = [
+  ["skill_level", "Trình độ", "fa-layer-group"],
+  ["play_style", "Lối chơi", "fa-table-tennis-paddle-ball"],
+  ["sport_background", "Nền tảng thể thao", "fa-person-running"],
+  ["primary_priority", "Ưu tiên chính", "fa-bullseye"],
+  ["weight_preference", "Trọng lượng mong muốn", "fa-scale-balanced"],
+  ["budget_band", "Khoảng ngân sách", "fa-wallet"],
+];
+const dayLabel = (date) => `${date.slice(8)}/${date.slice(5, 7)}`;
+const sumCounts = (items) => items.reduce((sum, item) => sum + Number(item.count), 0);
 
-const DailyTrend = ({ days, hasRuns }) => {
-  if (!days?.length) return <p>Chưa tải được số liệu theo ngày.</p>;
-  if (!hasRuns) return <p>Chưa có lượt tư vấn trong khoảng đã chọn.</p>;
-  const peak = Math.max(1, ...days.map((day) => day.started));
-  return <>
-    <ul className="analytics-trend-legend">{trendMetrics.map(([key, label]) =>
-      <li key={key} data-metric={key}>{label}</li>
-    )}</ul>
-    <div className="analytics-trend-scroll" tabIndex={0} role="region" aria-label="Biểu đồ lượt tư vấn theo ngày, có thể cuộn ngang">
-      <ol className="analytics-trend-days">{days.map((day) => {
-        const label = `${day.date.slice(8)}/${day.date.slice(5, 7)}`;
-        const detail = [day.date, ...trendMetrics.map(([key, name]) => `${name}: ${day[key]}`)].join(", ");
-        return <li key={day.date} title={detail}>
-          <div className="analytics-trend-bars" role="img" aria-label={detail}>
-            {trendMetrics.map(([key]) => <i key={key} data-metric={key} style={{ height: `${day[key] / peak * 100}%` }} />)}
-          </div>
-          <time dateTime={day.date}>{label}</time>
-        </li>;
-      })}</ol>
+function Distribution({ title, group, icon, items = [] }) {
+  const total = sumCounts(items);
+  return <article className="analytics-distribution">
+    <h4><i className={`fa-solid ${icon}`} aria-hidden="true" />{title}</h4>
+    <p>{number.format(total)} lượt trong nhóm</p>
+    {group === "budget_band" && <p>Chỉ tính các lượt có ngân sách hợp lệ.</p>}
+    {total > 0 ? <ul>{items.map((item) => {
+      const percent = distributionPercent(item.count, total);
+      return <li key={item.value}>
+        <div><span>{analyticsLabel(group, item.value)}</span><strong>{number.format(item.count)} <small>({percent}%)</small></strong></div>
+        <i aria-hidden="true"><b style={{ width: `${percent}%` }} /></i>
+      </li>;
+    })}</ul> : <p>Chưa có dữ liệu cho tiêu chí này.</p>}
+  </article>;
+}
+
+function SourceChart({ items = [] }) {
+  const total = sumCounts(items);
+  const sources = ["FINDER", "CHATBOT"].map((value) => ({ value, count: items.find((row) => row.value === value)?.count ?? 0 }));
+  const split = total ? sources[0].count / total * 100 : 0;
+  return <section className="analytics-panel analytics-source">
+    <h3>Nguồn tư vấn</h3>
+    <div className="analytics-doughnut" style={{ "--split": `${split}%` }} data-empty={!total}>
+      <div><strong>{number.format(total)}</strong><span>Tổng lượt</span></div>
     </div>
-    <p>Kết quả được tính vào ngày bắt đầu tư vấn. Mốc cao nhất: {peak} lượt.</p>
+    {total === 0 && <p>Chưa có lượt tư vấn theo nguồn.</p>}
+    <ul>{sources.map(({ value, count }) => <li key={value} data-source={value}>
+      <span>{analyticsLabel("source", value)}</span><strong>{number.format(count)} lượt · {formatAnalyticsPercent(total ? count / total : 0)}</strong>
+    </li>)}</ul>
+  </section>;
+}
+
+function DailyTrend({ days, hasRuns }) {
+  const [active, setActive] = useState(null);
+  if (!days?.length) return <p>Chưa có chuỗi dữ liệu theo ngày.</p>;
+  const { top, ticks } = trendAxis(days);
+  const day = days[active];
+  const labelCount = Math.min(9, days.length);
+  const labelDays = Array.from({ length: labelCount }, (_, index) =>
+    days[Math.round(index * (days.length - 1) / Math.max(1, labelCount - 1))]);
+  function move(event) {
+    const keys = { ArrowLeft: Math.max(0, (active ?? 0) - 1), ArrowRight: Math.min(days.length - 1, (active ?? -1) + 1), Home: 0, End: days.length - 1 };
+    if (!(event.key in keys)) return;
+    event.preventDefault();
+    setActive(keys[event.key]);
+  }
+  return <>
+    <ul className="analytics-legend">{trendMetrics.map(([key, label]) => <li key={key} data-metric={key}>{label}</li>)}</ul>
+    <div className="analytics-chart">
+      <div className="analytics-axis" aria-hidden="true">{ticks.map((tick) => <span key={tick}>{number.format(tick)}</span>)}</div>
+      <div className="analytics-plot" style={{ "--days": days.length, "--grid-step": `${100 / (ticks.length - 1)}%` }} tabIndex={0}
+        role="group" aria-label="Lượt tư vấn theo ngày. Dùng phím mũi tên để xem số liệu từng ngày." onKeyDown={move} onFocus={() => setActive((current) => current ?? 0)}>
+        {days.map((entry, index) => <button key={entry.date} type="button" tabIndex={-1} aria-pressed={active === index}
+          onPointerEnter={(event) => { if (event.pointerType === "mouse") setActive(index); }} onClick={() => setActive(index)}
+          aria-label={`${dayLabel(entry.date)}, ${trendMetrics.map(([key, label]) => `${label} ${entry[key]}`).join(", ")}`}>
+          {trendMetrics.map(([key]) => <i key={key} data-metric={key} style={{ height: `${entry[key] / top * 100}%` }} />)}
+        </button>)}
+      </div>
+      <div className="analytics-dates" aria-hidden="true">{labelDays.map(({ date }, index) =>
+        <time className={index % 2 && index !== labelCount - 1 ? "analytics-date-optional" : undefined} key={date} dateTime={date}>{dayLabel(date)}</time>)}
+      </div>
+    </div>
+    <label className="analytics-day-picker">Xem số liệu theo ngày<select value={active ?? ""} onChange={(event) => setActive(Number(event.target.value))}>
+      <option value="" disabled>Chọn ngày</option>
+      {days.map(({ date }, index) => <option key={date} value={index}>{dayLabel(date)}/{date.slice(0, 4)}</option>)}
+    </select></label>
+    <p className="analytics-tooltip" role="status">{day
+      ? <><strong>{dayLabel(day.date)}</strong>{trendMetrics.map(([key, label]) => <span key={key}>{label} · {number.format(day[key])}</span>)}</>
+      : "Chọn một ngày trên biểu đồ để xem số liệu."}</p>
+    <p>Kết quả được tính vào ngày bắt đầu tư vấn. {!hasRuns && "Chưa có lượt tư vấn trong khoảng đã chọn."}</p>
   </>;
-};
+}
+
+function Products({ products }) {
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("default");
+  const [page, setPage] = useState(1);
+  const { items, total, pages, current } = productPage(products, search, sort, page);
+  return <section className="analytics-panel analytics-products">
+    <h3>Sản phẩm được đề xuất và nhấp</h3>
+    <p>Bảng gồm các sản phẩm API trả về trong kỳ đã chọn. CTR là lượt nhấp / số lần xuất hiện trong kết quả.</p>
+    {products.length > 0 && <div className="analytics-product-filters">
+      <label>Tìm sản phẩm<input type="search" placeholder="Nhập tên sản phẩm" value={search}
+        onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
+      <label>Sắp xếp<select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+        <option value="default">Mặc định</option><option value="impressions">Lượt đề xuất</option>
+        <option value="clicks">Lượt nhấp</option><option value="ctr">CTR</option>
+      </select></label>
+    </div>}
+    {items.length > 0 ? <>
+      <div className="analytics-table" tabIndex={0} role="region" aria-label="Bảng sản phẩm được đề xuất có thể cuộn">
+        <table><thead><tr><th scope="col">Sản phẩm</th><th scope="col">Lần được đề xuất</th><th scope="col">Lượt nhấp</th><th scope="col">CTR</th></tr></thead>
+          <tbody>{items.map((product) => <tr key={product.product_id}>
+            <td><strong>{product.product_name || `Sản phẩm #${product.product_id}`}</strong><small>#{product.product_id}</small></td>
+            <td>{number.format(product.impressions)}</td><td>{number.format(product.clicks)}</td><td>{formatAnalyticsPercent(product.ctr)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <div className="analytics-pagination"><span role="status">Hiển thị {(current - 1) * 10 + 1}–{Math.min(current * 10, total)} trong {total} sản phẩm</span>
+        {pages > 1 && <nav aria-label="Phân trang sản phẩm">
+          <AdminButton size="sm" icon="fa-chevron-left" iconOnly aria-label="Trang trước" disabled={current === 1} onClick={() => setPage(current - 1)} />
+          <span>Trang {current}/{pages}</span>
+          <AdminButton size="sm" icon="fa-chevron-right" iconOnly aria-label="Trang sau" disabled={current === pages} onClick={() => setPage(current + 1)} />
+        </nav>}
+      </div>
+    </> : <p role="status">{products.length ? "Không tìm thấy sản phẩm phù hợp." : "Chưa có sản phẩm nào được đề xuất trong khoảng đã chọn."}</p>}
+  </section>;
+}
 
 const AdminRecommendationAnalyticsPage = () => {
-  const [filters, setFilters] = useState(defaultFilters);
-  const [applied, setApplied] = useState(defaultFilters);
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async (current, signal) => {
-    setLoading(true); setError("");
-    try { setData(await getRecommendationAnalytics(dateRangeQuery(current), { signal })); }
-    catch (requestError) { if (requestError.code !== "ERR_CANCELED") setError(errorMessage(requestError)); }
-    finally { if (!signal?.aborted) setLoading(false); }
-  }, []);
+  const [filters, setFilters] = useState(() => quickFilters(30));
+  const [query, setQuery] = useState(() => dateRangeQuery(filters));
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState(null);
+  const [validation, setValidation] = useState("");
+  const response = result?.query === query && result.attempt === attempt ? result : null;
+  const loading = !response;
+  const data = response?.data;
 
   useEffect(() => {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => { void load(applied, controller.signal); }, 0);
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await getRecommendationAnalytics(query, { signal: controller.signal });
+        if (!controller.signal.aborted) setResult({ query, attempt, data });
+      } catch (error) {
+        if (!controller.signal.aborted) setResult({ query, attempt, error: error.response?.data?.error?.message || "Không thể tải dữ liệu thống kê lúc này." });
+      }
+    }, 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [applied, load]);
-  const apply = (event) => { event.preventDefault(); if (filters.from && filters.to && filters.from <= filters.to) setApplied({ ...filters }); else setError("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc."); };
-  const totals = data?.totals || {}; const rates = data?.rates || {}; const demand = data?.demand_distribution || {};
+  }, [query, attempt]);
+
+  function apply(next) {
+    const message = validateFilters(next);
+    setValidation(message);
+    if (message) return;
+    const params = dateRangeQuery(next);
+    setQuery((previous) => previous.from === params.from && previous.to === params.to && previous.source === params.source ? previous : params);
+  }
+
+  function choose(days, source = filters.source) {
+    const next = { ...quickFilters(days), source };
+    setFilters(next);
+    apply(next);
+  }
+
+  function update(event) {
+    const { name, value } = event.target;
+    setFilters((current) => ({ ...current, [name]: value }));
+    setValidation("");
+  }
+
+  const totals = data?.totals || {};
+  const rates = data?.rates || {};
   const kpis = [
-    { label: "Lượt bắt đầu", value: totals.started ?? 0, note: "Mỗi lần chạy hoặc bắt đầu lại là một lượt" },
-    { label: "Lượt có kết quả", value: totals.completed ?? 0, note: "Không bao gồm lượt không tìm thấy sản phẩm" },
-    { label: "Tỷ lệ hoàn thành", value: formatAnalyticsPercent(rates.completion_rate), note: "Lượt hoàn tất hoặc không có kết quả / lượt bắt đầu" },
-    { label: "Tỷ lệ không có kết quả", value: formatAnalyticsPercent(rates.empty_rate), note: "Lượt không có kết quả / lượt đã kết thúc" },
-    { label: "Tỷ lệ nhấp đề xuất", value: formatAnalyticsPercent(rates.click_through_rate), note: "Lượt có nhấp / lượt có kết quả; không phải tỷ lệ mua hàng" },
+    ["Lượt bắt đầu", number.format(totals.started), "Mỗi lần chạy hoặc bắt đầu lại là một lượt", "fa-play"],
+    ["Lượt có kết quả", number.format(totals.completed), "Không bao gồm lượt không tìm thấy sản phẩm", "fa-list-check"],
+    ["Tỷ lệ hoàn thành", formatAnalyticsPercent(rates.completion_rate), "Lượt hoàn tất hoặc không có kết quả / lượt bắt đầu", "fa-circle-check"],
+    ["Tỷ lệ không có kết quả", formatAnalyticsPercent(rates.empty_rate), "Lượt không có kết quả / lượt đã kết thúc", "fa-magnifying-glass"],
+    ["Tỷ lệ nhấp đề xuất", formatAnalyticsPercent(rates.click_through_rate), "Lượt có nhấp / lượt có kết quả, không phải tỷ lệ mua hàng", "fa-arrow-pointer"],
   ];
-  const empty = !loading && !error && Number(totals.started || 0) === 0;
 
   return <section className="admin-analytics">
-    <header className="admin-analytics__header"><div><h2>Hiệu quả tư vấn chọn vợt</h2><p>Theo dõi lượt tư vấn ẩn danh từ Paddle Finder và Chatbot. Chỉ số nhấp không đại diện cho đơn hàng hay độ chính xác của gợi ý.</p></div><span><i className="fa-solid fa-shield-halved" /> Không lưu dữ liệu cá nhân</span></header>
-
-    <form className="admin-analytics__filters" onSubmit={apply}>
-      <label htmlFor="analytics-from">Từ ngày<input id="analytics-from" name="from" type="date" value={filters.from} max={filters.to} onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value }))} /></label>
-      <label htmlFor="analytics-to">Đến ngày<input id="analytics-to" name="to" type="date" value={filters.to} min={filters.from} onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value }))} /></label>
-      <label htmlFor="analytics-source">Nguồn tư vấn<select id="analytics-source" name="source" value={filters.source} onChange={(event) => setFilters((current) => ({ ...current, source: event.target.value }))}><option value="ALL">Tất cả nguồn</option><option value="FINDER">Paddle Finder</option><option value="CHATBOT">Chatbot</option></select></label>
-      <AdminButton type="submit" icon="fa-filter" loading={loading}>Áp dụng</AdminButton>
-    </form>
-
-    {error && <div className="admin-analytics__error" role="alert"><div><strong>Không tải được thống kê</strong><p>{error}</p></div><AdminButton size="sm" variant="secondary" icon="fa-rotate-right" onClick={() => load(applied)}>Thử lại</AdminButton></div>}
-    {loading && !data ? <div className="admin-analytics__loading" role="status"><i className="fa-solid fa-spinner fa-spin" /><span>Đang tổng hợp dữ liệu tư vấn…</span></div> : <>
-      <div className="admin-analytics__kpis">{kpis.map((item, index) => <article key={item.label} className={index === 4 ? "is-accent" : ""}><span>{item.label}</span><strong>{item.value}</strong><small>{item.note}</small></article>)}</div>
-      {empty && <div className="admin-analytics__empty"><i className="fa-regular fa-chart-bar" /><div><h3>Chưa có lượt tư vấn trong khoảng đã chọn</h3><p>Thay đổi khoảng thời gian hoặc nguồn để kiểm tra dữ liệu khác.</p></div></div>}
-
-      <div className="admin-analytics__grid">
-        <section className="admin-analytics__trend"><div><h3>Xu hướng lượt tư vấn</h3><span>Giờ Việt Nam</span></div><DailyTrend days={data?.daily_series} hasRuns={totals.started > 0} /></section>
-        <Distribution title="Nguồn tư vấn" group="source" items={data?.source_distribution} />
+    <header className="analytics-header"><div><h2>Hiệu quả tư vấn chọn vợt</h2><p>Theo dõi lượt tư vấn từ Paddle Finder và Chatbot.</p></div>
+      <span><i className="fa-solid fa-shield-halved" aria-hidden="true" /> Không lưu dữ liệu cá nhân</span></header>
+    <form className="analytics-panel analytics-filters" noValidate onSubmit={(event) => { event.preventDefault(); apply(filters); }}>
+      <div className="analytics-presets" role="group" aria-label="Khoảng ngày nhanh">{presets.map((days) => {
+        const range = quickFilters(days);
+        return <AdminButton key={days} size="sm" onClick={() => choose(days)} aria-pressed={range.from === filters.from && range.to === filters.to}>{days} ngày</AdminButton>;
+      })}</div>
+      <div className="analytics-filter-fields">
+        <label>Từ ngày<input name="from" type="date" required value={filters.from} onChange={update} /></label>
+        <label>Đến ngày<input name="to" type="date" required value={filters.to} onChange={update} /></label>
+        <label>Nguồn tư vấn<select name="source" value={filters.source} onChange={update}>
+          <option value="ALL">Tất cả nguồn</option><option value="FINDER">Paddle Finder</option><option value="CHATBOT">Chatbot</option>
+        </select></label>
+        <div className="analytics-actions"><AdminButton type="submit" size="sm" variant="primary" icon="fa-filter">Áp dụng</AdminButton>
+          <AdminButton size="sm" onClick={() => choose(30, "ALL")}>Đặt lại</AdminButton></div>
       </div>
-
-      <section className="admin-analytics__section"><header><h3>Phân bố nhu cầu người chơi</h3><p>Mỗi lượt đã hoàn tất đóng góp một giá trị cho từng tiêu chí.</p></header><div className="admin-analytics__distributions">
-        <Distribution title="Trình độ" group="skill_level" items={demand.skill_level} />
-        <Distribution title="Lối chơi" group="play_style" items={demand.play_style} />
-        <Distribution title="Nền tảng thể thao" group="sport_background" items={demand.sport_background} />
-        <Distribution title="Ưu tiên chính" group="primary_priority" items={demand.primary_priority} />
-        <Distribution title="Trọng lượng mong muốn" group="weight_preference" items={demand.weight_preference} />
-        <Distribution title="Khoảng ngân sách" group="budget_band" items={demand.budget_band} />
-      </div></section>
-
-      <section className="admin-analytics__section admin-analytics__products"><header><h3>Sản phẩm được đề xuất và nhấp</h3><p>CTR sản phẩm = lượt nhấp duy nhất / số lần xuất hiện trong kết quả.</p></header>{data?.top_products?.length ? <div className="admin-analytics__table"><table><thead><tr><th>Sản phẩm</th><th>Lần được đề xuất</th><th>Lượt nhấp</th><th>Tỷ lệ nhấp</th></tr></thead><tbody>{data.top_products.map((product) => <tr key={product.product_id}><td><strong>{product.product_name || `Sản phẩm #${product.product_id}`}</strong><small>#{product.product_id}</small></td><td>{product.impressions}</td><td>{product.clicks}</td><td><b>{formatAnalyticsPercent(product.ctr)}</b></td></tr>)}</tbody></table></div> : <p className="admin-analytics__no-products">Chưa có sản phẩm nào được đề xuất trong khoảng đã chọn.</p>}</section>
+      {validation && <p className="analytics-error" role="alert">{validation}</p>}
+    </form>
+    {loading && <div className="analytics-panel analytics-state" role="status">Đang tổng hợp dữ liệu tư vấn…</div>}
+    {response?.error && <div className="analytics-panel analytics-error" role="alert"><strong>Không tải được thống kê</strong><p>{response.error}</p>
+      <AdminButton size="sm" icon="fa-rotate-right" onClick={() => setAttempt((value) => value + 1)}>Thử lại</AdminButton></div>}
+    {data && <>
+      <div className="analytics-kpis">{kpis.map(([label, value, note, icon]) => <article className="analytics-panel" key={label}>
+        <i className={`fa-solid ${icon}`} aria-hidden="true" /><span>{label}</span><strong>{value}</strong><small>{note}</small>
+      </article>)}</div>
+      <div className="analytics-overview">
+        <section className="analytics-panel"><h3>Xu hướng lượt tư vấn</h3><p>Giờ Việt Nam</p><DailyTrend days={data?.daily_series} hasRuns={totals.started > 0} /></section>
+        <SourceChart items={data.source_distribution} />
+      </div>
+      <section className="analytics-panel">
+        <h3>Phân bố nhu cầu người chơi</h3><p>Tỷ lệ tính trên số lượt được API ghi nhận cho từng tiêu chí. Năm tiêu chí đầu chỉ gồm lượt có câu trả lời.</p>
+        <div className="analytics-distributions">{groups.map(([group, title, icon]) =>
+          <Distribution key={group} group={group} title={title} icon={icon} items={data.demand_distribution?.[group]} />)}</div>
+      </section>
+      <Products products={data.top_products || []} />
     </>}
   </section>;
 };

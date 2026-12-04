@@ -62,7 +62,7 @@ router.put("/:id", authenticate, requireAdmin, async (req, res) => {
   try {
     connection = await db.promise().getConnection();
     await connection.beginTransaction();
-    const [[current]] = await connection.execute("SELECT slug FROM brands WHERE brand_id=? FOR UPDATE",[id]);
+    const [[current]] = await connection.execute("SELECT slug, logo_url FROM brands WHERE brand_id=? FOR UPDATE",[id]);
     if (current && current.slug !== slug) {
       const [products] = await connection.execute("SELECT product_id FROM products WHERE brand_id=? FOR UPDATE",[id]);
       for (const product of products) await pinVariantImages(connection,product.product_id);
@@ -70,7 +70,8 @@ router.put("/:id", authenticate, requireAdmin, async (req, res) => {
         SET p.image_url=COALESCE(${imageSql("p.image_url","b.slug")},p.image_url)
         WHERE p.brand_id=? AND p.image_url IS NOT NULL`,[id]);
     }
-    await connection.execute(sql,[brand_name,slug,logo_url ?? null,status,id]);
+    const nextLogo = logo_url === undefined ? current?.logo_url ?? null : logo_url;
+    await connection.execute(sql,[brand_name,slug,nextLogo,status,id]);
     await connection.commit();
     res.json({message:"Cập nhật thành công"});
   } catch {

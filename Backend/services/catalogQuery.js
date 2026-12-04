@@ -4,6 +4,7 @@ const { catalogSearchTerms, EXACT_SCORE, PHRASE_SCORE } = require("./catalogSear
 const sortColumns = new Map([
   ["relevance", "matched.relevance DESC, matched.created_at DESC"],
   ["newest", "matched.created_at DESC"],
+  ["stock_first", "matched.in_stock DESC, matched.created_at DESC"],
   ["price_asc", "matched.price ASC"],
   ["price_desc", "matched.price DESC"],
 ]);
@@ -118,16 +119,19 @@ function buildCatalogQuery(filters) {
   }
 
   const ordering = `${sortColumns.get(filters.sort)}, matched.product_id DESC`;
+  const availability = filters.sort === "stock_first"
+    ? "EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.product_id AND pv.status = 1 AND pv.stock > 0) AS in_stock,"
+    : "";
   const sql = `
     WITH filtered AS (
-      SELECT p.product_id, p.price, p.created_at, ${search?.score ?? "0"} AS relevance
+      SELECT p.product_id, p.price, p.created_at, ${availability} ${search?.score ?? "0"} AS relevance
       FROM products p
       LEFT JOIN categories c ON c.category_id = p.category_id
       LEFT JOIN brands b ON b.brand_id = p.brand_id
       WHERE ${conditions.join(" AND ")}
     ),
     page_ids AS (
-      SELECT matched.product_id, matched.price, matched.created_at, matched.relevance
+      SELECT matched.*
       FROM filtered matched
       ORDER BY ${ordering}
       LIMIT ? OFFSET ?

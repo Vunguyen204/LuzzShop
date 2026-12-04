@@ -94,6 +94,12 @@
     }
 
     &__item {
+        a {
+            color: inherit;
+            text-decoration: underline;
+            overflow-wrap: anywhere;
+        }
+
         h4 {
             font-size: 18px;
             margin-bottom: 10px;

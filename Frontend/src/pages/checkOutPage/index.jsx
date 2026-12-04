@@ -1,264 +1,189 @@
-import ProductImage from "../../components/productImage";
 import { useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import Breadcrumb from "../../components/Breadcrumb";
-import Toast from "../../components/Toast";
+import Breadcrumb from "../../components/breadcrumb";
+import OutlineIcon from "../../components/header/OutlineIcon";
+import ProductImage from "../../components/productImage";
 import { apiUrl } from "../../config/api";
+import { cartKey, cartSummary, decodeCart } from "../cartPage/cartData";
+import { shippingErrors } from "./shippingValidation";
+import { orderConfirmation } from "./orderConfirmation";
+import OrderSuccess from "./OrderSuccess";
 import "./style.scss";
 
-function CheckoutPage() {
-  const user = JSON.parse(localStorage.getItem("user") || "null");
-  const [useDefaultInfo, setUseDefaultInfo] = useState(Boolean(user));
-  const [toast, setToast] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [completedOrder, setCompletedOrder] = useState(null);
-  const checkoutToken = useRef(globalThis.crypto.randomUUID());
+const fields = [
+  ["full_name", "Họ và tên", "text", "name"],
+  ["phone", "Số điện thoại", "tel", "tel"],
+  ["address", "Địa chỉ nhận hàng", "textarea", "street-address"],
+  ["note", "Ghi chú đơn hàng", "textarea", "off"],
+];
+const money = (value) => Number.isFinite(value) ? `${value.toLocaleString()}đ` : "—";
 
-  const showToast = (message, type = "success") => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 2500);
-  };
-
-  const [cartItems] = useState(() => {
-    return JSON.parse(localStorage.getItem("cart")) || [];
-  });
-
-  const [formData, setFormData] = useState(() => {
-    return {
-      full_name: user?.full_name || "",
-      phone: user?.phone || "",
-      address: user?.address || "",
-      note: "",
-    };
-  });
-
-  const getCartKey = (item) =>
-    `${item.product_id}-${item.variant_id || "no-variant"}`;
-
-  const totalAmount = cartItems.reduce(
-    (total, item) => total + Number(item.price) * Number(item.quantity),
-    0
+function CheckoutProgress({ complete = false }) {
+  const steps = ["Giỏ hàng", "Thanh toán", "Hoàn tất"];
+  return (
+    <ol className="checkout-progress" aria-label="Tiến trình đặt hàng">
+      {steps.map((label, index) => (
+        <li key={label} aria-current={index === (complete ? 2 : 1) ? "step" : undefined}>
+          <span>{index + 1}</span>{label}
+        </li>
+      ))}
+    </ol>
   );
+}
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+function OrderSummary({ items, total, submitting, valid, error }) {
+  return (
+    <aside className="order-summary checkout-card" aria-labelledby="checkout-summary-heading">
+      <h2 id="checkout-summary-heading">Tóm tắt đơn hàng</h2>
+      {items.length > 0 && (
+        <ul>
+          {items.map((item) => (
+            <li className="order-item" key={cartKey(item)}>
+              <ProductImage src={item.image_url} alt="" loading="lazy" />
+              <div>
+                <h3>{item.product_name}</h3>
+                {item.sku && <p>SKU {item.sku}</p>}
+                {(item.color || item.size) && <p>{[item.color, item.size].filter(Boolean).join(" / ")}</p>}
+                <p>Số lượng {item.quantity} × {money(Number(item.price))}</p>
+              </div>
+              <strong>{money(Number(item.price) * Number(item.quantity))}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      <dl>
+        <div><dt>Tạm tính</dt><dd>{money(total)}</dd></div>
+        <div className="summary-total"><dt>Tổng thanh toán</dt><dd>{money(total)}</dd></div>
+      </dl>
+      {!valid && <p className="checkout-error" role="status">Vui lòng kiểm tra lại giỏ hàng trước khi đặt hàng.</p>}
+      {error && <p className="checkout-error" role="alert">{error}</p>}
+      <button className="checkout-submit" type="submit" form="checkout-form" disabled={!valid || submitting} aria-busy={submitting}>
+        {submitting ? "Đang tạo đơn hàng…" : "Đặt hàng"}
+      </button>
+      <Link to="/cart" className="checkout-back">Quay lại giỏ hàng</Link>
+    </aside>
+  );
+}
 
-  const handleOrder = async (e) => {
-    e.preventDefault();
+function CheckoutPage() {
+  const [user] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; }
+  });
+  const defaults = { full_name: user?.full_name || "", phone: user?.phone || "", address: user?.address || "" };
+  const hasDefaults = Boolean(defaults.full_name && defaults.phone && defaults.address);
+  const [useDefaultInfo, setUseDefaultInfo] = useState(hasDefaults);
+  const [draft, setDraft] = useState(() => ({ ...(hasDefaults ? { full_name: "", phone: "", address: "" } : defaults), note: "" }));
+  const [attempted, setAttempted] = useState(false);
+  const [requestError, setRequestError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [completedOrder, setCompletedOrder] = useState(null);
+  const [checkoutToken] = useState(() => globalThis.crypto.randomUUID());
+  const pending = useRef(false);
+  const [cartItems] = useState(() => {
+    try { return decodeCart(localStorage.getItem("cart")); } catch { return []; }
+  });
+  const { valid: validCart, total } = cartSummary(cartItems);
+  const valid = validCart && cartItems.length <= 50;
+  const formData = useDefaultInfo ? { ...defaults, note: draft.note } : draft;
+  const errors = attempted ? shippingErrors(formData) : {};
 
-    if (cartItems.length === 0) {
-      showToast("Giỏ hàng đang trống", "error");
+  const handleOrder = async (event) => {
+    event.preventDefault();
+    if (pending.current || completedOrder || !valid) return;
+    setAttempted(true);
+    setRequestError("");
+    const [firstError] = Object.keys(shippingErrors(formData));
+    if (firstError) {
+      event.currentTarget.elements.namedItem(firstError)?.focus();
       return;
     }
-
-    if (!formData.full_name || !formData.phone || !formData.address) {
-      showToast("Vui lòng nhập đầy đủ thông tin giao hàng", "error");
-      return;
-    }
-
-    if (isSubmitting || completedOrder) return;
-    setIsSubmitting(true);
+    pending.current = true;
+    setSubmitting(true);
     try {
-      const res = await axios.post(
-        apiUrl("/api/orders"),
-        {
-          full_name: formData.full_name,
-          phone: formData.phone,
-          address: formData.address,
-          note: formData.note,
-          items: cartItems,
-        },
-        { headers: { "X-Checkout-Token": checkoutToken.current } },
-      );
-
+      const { data } = await axios.post(apiUrl("/api/orders"), {
+        ...formData, items: cartItems,
+      }, { headers: { "X-Checkout-Token": checkoutToken } });
+      const confirmation = orderConfirmation(data);
+      if (!confirmation) {
+        setRequestError("Chưa nhận được xác nhận đơn hàng đầy đủ. Vui lòng thử lại.");
+        return;
+      }
       localStorage.removeItem("cart");
       window.dispatchEvent(new Event("cartUpdated"));
-
-      showToast(res.data.message, "success");
-      setCompletedOrder({
-        orderId: res.data.order_id,
-        totalAmount: res.data.total_amount,
-      });
+      setCompletedOrder(confirmation);
     } catch (error) {
-      showToast(error.response?.data?.message || "Đặt hàng thất bại", "error");
+      setRequestError(error.response?.data?.message || "Đặt hàng thất bại. Vui lòng thử lại.");
     } finally {
-      setIsSubmitting(false);
+      pending.current = false;
+      setSubmitting(false);
     }
   };
 
   if (completedOrder) {
     return (
-      <div className="checkout-page">
-        <Breadcrumb />
-        <section className="checkout-success" aria-live="polite">
-          <span className="checkout-success__icon" aria-hidden="true">✓</span>
-          <h2>Đặt hàng thành công</h2>
-          <p>Mã đơn hàng của bạn là <strong>#{completedOrder.orderId}</strong>.</p>
-          <p>
-            Tổng thanh toán khi nhận hàng: {Number(completedOrder.totalAmount).toLocaleString("vi-VN")}đ.
-          </p>
-          <p>Vui lòng lưu mã đơn hàng để đối chiếu khi cần hỗ trợ.</p>
-          <div className="checkout-success__actions">
-            <Link to="/products">Tiếp tục mua sắm</Link>
-            {user && <Link to="/profile">Xem đơn hàng của tôi</Link>}
-          </div>
-        </section>
+      <div className="checkout-page checkout-page--active">
+        <div className="checkout-heading checkout-heading--complete">
+          <Breadcrumb items={[{ label: "Giỏ hàng" }, { label: "Thanh toán" }, { label: "Hoàn tất" }]} />
+          <div className="checkout-shell"><CheckoutProgress complete /></div>
+        </div>
+        <div className="checkout-shell checkout-success-wrap">
+          <OrderSuccess order={completedOrder} customer={Boolean(user)} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="checkout-page">
-      <Breadcrumb />
-
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
-
-      <div className="checkout-container">
-        <form className="checkout-form" onSubmit={handleOrder}>
-          <h2>Thông tin giao hàng</h2>
-
-          {!user && (
-            <p className="guest-checkout-note">
-              Bạn đang đặt hàng với tư cách khách vãng lai. Đã có tài khoản?{" "}
-              <Link to="/login">Đăng nhập</Link>. Giỏ hàng hiện tại vẫn được giữ lại.
-            </p>
-          )}
-
-          {user && <div className="shipping-option">
-            <label>
-              <input
-                type="radio"
-                name="shippingInfo"
-                checked={useDefaultInfo}
-                onChange={() => {
-                  setUseDefaultInfo(true);
-
-                  setFormData((prev) => ({
-                    ...prev,
-                    full_name: user?.full_name || "",
-                    phone: user?.phone || "",
-                    address: user?.address || "",
-                  }));
-                }}
-              />
-              <span>Dùng thông tin mặc định</span>
-            </label>
-
-            <label>
-              <input
-                type="radio"
-                name="shippingInfo"
-                checked={!useDefaultInfo}
-                onChange={() => {
-                  setUseDefaultInfo(false);
-
-                  setFormData((prev) => ({
-                    ...prev,
-                    full_name: "",
-                    phone: "",
-                    address: "",
-                  }));
-                }}
-              />
-              <span>Nhập thông tin giao hàng khác</span>
-            </label>
-          </div>}
-
-          <input
-            type="text"
-            name="full_name"
-            placeholder="Họ và tên"
-            value={formData.full_name}
-            onChange={handleChange}
-            readOnly={useDefaultInfo}
-          />
-
-          <input
-            type="text"
-            name="phone"
-            placeholder="Số điện thoại"
-            value={formData.phone}
-            onChange={handleChange}
-            readOnly={useDefaultInfo}
-          />
-
-          <textarea
-            name="address"
-            placeholder="Địa chỉ giao hàng"
-            value={formData.address}
-            onChange={handleChange}
-            readOnly={useDefaultInfo}
-          />
-
-          <textarea
-            name="note"
-            placeholder="Ghi chú đơn hàng"
-            value={formData.note}
-            onChange={handleChange}
-          />
-
-          <h3>Phương thức thanh toán</h3>
-
-          <div className="payment-method">
-            <label>
-              <input type="radio" name="payment" defaultChecked />
-              <span>Thanh toán khi nhận hàng - COD</span>
-            </label>
-          </div>
-
-          <button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Đang tạo đơn hàng..." : "Đặt hàng"}
-          </button>
-        </form>
-
-        <div className="order-summary">
-          <h2>Đơn hàng của bạn</h2>
-
-          {cartItems.map((item) => (
-            <div className="order-item" key={getCartKey(item)}>
-              <ProductImage
-                src={item.image_url}
-                alt={item.product_name}
-              />
-
-              <div>
-                <h4>{item.product_name}</h4>
-
-                {item.sku && <p>Mã: {item.sku}</p>}
-
-                {(item.color || item.size) && (
-                  <p>
-                    Phân loại: {item.color || ""}
-                    {item.size ? ` / ${item.size}` : ""}
-                  </p>
-                )}
-
-                <p>Số lượng: {item.quantity}</p>
-
-                <span>
-                  {(Number(item.price) * Number(item.quantity)).toLocaleString()}
-                  đ
-                </span>
+    <div className="checkout-page checkout-page--active">
+      <div className="checkout-heading">
+        <Breadcrumb items={[{ to: "/cart", label: "Giỏ hàng" }, { label: "Thanh toán" }]} />
+        <div className="checkout-shell"><h1>Thanh toán</h1><CheckoutProgress /></div>
+      </div>
+      <div className="checkout-container checkout-shell">
+        <form id="checkout-form" className="checkout-form" noValidate onSubmit={handleOrder}>
+          <fieldset disabled={submitting}>
+            <section className="checkout-card" aria-labelledby="shipping-heading">
+              <h2 id="shipping-heading">Thông tin giao hàng</h2>
+              {!user && <p className="guest-checkout-note">Bạn có thể đặt hàng mà không cần tài khoản.</p>}
+              {hasDefaults && (
+                <div className="shipping-options" role="group" aria-label="Thông tin người nhận">
+                  <label className="checkout-choice"><input type="radio" name="shippingInfo" checked={useDefaultInfo}
+                    onChange={() => setUseDefaultInfo(true)} />Dùng thông tin mặc định</label>
+                  <label className="checkout-choice"><input type="radio" name="shippingInfo" checked={!useDefaultInfo}
+                    onChange={() => setUseDefaultInfo(false)} />Nhập thông tin giao hàng khác</label>
+                </div>
+              )}
+              <div className="shipping-fields">
+                {fields.map(([name, label, type, autoComplete]) => {
+                  const required = name !== "note";
+                  const control = type === "textarea" ? "textarea" : "input";
+                  const Control = control;
+                  return (
+                    <div className={`shipping-field shipping-field--${name}`} key={name}>
+                      <label htmlFor={`shipping-${name}`}>{label}{required && <span aria-hidden="true"> *</span>}</label>
+                      <Control id={`shipping-${name}`} name={name} type={control === "input" ? type : undefined}
+                        required={required} autoComplete={autoComplete} value={formData[name]}
+                        readOnly={required && useDefaultInfo} aria-invalid={Boolean(errors[name])}
+                        aria-describedby={errors[name] ? `shipping-error-${name}` : undefined}
+                        onChange={(event) => setDraft({ ...draft, [name]: event.target.value })} />
+                      {errors[name] && <p className="checkout-error" id={`shipping-error-${name}`}>{errors[name]}</p>}
+                    </div>
+                  );
+                })}
               </div>
-            </div>
-          ))}
-
-          <div className="summary-total">
-            <span>Tổng tiền:</span>
-            <strong>{totalAmount.toLocaleString()}đ</strong>
-          </div>
-        </div>
+            </section>
+            <section className="checkout-card" aria-labelledby="payment-heading">
+              <h2 id="payment-heading">Phương thức thanh toán</h2>
+              <label className="checkout-choice checkout-cod">
+                <input type="radio" name="payment" value="COD" defaultChecked />
+                <OutlineIcon name="delivery" />
+                <span><strong>Thanh toán khi nhận hàng</strong><small>Thanh toán cho nhân viên giao hàng khi nhận đơn.</small></span>
+              </label>
+            </section>
+          </fieldset>
+        </form>
+        <OrderSummary items={cartItems} total={total} submitting={submitting} valid={valid} error={requestError} />
       </div>
     </div>
   );

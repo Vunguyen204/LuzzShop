@@ -1,3 +1,99 @@
-.finder-promo{position:relative;width:min(var(--content-width),calc(100% - 2 * var(--page-gutter)));min-height:250px;margin:38px auto;padding:34px clamp(28px,5vw,70px) 34px clamp(240px,25vw,390px);display:flex;align-items:center;justify-content:space-between;gap:32px;overflow:hidden;border-radius:12px;background:linear-gradient(105deg,#003d24,#006b3c 72%,#0c7e4c);color:#fff;&::after{content:"";position:absolute;right:-90px;top:-140px;width:330px;height:330px;border:1px solid rgba(255,255,255,.16);border-radius:50%}&__visual{position:absolute;inset:0 auto 0 0;width:clamp(215px,24vw,350px);span{position:absolute;width:220px;height:220px;left:-55px;bottom:-90px;border:1px solid rgba(255,255,255,.2);border-radius:50%}img{position:absolute;width:72%;height:96%;left:14%;bottom:2%;object-fit:contain;filter:drop-shadow(10px 18px 14px rgba(0,0,0,.28));transform:rotate(-10deg)}}&__content{position:relative;z-index:1;max-width:650px;p{color:#9ee0bd;font-size:13px;font-weight:700}h2{margin:5px 0 8px;font-size:clamp(26px,3vw,38px);line-height:1.18}span{display:block;max-width:620px;color:#d5e8de;line-height:1.55}a{min-height:46px;display:inline-flex;align-items:center;gap:9px;margin-top:20px;padding:0 20px;border-radius:8px;background:#fff;color:var(--primary-dark);text-decoration:none;font-weight:700}}ul{position:relative;z-index:1;min-width:max-content;display:grid;gap:10px;padding:0;list-style:none;color:#d6e9df;font-size:13px;i{width:18px;color:#81d2a8}}}
-@media(max-width:900px){.finder-promo{padding-left:230px;&__visual{width:220px}ul{display:none}}}
-@media(max-width:650px){.finder-promo{min-height:0;padding:25px 20px 225px;align-items:flex-start;&__visual{inset:auto 0 0;width:100%;height:215px;img{width:190px;height:205px;left:calc(50% - 95px);bottom:4px}}&__content a{width:100%;justify-content:center}}}
+.finder-promo {
+  width: calc(min(100%, var(--content-width)) - 2 * var(--page-gutter));
+  min-height: 258px;
+  margin: 0 auto 38px;
+  padding: 22px clamp(24px, 4.1vw, 58px);
+  display: grid;
+  grid-template-columns: minmax(0, 30fr) minmax(0, 70fr);
+  align-items: center;
+  gap: clamp(22px, 3.3vw, 52px);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 16% 58%, rgb(232 243 237 / 10%), transparent 42%),
+    linear-gradient(110deg, var(--primary-dark) 12%, var(--primary-color));
+  color: var(--surface-color);
+
+  &__visual {
+    min-width: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  &__illustration {
+    display: block;
+    width: min(100%, 320px);
+    max-height: 218px;
+    color: var(--surface-color);
+  }
+
+  &__content { min-width: 0; }
+  &__label {
+    color: var(--accent-gold);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .13em;
+  }
+
+  h2 {
+    margin: 5px 0 8px;
+    font-size: clamp(25px, 3vw, 39px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+  }
+
+  &__description {
+    max-width: 610px;
+    color: var(--primary-light);
+    line-height: 1.5;
+  }
+
+  &__details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin-top: 12px;
+    list-style: none;
+    color: var(--primary-light);
+    font-size: 13px;
+
+    li { display: inline-flex; align-items: center; gap: 7px; }
+    i, svg { flex: none; color: var(--accent-gold); }
+    svg { width: 17px; height: 17px; }
+  }
+
+  &__content a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    max-width: 100%;
+    margin-top: 16px;
+    padding: 8px 15px;
+    border-radius: 6px;
+    background: var(--surface-color);
+    color: var(--primary-dark);
+    text-decoration: none;
+    font-weight: 700;
+
+    svg { width: 18px; height: 18px; flex: none; }
+    &:hover { background: var(--primary-light); color: var(--primary-dark); }
+    &:focus-visible { outline-color: var(--surface-color); }
+  }
+}
+
+@media (max-width: 650px) {
+  .finder-promo {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 14px 18px 22px;
+    background:
+      radial-gradient(ellipse at 50% 16%, rgb(232 243 237 / 11%), transparent 45%),
+      linear-gradient(150deg, var(--primary-dark) 35%, var(--primary-color));
+
+    &__illustration { width: min(100%, 220px); max-height: 150px; }
+    &__content a { width: 100%; }
+  }
+}

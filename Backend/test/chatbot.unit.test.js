@@ -12,8 +12,8 @@ const products = [
   { product_id: 30, product_name: "Giày Asics Court", slug: "giay-asics-court", sku: "AC30", price: 2_100_000, total_stock: 5, image_url: "/asics.jpg", brand_name: "Asics", category_name: "Giày Pickleball" },
 ];
 const paddles = products.slice(0, 2).map((product, index) => ({
-  product, spec: index ? null : { average_weight_g: 230, core_thickness_mm: 16, swing_weight: null },
-  sources: index ? [] : [{ paddle_spec_source_id: 70, verification_status: "VERIFIED", supported_fields: ["average_weight_g", "core_thickness_mm"] }], variants: [],
+  product, spec: index ? null : { average_weight_g: 230, core_thickness_mm: 16, swing_weight: null, face_material: "Carbon" },
+  sources: index ? [] : [{ paddle_spec_source_id: 70, verification_status: "VERIFIED", supported_fields: ["average_weight_g", "core_thickness_mm", "face_material"] }], variants: [],
 }));
 const catalogService = createCatalogService({ listProducts: async () => products, listPaddles: async () => paddles });
 const answers = { skill_level: "BEGINNER", play_style: "CONTROL", sport_background: "BADMINTON", primary_priority: "FORGIVENESS", weight_preference: "LIGHTER", budget_vnd: 5_000_000 };
@@ -23,9 +23,9 @@ const recommendation = (override = {}) => {
 };
 const config = { enabled: true, ollamaEnabled: false, session: { idleTtlMs: 1_200_000, absoluteTtlMs: 3_600_000, maxTurns: 12, maxSessions: 50, duplicateTtlMs: 300_000 } };
 const noAnalytics = { safeStart: async () => null, safeComplete: async () => null };
-const build = ({ now, provider, enabled = true, recommend = async () => recommendation(), analytics = noAnalytics } = {}) => {
+const build = ({ now, provider, enabled = true, recommend = async () => recommendation(), analytics = noAnalytics, catalog = catalogService } = {}) => {
   const store = new ChatbotSessionStore({ ...config.session }, now ? { now } : {});
-  return createChatbotService({ config: { ...config, enabled, ollamaEnabled: Boolean(provider) }, store, catalogService, recommend, intentProvider: provider, analytics });
+  return createChatbotService({ config: { ...config, enabled, ollamaEnabled: Boolean(provider) }, store, catalogService: catalog, recommend, intentProvider: provider, analytics });
 };
 const turn = async (service, message, state = {}, extra = {}) => {
   const response = await service.handle({ session_id: state.id || null, message, page_context: extra.page_context || { type: "NONE" }, client_message_id: extra.client_message_id || crypto.randomUUID() }, state.token || null);
@@ -40,6 +40,88 @@ test("CB01 greeting is deterministic and creates an owned bounded session", asyn
 test("CB02 search and CB11 links use current catalog slugs", async () => {
   const response = await turn(build(), "Tìm giày Asics dưới 3 triệu", {});
   assert.equal(response.intent, "PRODUCT_SEARCH"); assert.equal(response.products[0].product_id, 30); assert.equal(response.products[0].path, "/products/giay-asics-court");
+});
+
+test("greetings, acknowledgements, thanks and unscoped short replies never invoke catalog search", async () => {
+  let reads = 0, searches = 0;
+  const service = build({ catalog: { ...catalogService,
+    catalog: async () => { reads++; return products; },
+    search: (...args) => { searches++; return catalogService.search(...args); },
+  } });
+  for (const greeting of ["  ALO! ", "hi", "xin chào"]) {
+    assert.equal((await turn(service, greeting)).intent, "GREETING");
+  }
+  for (const message of ["OK", "  oke  ", "vâng", "dạ", "cảm ơn", "thanks", "1", "2", "3", "là sao", "abc"]) {
+    const response = await turn(service, message);
+    assert.deepEqual(response.products, [], message);
+    assert.ok(response.reply.text, message);
+    assert.equal(response.fallback, null, message);
+  }
+  assert.equal(reads, 0);
+  assert.equal(searches, 0);
+});
+
+test("short tokens use word boundaries and numbered models retain budget and stock filters", async () => {
+  const fixture = [
+    { ...products[0], product_id: 70, product_name: "JOOLA x STEVE AOKI 1", sku: "AK01" },
+    { ...products[0], product_id: 71, product_name: "Vợt mẫu X1 16mm", sku: "X1-16", price: 2500000 },
+    { ...products[0], product_id: 72, product_name: "Vợt mẫu X1 16mm Plus", sku: "X1-16P", price: 2000000, total_stock: 0 },
+  ];
+  const catalog = createCatalogService({ listProducts: async () => fixture });
+  assert.deepEqual(catalog.search("ok", fixture), []);
+  assert.deepEqual(catalog.search("1", fixture), []);
+  const service = build({ catalog });
+  const sku = await turn(service, " x1-16 ");
+  assert.equal(sku.products[0].product_id, 71);
+  const search = await turn(service, "TIM VOT X1 16 mm ngan sach duoi 3 trieu con hang");
+  assert.deepEqual(search.products.map((x) => x.product_id), [71]);
+  assert.equal(search.products[0].price, 2500000);
+  assert.deepEqual((await turn(service, "Tìm vợt Pickleball đang còn hàng")).products.map((x) => x.product_id), [71, 70]);
+  assert.equal((await turn(service, "Tìm sản phẩm đang bán")).products.length, 3);
+  assert.deepEqual((await turn(service, "Tìm vợt X1 còn hàng dưới 2 triệu")).products, []);
+  assert.equal((await turn(service, "AOKI")).products[0].product_id, 70);
+});
+
+test("ordinal and follow-ups use displayed choices and reset or a new topic clears stale options", async () => {
+  const state = {}, service = build();
+  const initial = await turn(service, "Tìm vợt Pickleball", state);
+  assert.equal(initial.products.length, 2);
+  const second = initial.products[1].product_id;
+  assert.deepEqual((await turn(service, "2", state)).products.map((x) => x.product_id), [second]);
+  assert.deepEqual((await turn(service, "Giá bao nhiêu?", state)).products.map((x) => x.product_id), [second]);
+  assert.deepEqual((await turn(service, "Thông số", state)).products.map((x) => x.product_id), [second]);
+  assert.deepEqual((await turn(service, "Tìm áo không tồn tại", state)).products, []);
+  assert.deepEqual((await turn(service, "1", state)).products, []);
+  await turn(service, "Tìm vợt Pickleball", state);
+  const reset = service.reset(state.id, state.token);
+  assert.deepEqual((await turn(service, "1", { id: reset.session.id, token: reset.session.owner_token })).products, []);
+});
+
+test("confirmation prompts for missing Finder fields and short answers complete the draft without guessing", async () => {
+  let calls = 0, submitted;
+  const service = build({ recommend: async (input) => { calls++; submitted = input.answers; return recommendation(); } });
+  const state = {};
+  await turn(service, "Tư vấn vợt cho người mới", state);
+  const ok = await turn(service, "vâng", state);
+  assert.equal(ok.intent, "PADDLE_RECOMMENDATION");
+  assert.deepEqual(ok.products, []);
+  assert.ok(ok.required_fields.includes("play_style"));
+  for (const answer of ["kiểm soát", "cầu lông", "ưu tiên dễ đánh", "thích vợt nhẹ"]) {
+    assert.deepEqual((await turn(service, answer, state)).products, []);
+  }
+  assert.equal(calls, 0);
+  await turn(service, "5 triệu", state);
+  assert.equal(calls, 1);
+  assert.deepEqual(submitted, { skill_level: "BEGINNER", play_style: "CONTROL", sport_background: "BADMINTON",
+    primary_priority: "FORGIVENESS", weight_preference: "LIGHTER", budget_vnd: 5000000 });
+
+  const changedTopic = {};
+  await turn(service, "Tư vấn vợt cho người mới", changedTopic);
+  const product = await turn(service, "Tìm vợt Perseus còn hàng, ngân sách 5 triệu", changedTopic);
+  assert.deepEqual(product.products.map((x) => x.product_id), [7]);
+  const fresh = await turn(service, "Tư vấn chọn vợt", changedTopic);
+  assert.ok(fresh.required_fields.includes("skill_level"));
+  assert.equal(calls, 1);
 });
 test("catalog search ranks meaningful matches before its card limit and enforces category intent", () => {
   const tees = Array.from({ length: 7 }, (_, i) => ({
@@ -103,7 +185,7 @@ test("CB03 price and stock are re-read and ambiguous entity clarifies", async ()
 });
 test("CB04 spec exposes only VERIFIED supported non-null facts", async () => {
   const service = build(), state = {}; const fact = await turn(service, "Thông số JOOLA Perseus Pro IV", state);
-  assert.match(fact.reply.text, /230 g/); assert.doesNotMatch(fact.reply.text, /swingweight/i); assert.deepEqual(fact.references.evidence_ids, [70]);
+  assert.match(fact.reply.text, /230 g/); assert.doesNotMatch(fact.reply.text, /swingweight|NaN/i); assert.deepEqual(fact.references.evidence_ids, [70]);
   const missing = await turn(service, "Thông số Sypik Triton Pro", state); assert.match(missing.reply.text, /Chưa có dữ liệu/);
 });
 test("CB05 comparison uses current cards/specs and creates no score", async () => {

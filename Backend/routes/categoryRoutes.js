@@ -69,52 +69,74 @@ router.get("/:slug", (req, res) => {
   });
 });
 
-router.post("/", authenticate, requireAdmin, (req, res) => {
-  const { category_name, slug, ordering, status } = req.body;
+const nullable = (value) => value === "" ? null : value;
 
-  const sql = `
-    INSERT INTO categories
-    (
-      category_name,
-      slug,
-      ordering,
-      status
-    )
-    VALUES (?, ?, ?, ?)
-  `;
+function parentError(categories, categoryId, parentId) {
+  const visited = new Set(categoryId == null ? [] : [categoryId]);
+  for (let ancestor = parentId; ancestor !== null; ancestor = categories.get(ancestor).parent_id) {
+    if (visited.has(ancestor)) return "Danh mục cha không được tạo vòng lặp phân cấp.";
+    if (!categories.has(ancestor)) return "Danh mục cha không tồn tại.";
+    visited.add(ancestor);
+  }
+  return null;
+}
 
-  db.query(sql, [category_name, slug, ordering, status], (err) => {
-    if (err) return res.status(500).json(err);
+async function saveCategory(req, res) {
+  const updating = req.params.id !== undefined;
+  const categoryId = updating ? Number(req.params.id) : null;
+  const { category_name, slug, ordering, status, parent_id, description } = req.body;
+  const rawParent = nullable(parent_id);
+  const parentId = typeof rawParent === "string" && /^\d+$/.test(rawParent) ? Number(rawParent) : rawParent;
+  if (parentId != null && (!Number.isSafeInteger(parentId) || parentId < 1)) {
+    return res.status(400).json({ field: "parent_id", message: "Danh mục cha không hợp lệ." });
+  }
 
-    res.json({
-      message: "Thêm danh mục thành công",
-    });
-  });
-});
+  let connection;
+  try {
+    connection = await db.promise().getConnection();
+    await connection.beginTransaction();
+    // Lock the hierarchy in primary-key order so concurrent moves cannot validate against stale parents.
+    const [rows] = await connection.query("SELECT category_id, parent_id, description FROM categories ORDER BY category_id FOR UPDATE");
+    const categories = new Map(rows.map((row) => [row.category_id, row]));
+    const current = categories.get(categoryId);
+    if (updating && !current) {
+      await connection.rollback();
+      return res.status(404).json({ message: "Không tìm thấy danh mục." });
+    }
 
-router.put("/:id", authenticate, requireAdmin, (req, res) => {
-  const { id } = req.params;
+    if (parentId != null) {
+      const message = parentError(categories, categoryId, parentId);
+      if (message) {
+        await connection.rollback();
+        return res.status(400).json({ field: "parent_id", message });
+      }
+    }
+    const parent = parentId === undefined ? current?.parent_id ?? null : parentId;
+    const details = description === undefined ? current?.description ?? null : nullable(description);
+    const fields = [category_name, slug, ordering, status, parent, details];
+    if (updating) {
+      await connection.query(
+        "UPDATE categories SET category_name = ?, slug = ?, ordering = ?, status = ?, parent_id = ?, description = ? WHERE category_id = ?",
+        [...fields, categoryId],
+      );
+    } else {
+      await connection.query(
+        "INSERT INTO categories (category_name, slug, ordering, status, parent_id, description) VALUES (?, ?, ?, ?, ?, ?)",
+        fields,
+      );
+    }
+    await connection.commit();
+    res.json({ message: updating ? "Cập nhật thành công" : "Thêm danh mục thành công" });
+  } catch (error) {
+    if (connection) await connection.rollback().catch(() => connection.destroy());
+    res.status(500).json(error);
+  } finally {
+    connection?.release();
+  }
+}
 
-  const { category_name, slug, ordering, status } = req.body;
-
-  const sql = `
-    UPDATE categories
-    SET
-      category_name = ?,
-      slug = ?,
-      ordering = ?,
-      status = ?
-    WHERE category_id = ?
-  `;
-
-  db.query(sql, [category_name, slug, ordering, status, id], (err) => {
-    if (err) return res.status(500).json(err);
-
-    res.json({
-      message: "Cập nhật thành công",
-    });
-  });
-});
+router.post("/", authenticate, requireAdmin, saveCategory);
+router.put("/:id", authenticate, requireAdmin, saveCategory);
 
 router.delete("/:id", authenticate, requireAdmin, (req, res) => {
   const { id } = req.params;

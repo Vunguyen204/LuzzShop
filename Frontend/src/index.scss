@@ -14,11 +14,17 @@ body {
 
 :root {
   --primary-color: #006b3c;
-  --primary-dark: #004b2b;
-  --primary-light: #ccfbe1;
-  --text-color: #222;
-  --gray-color: #777;
-  --border-color: #e5e5e5;
+  --primary-dark: #064e3b;
+  --primary-hover: #005537;
+  --primary-light: #e8f3ed;
+  --background-color: #f8faf9;
+  --surface-color: #ffffff;
+  --accent-gold: #d4a853;
+  --text-color: #18251d;
+  --gray-color: #64748b;
+  --border-color: #e2e8e4;
+  --control-border-color: #77877e;
+  --danger-color: #dc2626;
   --content-width: 1400px;
   --page-gutter: clamp(16px, 4vw, 60px);
   --focus-ring: 0 0 0 3px rgba(0, 107, 60, 0.22);
