@@ -753,7 +753,7 @@ router.get("/search/:keyword", (req, res) => {
 //   });
 // });
 
-const getProductDetail = (whereSql, value, res, includeTechnicalSpecs = false) => {
+const getProductDetail = (whereSql, value, res, { includeTechnicalSpecs = false, publicOnly = true } = {}) => {
   const sql = `
     SELECT
       p.product_id,
@@ -782,7 +782,7 @@ const getProductDetail = (whereSql, value, res, includeTechnicalSpecs = false) =
     LEFT JOIN brands b
       ON p.brand_id = b.brand_id
     LEFT JOIN product_variants pv
-      ON p.product_id = pv.product_id
+      ON p.product_id = pv.product_id ${publicOnly ? "AND pv.status = 1" : ""}
 
     WHERE ${whereSql}
 
@@ -807,7 +807,6 @@ const getProductDetail = (whereSql, value, res, includeTechnicalSpecs = false) =
     if (err) {
       return res.status(500).json({
         message: "Lỗi lấy chi tiết sản phẩm",
-        error: err,
       });
     }
 
@@ -835,7 +834,7 @@ const getProductDetail = (whereSql, value, res, includeTechnicalSpecs = false) =
         ON pv.product_id = p.product_id
       LEFT JOIN brands b
         ON p.brand_id = b.brand_id
-      WHERE pv.product_id = ?
+      WHERE pv.product_id = ? ${publicOnly ? "AND pv.status = 1" : ""}
       ORDER BY pv.color ASC, pv.size ASC
     `;
 
@@ -843,7 +842,6 @@ const getProductDetail = (whereSql, value, res, includeTechnicalSpecs = false) =
       if (err2) {
         return res.status(500).json({
           message: "Lỗi lấy biến thể sản phẩm",
-          error: err2,
         });
       }
 
@@ -866,11 +864,41 @@ const getProductDetail = (whereSql, value, res, includeTechnicalSpecs = false) =
 
 // Lấy chi tiết sản phẩm theo slug
 router.get("/slug/:slug", (req, res) => {
-  getProductDetail("p.slug = ? AND p.status = 1", req.params.slug, res, true);
+  getProductDetail("p.slug = ? AND p.status = 1", req.params.slug, res, { includeTechnicalSpecs: true });
 });
 
 router.get("/admin/:id", authenticate, requireAdmin, (req, res) => {
-  getProductDetail("p.product_id = ?", req.params.id, res);
+  getProductDetail("p.product_id = ?", req.params.id, res, { publicOnly: false });
+});
+
+router.get("/:id/related", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id < 1) {
+    return res.status(400).json({ message: "Mã sản phẩm không hợp lệ." });
+  }
+
+  try {
+    const [items] = await db.promise().execute(`
+      SELECT p.product_id, p.product_name, p.slug, p.price, p.old_price,
+             b.brand_name, ${imageSql("p.image_url", "b.slug")} AS image_url,
+             SUM(pv.stock) AS total_stock
+      FROM products current_product
+      JOIN products p ON p.category_id = current_product.category_id
+        AND p.product_id <> current_product.product_id AND p.status = 1
+      JOIN product_variants pv ON pv.product_id = p.product_id AND pv.status = 1
+      LEFT JOIN brands b ON b.brand_id = p.brand_id
+      WHERE current_product.product_id = ? AND current_product.status = 1
+      GROUP BY p.product_id, p.product_name, p.slug, p.price, p.old_price,
+               p.image_url, b.brand_name, b.slug, p.created_at, p.brand_id, current_product.brand_id
+      HAVING SUM(pv.stock) > 0
+      ORDER BY (p.brand_id IS NOT NULL AND p.brand_id <=> current_product.brand_id) DESC,
+               p.created_at DESC, p.product_id DESC
+      LIMIT 4
+    `, [id]);
+    return res.json(items);
+  } catch {
+    return res.status(500).json({ message: "Không thể tải sản phẩm liên quan." });
+  }
 });
 
 // Lấy chi tiết sản phẩm theo id

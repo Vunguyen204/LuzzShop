@@ -20,7 +20,8 @@ function readCart() {
   }
 }
 
-function CartLine({ item, opening, openProduct, changeQuantity, confirmRemoval }) {
+function CartLine({ item, opening, updating, openProduct, changeQuantity, confirmRemoval }) {
+  const [quantityDraft, setQuantityDraft] = useState(null);
   const { price, oldPrice, isSale } = productPricing(item);
   const validPrice = item.price != null && String(item.price).trim() !== "" && Number.isFinite(price) && price >= 0;
   const variant = [item.color, item.size].filter(Boolean).join(" / ");
@@ -49,14 +50,22 @@ function CartLine({ item, opening, openProduct, changeQuantity, confirmRemoval }
         </div>
       </div>
       <div className="cart-line__quantity">
-        <div className="cart-quantity" role="group" aria-label={`Số lượng ${name}${variant ? `, ${variant}` : ""}`}>
+        <div className="cart-quantity" role="group" aria-busy={updating} aria-label={`Số lượng ${name}${variant ? `, ${variant}` : ""}`}>
           <button type="button" aria-label="Giảm số lượng"
-            onClick={() => changeQuantity(quantity - 1)} disabled={unavailable || quantity <= 1}>−</button>
+            onClick={() => changeQuantity(quantity - 1)} disabled={updating || unavailable || quantity <= 1}>−</button>
           <input type="number" inputMode="numeric" min="1" step="1" max={unavailable ? undefined : stock}
-            aria-label="Số lượng" value={Number.isFinite(quantity) ? quantity : ""}
-            disabled={unavailable} onChange={(event) => changeQuantity(event.target.value)} />
+            aria-label="Số lượng" value={quantityDraft ?? (Number.isFinite(quantity) ? quantity : "")}
+            readOnly={updating} disabled={unavailable}
+            onChange={(event) => setQuantityDraft(event.target.value)}
+            onBlur={() => {
+              if (quantityDraft !== null) changeQuantity(quantityDraft);
+              setQuantityDraft(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }} />
           <button type="button" aria-label="Tăng số lượng"
-            onClick={() => changeQuantity(quantity + 1)} disabled={unavailable || quantity >= stock}>+</button>
+            onClick={() => changeQuantity(quantity + 1)} disabled={updating || unavailable || quantity >= stock}>+</button>
         </div>
         {stockMessage && <p className="cart-line__stock">{stockMessage}</p>}
       </div>
@@ -78,6 +87,8 @@ function CartPage() {
   const [removal, setRemoval] = useState(null);
   const [removalError, setRemovalError] = useState(false);
   const pendingProduct = useRef(null);
+  const pendingQuantities = useRef(new Map());
+  const [updatingKeys, setUpdatingKeys] = useState([]);
   const toastTimer = useRef(null);
   const dialog = useRef(null);
   const removalTrigger = useRef(null);
@@ -86,6 +97,7 @@ function CartPage() {
   const summary = cartSummary(cart.items);
 
   useEffect(() => {
+    const requests = pendingQuantities.current;
     const reload = () => setCart(readCart());
     const onStorage = (event) => {
       if (event.key === "cart" || event.key === null) reload();
@@ -96,6 +108,8 @@ function CartPage() {
       window.removeEventListener("cartUpdated", reload);
       window.removeEventListener("storage", onStorage);
       pendingProduct.current?.abort();
+      requests.forEach((controller) => controller.abort());
+      requests.clear();
       clearTimeout(toastTimer.current);
     };
   }, []);
@@ -127,16 +141,46 @@ function CartPage() {
     }
   };
 
-  const changeQuantity = (key, value) => writeCart((items) => {
-    const index = items.findIndex((item) => cartKey(item) === key);
-    if (index < 0) return null;
-    const item = items[index];
-    const issue = cartQuantityIssue(item, value);
-    if (issue === "stock") notify("Sản phẩm chưa có thông tin tồn kho", "error");
-    if (issue === "limit") notify(`Chỉ còn ${item.stock} sản phẩm trong kho`, "warning");
-    if (issue || Number(item.quantity) === Number(value)) return null;
-    return items.map((row, i) => i === index ? { ...row, quantity: Number(value) } : row);
-  });
+  const changeQuantity = async (item, value) => {
+    const key = cartKey(item);
+    const quantity = Number(value);
+    if (pendingQuantities.current.has(key) || !Number.isSafeInteger(quantity) ||
+        quantity < 1 || quantity === Number(item.quantity)) return;
+
+    const controller = new AbortController();
+    pendingQuantities.current.set(key, controller);
+    setUpdatingKeys((keys) => [...keys, key]);
+    try {
+      const { data } = await axios.get(apiUrl(`/api/products/${encodeURIComponent(item.product_id)}`), {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      const variant = data.variants?.find((row) => Number(row.variant_id) === Number(item.variant_id));
+      const stock = Number(variant?.stock ?? 0);
+      const issue = cartQuantityIssue({ stock }, quantity);
+      if (!variant || issue === "stock") {
+        notify("Sản phẩm hoặc biến thể này không còn khả dụng.", "error");
+        return;
+      }
+      if (issue) {
+        notify(`Chỉ còn ${stock} sản phẩm trong kho`, "warning");
+        return;
+      }
+      writeCart((items) => {
+        const current = items.find((row) => cartKey(row) === key);
+        if (!current || Number(current.quantity) !== Number(item.quantity)) return null;
+        return items.map((row) => row === current ? { ...row, quantity, stock } : row);
+      });
+    } catch (error) {
+      if (!controller.signal.aborted) notify(error.response?.status === 404
+        ? "Sản phẩm này không còn khả dụng." : "Không thể cập nhật giỏ hàng. Vui lòng thử lại.", "error");
+    } finally {
+      if (!controller.signal.aborted) {
+        pendingQuantities.current.delete(key);
+        setUpdatingKeys((keys) => keys.filter((entry) => entry !== key));
+      }
+    }
+  };
 
   const confirmRemoval = (item, trigger) => {
     removalTrigger.current = trigger;
@@ -217,7 +261,8 @@ function CartPage() {
                 {cart.items.map((item) => {
                   const key = cartKey(item);
                   return <CartLine key={key} item={item} opening={openingKey === key}
-                    openProduct={() => openProduct(item)} changeQuantity={(value) => changeQuantity(key, value)}
+                    updating={updatingKeys.includes(key)}
+                    openProduct={() => openProduct(item)} changeQuantity={(value) => changeQuantity(item, value)}
                     confirmRemoval={(event) => confirmRemoval(item, event.currentTarget)} />;
                 })}
               </ul>
