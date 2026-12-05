@@ -52,6 +52,14 @@ const stockOf = async (variantId) => {
   return Number(rows[0].stock);
 };
 
+const checkoutState = async () => {
+  const [[counts]] = await db.query(
+    "SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM order_details) AS details",
+  );
+  const [stocks] = await db.query("SELECT variant_id, stock FROM product_variants ORDER BY variant_id");
+  return { counts, stocks };
+};
+
 before(async () => {
   adminConnection = await mysql.createConnection({
     host: process.env.DB_HOST,
@@ -102,6 +110,7 @@ before(async () => {
       color VARCHAR(100),
       size VARCHAR(100),
       stock INT NOT NULL,
+      status TINYINT NOT NULL DEFAULT 1,
       image_url VARCHAR(255),
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB`,
@@ -211,8 +220,16 @@ test("checkout token makes accidental retries idempotent", async () => {
     body: JSON.stringify(orderBody(101, 201, 1)),
   };
   const first = await request("/api/orders", options);
-  const retry = await request("/api/orders", options);
   assert.equal(first.status, 200);
+  const committed = await checkoutState();
+  await db.query("UPDATE product_variants SET status = 0 WHERE variant_id = ?", [201]);
+  let retry;
+  try {
+    retry = await request("/api/orders", options);
+    assert.deepEqual(await checkoutState(), committed);
+  } finally {
+    await db.query("UPDATE product_variants SET status = 1 WHERE variant_id = ?", [201]);
+  }
   assert.equal(retry.status, 200);
   assert.equal(retry.body.duplicate, true);
   assert.equal(retry.body.order_id, first.body.order_id);
@@ -251,16 +268,38 @@ test("authenticated order derives owner from JWT and validates variant, status, 
   const [orders] = await db.query("SELECT user_id FROM orders WHERE order_id = ?", [valid.body.order_id]);
   assert.equal(orders[0].user_id, 2);
 
-  const wrongPair = await request("/api/orders", { method: "POST", body: JSON.stringify(orderBody(101, 202, 1)) });
-  const excessive = await request("/api/orders", { method: "POST", body: JSON.stringify(orderBody(102, 202, 99)) });
-  const invalidQuantity = await request("/api/orders", { method: "POST", body: JSON.stringify(orderBody(102, 202, 0)) });
-  const disabled = await request("/api/orders", { method: "POST", body: JSON.stringify(orderBody(106, 206, 1)) });
-  assert.equal(wrongPair.status, 400);
-  assert.equal(excessive.status, 400);
-  assert.equal(invalidQuantity.status, 400);
-  assert.equal(disabled.status, 400);
+  const rejectedInputs = [
+    orderBody(101, 202, 1),
+    orderBody(102, 202, 99),
+    orderBody(102, 202, 0),
+    orderBody(106, 206, 1),
+  ];
+  const state = await checkoutState();
+  for (const body of rejectedInputs) {
+    const rejected = await request("/api/orders", { method: "POST", body: JSON.stringify(body) });
+    assert.equal(rejected.status, 400);
+    assert.deepEqual(await checkoutState(), state);
+  }
   assert.equal(await stockOf(202), 2);
   assert.equal(await stockOf(206), 2);
+});
+
+test("a variant disabled after cart selection rejects direct checkout and mixed orders without writes", async () => {
+  const selected = orderBody(102, 202, 1);
+  const mixed = { ...selected, items: [...selected.items, ...orderBody(101, 201, 1).items] };
+  assert.ok(await stockOf(202) > 0);
+  await db.query("UPDATE product_variants SET status = 0 WHERE variant_id = ?", [202]);
+  try {
+    const state = await checkoutState();
+    for (const [body, headers] of [[selected, {}], [mixed, auth(userToken)]]) {
+      const rejected = await request("/api/orders", { method: "POST", headers, body: JSON.stringify(body) });
+      assert.equal(rejected.status, 400);
+      assert.equal(rejected.body.message, "Sản phẩm hoặc biến thể không còn khả dụng");
+      assert.deepEqual(await checkoutState(), state);
+    }
+  } finally {
+    await db.query("UPDATE product_variants SET status = 1 WHERE variant_id = ?", [202]);
+  }
 });
 
 test("two concurrent requests cannot oversell a one-unit variant", async () => {

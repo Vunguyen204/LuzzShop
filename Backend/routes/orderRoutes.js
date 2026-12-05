@@ -98,7 +98,7 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
       const [rows] = await connection.query(
         `SELECT pv.variant_id, pv.product_id, pv.color, pv.size, pv.stock,
                 pv.image_url AS variant_image, p.product_name, p.sku, p.price,
-                p.image_url AS product_image, p.status, b.slug AS brand_slug
+                p.image_url AS product_image, p.status, pv.status AS variant_status, b.slug AS brand_slug
          FROM product_variants pv
          JOIN products p ON p.product_id = pv.product_id
          LEFT JOIN brands b ON b.brand_id = p.brand_id
@@ -126,7 +126,7 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
     }
 
     for (const product of verified) {
-      if (!product.variant_id || Number(product.status) !== 1) {
+      if (!product.variant_id || Number(product.status) !== 1 || Number(product.variant_status) !== 1) {
         throw Object.assign(new Error("Sản phẩm hoặc biến thể không còn khả dụng"), { status: 400 });
       }
       if (Number(product.stock) < product.quantity) {
