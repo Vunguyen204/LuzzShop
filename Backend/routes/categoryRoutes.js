@@ -3,6 +3,14 @@ const router = express.Router();
 const db = require("../config/db");
 const { authenticate, requireAdmin } = require("../middleware/authMiddleware");
 
+function categoryDatabaseError(res, operation, message, error) {
+  const code = typeof error?.code === "string" && /^(?:ER_[A-Z0-9_]+|PROTOCOL_[A-Z0-9_]+|ECONNREFUSED|ETIMEDOUT)$/.test(error.code)
+    ? error.code
+    : "UNKNOWN";
+  console.error("Category database operation failed", { operation, code });
+  return res.status(500).json({ message });
+}
+
 router.get("/", (req, res) => {
   const sql = `
     SELECT 
@@ -16,10 +24,7 @@ router.get("/", (req, res) => {
 
   db.query(sql, (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy danh mục",
-        error: err,
-      });
+      return categoryDatabaseError(res, "list", "Lỗi lấy danh mục", err);
     }
 
     res.json(results);
@@ -36,10 +41,7 @@ router.get("/parents", (req, res) => {
 
   db.query(sql, (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy danh mục cha",
-        error: err,
-      });
+      return categoryDatabaseError(res, "list-parents", "Lỗi lấy danh mục cha", err);
     }
 
     res.json(results);
@@ -53,10 +55,7 @@ router.get("/:slug", (req, res) => {
 
   db.query(sql, [slug], (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy danh mục",
-        error: err,
-      });
+      return categoryDatabaseError(res, "get-by-slug", "Lỗi lấy danh mục", err);
     }
 
     if (results.length === 0) {
@@ -129,7 +128,8 @@ async function saveCategory(req, res) {
     res.json({ message: updating ? "Cập nhật thành công" : "Thêm danh mục thành công" });
   } catch (error) {
     if (connection) await connection.rollback().catch(() => connection.destroy());
-    res.status(500).json(error);
+    return categoryDatabaseError(res, updating ? "update" : "create",
+      updating ? "Lỗi cập nhật danh mục" : "Lỗi thêm danh mục", error);
   } finally {
     connection?.release();
   }
@@ -142,7 +142,7 @@ router.delete("/:id", authenticate, requireAdmin, (req, res) => {
   const { id } = req.params;
 
   db.query("DELETE FROM categories WHERE category_id = ?", [id], (err) => {
-    if (err) return res.status(500).json(err);
+    if (err) return categoryDatabaseError(res, "delete", "Lỗi xóa danh mục", err);
 
     res.json({
       message: "Xóa thành công",
