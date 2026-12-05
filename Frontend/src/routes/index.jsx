@@ -22,6 +22,7 @@ import {
   AdminCategoryPage,
   AdminBrandPage,
   AdminProductPage,
+  AdminProductReviewsPage,
   AdminProductImportPage,
   AdminVariantPage,
   AdminOrderPage,
@@ -58,6 +59,7 @@ export const ROUTERS = {
     BRAND: "brands",
     PRODUCT: "products",
     PRODUCT_IMPORT: "products/import",
+    PRODUCT_REVIEWS: "product-reviews",
     VARIANT: "products/:productId/variants",
     ORDER: "orders",
     USER: "users",
@@ -152,6 +154,10 @@ export const adminRoutes = [
   {
     path: ROUTERS.ADMIN.PRODUCT,
     component: AdminProductPage,
+  },
+  {
+    path: ROUTERS.ADMIN.PRODUCT_REVIEWS,
+    component: AdminProductReviewsPage,
   },
   {
     path: ROUTERS.ADMIN.VARIANT,

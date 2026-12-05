@@ -6,6 +6,7 @@ import Toast from "../../components/toast";
 import ProductGallery from "./ProductGallery";
 import ProductContent from "./ProductContent";
 import RelatedProducts from "./RelatedProducts";
+import ProductReviews from "./ProductReviews";
 import OutlineIcon from "../../components/header/OutlineIcon";
 import WishlistButton from "../../components/wishlistButton";
 import { apiUrl } from "../../config/api";
@@ -351,6 +352,7 @@ function ProductDetail({ slug }) {
       </div>
 
       <ProductContent product={product} sku={currentSku} variant={selectedVariant} />
+      <ProductReviews productId={product.product_id} />
       <RelatedProducts key={product.product_id} productId={product.product_id} showToast={showToast} />
     </div>
   );

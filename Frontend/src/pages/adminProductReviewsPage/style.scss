@@ -1,0 +1,27 @@
+.admin-product-reviews {
+  min-width: 0;
+  h1 { color: var(--primary-dark); }
+  p, .admin-table-wrap, nav { margin-block: 12px; }
+  table { min-width: 800px; }
+  td { overflow-wrap: anywhere; }
+  &__comment {
+    min-width: 13rem;
+    max-width: 26rem;
+    white-space: pre-wrap;
+  }
+  .is-visible { color: var(--primary-dark); font-weight: 600; }
+  nav, &__dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  &__dialog {
+    margin: auto;
+    width: min(32rem, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    padding: 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--surface-color);
+    color: inherit;
+    overflow-wrap: anywhere;
+    &::backdrop { background: rgb(0 0 0 / 45%); }
+    footer { justify-content: end; }
+  }
+}

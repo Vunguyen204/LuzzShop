@@ -16,6 +16,7 @@ export const AdminMenuPage = lazyAdminPage(() => import("../pages/adminMenuPage"
 export const AdminCategoryPage = lazyAdminPage(() => import("../pages/adminCategoryPage"));
 export const AdminBrandPage = lazyAdminPage(() => import("../pages/adminBrandPage"));
 export const AdminProductPage = lazyAdminPage(() => import("../pages/adminProductPage"));
+export const AdminProductReviewsPage = lazyAdminPage(() => import("../pages/adminProductReviewsPage"));
 export const AdminProductImportPage = lazyAdminPage(() => import("../pages/adminProductImportPage"));
 export const AdminVariantPage = lazyAdminPage(() => import("../pages/adminVariantPage"));
 export const AdminOrderPage = lazyAdminPage(() => import("../pages/adminOrderPage"));

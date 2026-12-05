@@ -10,6 +10,7 @@ const navigation = [
   { label: "Tổng quan", items: [overview] },
   { label: "Sản phẩm", items: [
     { to: "/admin/products", label: "Sản phẩm", icon: "package" },
+    { to: "/admin/product-reviews", label: "Đánh giá sản phẩm", icon: "receipt" },
     { to: "/admin/categories", label: "Danh mục", icon: "category" },
     { to: "/admin/brands", label: "Thương hiệu", icon: "quality" },
   ] },
