@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import AdminButton from "../../components/adminButton";
 import ProductImage from "../../components/productImage";
+import OrderShippingBreakdown from "../../components/orderShippingBreakdown";
 import { apiUrl } from "../../config/api";
 import { historicalMoney, nextOrderStatuses } from "./orderDetailValues";
 import { orderStatuses, orderTimestamp } from "./orderListing";
@@ -136,7 +137,8 @@ export default function OrderDetailModal({ id, opener, fallback, onClose, onStat
               <section className="order-editor__panel"><h4>Thanh toán</h4>
                 <dl>
                   <div><dt>Phương thức</dt><dd>{order.payment_method || "—"}</dd></div>
-                  <div><dt>Tổng tiền</dt><dd className="order-editor__amount">{historicalMoney(order.total_amount)}</dd></div>
+                  <OrderShippingBreakdown order={order} money={historicalMoney} />
+                  <div><dt>Tổng thanh toán</dt><dd className="order-editor__amount">{historicalMoney(order.total_amount)}</dd></div>
                 </dl>
               </section>
             </div>

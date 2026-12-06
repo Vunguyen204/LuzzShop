@@ -1,0 +1,36 @@
+.shipping-policy {
+  color: var(--text-color, #1b2921);
+  max-width: 52rem;
+}
+.shipping-policy__heading { margin-bottom: 1.25rem; }
+.shipping-policy__heading h2 { color: #06452b; margin: 0 0 0.4rem; }
+.shipping-policy__heading p { margin: 0; }
+.shipping-policy__panel, .shipping-policy__dialog {
+  border: 1px solid #d8e7dd;
+  border-radius: 12px;
+  background: #fff;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+.shipping-policy__panel fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.shipping-policy__panel legend { font-weight: 700; margin-bottom: 1rem; }
+.shipping-policy__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.shipping-policy__fields label { display: grid; align-content: start; gap: 0.4rem; }
+.shipping-policy__input {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #c5d8cb;
+  border-radius: 8px;
+  padding-inline: 0.75rem;
+}
+.shipping-policy__input:focus-within { outline: 2px solid #006b3c; outline-offset: 2px; }
+.shipping-policy__input input { width: 100%; min-width: 0; border: 0; outline: none; min-height: 2.75rem; font: inherit; }
+.shipping-policy__status { display: flex; align-items: center; gap: 0.65rem; margin-top: 1rem; min-height: 44px; }
+.shipping-policy__status input { accent-color: #006b3c; }
+.shipping-policy__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.65rem; margin-top: 1rem; }
+.shipping-policy__warning { background: #fff6df; color: #67430c; padding: 0.75rem; border-radius: 8px; margin: 0.65rem 0; }
+.shipping-policy__warning p { margin-top: 0; }
+.shipping-policy__error { color: #9c2926; }
+.shipping-policy__dialog { width: min(32rem, calc(100vw - 2rem)); }
+.shipping-policy__dialog::backdrop { background: rgb(10 29 20 / 45%); }
+@media (max-width: 600px) { .shipping-policy__fields { grid-template-columns: 1fr; } }

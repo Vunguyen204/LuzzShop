@@ -1,14 +1,17 @@
-import { useRef, useState } from "react";
-import axios from "axios";
+import { useEffect, useRef, useState } from "react";
+import http from "../../api/http";
 import { Link } from "react-router-dom";
 import Breadcrumb from "../../components/breadcrumb";
 import OutlineIcon from "../../components/header/OutlineIcon";
 import ProductImage from "../../components/productImage";
+import OrderShippingBreakdown from "../../components/orderShippingBreakdown";
 import { apiUrl } from "../../config/api";
 import { addressFields, recipientFrom, useAddressBook } from "../../api/addressBook";
 import { useStoreAccount } from "../../components/header/useStoreAccount";
 import { cartKey, cartSummary, decodeCart } from "../cartPage/cartData";
 import { shippingErrors } from "./shippingValidation";
+import { freeShippingRemaining, shippingError, shippingMoney, voucherIncrease } from "./shippingQuote";
+import { useShippingQuote } from "./useShippingQuote";
 import { orderConfirmation } from "./orderConfirmation";
 import OrderSuccess from "./OrderSuccess";
 import "./style.scss";
@@ -17,7 +20,9 @@ const fields = [
   ...addressFields,
   ["note", "Ghi chú đơn hàng", "textarea", "off"],
 ];
-const money = (value) => Number.isFinite(value) ? `${value.toLocaleString()}đ` : "—";
+function readCart() {
+  try { return decodeCart(localStorage.getItem("cart")); } catch { return []; }
+}
 
 function CheckoutProgress({ complete = false }) {
   const steps = ["Giỏ hàng", "Thanh toán", "Hoàn tất"];
@@ -32,7 +37,10 @@ function CheckoutProgress({ complete = false }) {
   );
 }
 
-function OrderSummary({ items, total, submitting, valid, shippingBlocked, error }) {
+function OrderSummary({ items, quoteState, submitting, valid, domestic, error }) {
+  const { quote, changedFrom, loading, error: quoteError, retry, accept } = quoteState;
+  const remaining = quote ? freeShippingRemaining(quote) : 0;
+  const increase = voucherIncrease(quote);
   return (
     <aside className="order-summary checkout-card" aria-labelledby="checkout-summary-heading">
       <h2 id="checkout-summary-heading">Tóm tắt đơn hàng</h2>
@@ -45,20 +53,44 @@ function OrderSummary({ items, total, submitting, valid, shippingBlocked, error 
                 <h3>{item.product_name}</h3>
                 {item.sku && <p>SKU {item.sku}</p>}
                 {(item.color || item.size) && <p>{[item.color, item.size].filter(Boolean).join(" / ")}</p>}
-                <p>Số lượng {item.quantity} × {money(Number(item.price))}</p>
+                <p>Số lượng {item.quantity}</p>
               </div>
-              <strong>{money(Number(item.price) * Number(item.quantity))}</strong>
             </li>
           ))}
         </ul>
       )}
-      <dl>
-        <div><dt>Tạm tính</dt><dd>{money(total)}</dd></div>
-        <div className="summary-total"><dt>Tổng thanh toán</dt><dd>{money(total)}</dd></div>
-      </dl>
+      {quote && <>
+        <dl>
+          <OrderShippingBreakdown order={quote} />
+          <div className="summary-total"><dt>Tổng thanh toán</dt><dd>{shippingMoney(quote.total_amount)}</dd></div>
+        </dl>
+        <p className="shipping-threshold">
+          Miễn phí vận chuyển từ {shippingMoney(quote.free_shipping_threshold)}.
+          {remaining > 0 && Number(quote.shipping_fee) > 0 && ` Mua thêm ${shippingMoney(remaining)} để được miễn phí.`}
+        </p>
+        {increase > 0 && <p className="checkout-quote-notice" role="status">
+          Voucher làm đơn mất miễn phí vận chuyển. Tổng thanh toán tăng {shippingMoney(increase)} so với khi không dùng mã.
+        </p>}
+      </>}
+      {loading && <p role="status">Đang cập nhật báo giá vận chuyển…</p>}
+      {!quote && !loading && !quoteError && valid && <p role="status">
+        {domestic ? "Hoàn tất thông tin giao hàng để xem báo giá." : "Xác nhận giao hàng tại Việt Nam để xem báo giá."}
+      </p>}
+      {quoteError && <div className="checkout-quote-notice">
+        <p className="checkout-error" role="alert">{quoteError}</p>
+        <button className="shipping-retry" type="button" onClick={retry}>Thử lại báo giá</button>
+      </div>}
+      {changedFrom != null && <div className="checkout-quote-notice">
+        <p role="alert">Báo giá đã thay đổi. Vui lòng xác nhận lại trước khi đặt hàng.</p>
+        {Number(changedFrom) !== Number(quote.total_amount) && <p>
+          Tổng trước đó {shippingMoney(changedFrom)}. Tổng mới {shippingMoney(quote.total_amount)}.
+        </p>}
+        <button className="shipping-retry" type="button" onClick={accept}>Xác nhận báo giá mới</button>
+      </div>}
       {!valid && <p className="checkout-error" role="status">Vui lòng kiểm tra lại giỏ hàng trước khi đặt hàng.</p>}
       {error && <p className="checkout-error" role="alert">{error}</p>}
-      <button className="checkout-submit" type="submit" form="checkout-form" disabled={!valid || submitting || shippingBlocked} aria-busy={submitting}>
+      <button className="checkout-submit" type="submit" form="checkout-form"
+        disabled={!valid || submitting || !quote || changedFrom != null} aria-busy={submitting}>
         {submitting ? "Đang tạo đơn hàng…" : "Đặt hàng"}
       </button>
       <Link to="/cart" className="checkout-back">Quay lại giỏ hàng</Link>
@@ -70,6 +102,10 @@ function Checkout({ user }) {
   const book = useAddressBook(Boolean(user));
   const [choice, setChoice] = useState(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [domestic, setDomestic] = useState(false);
+  const [voucherDraft, setVoucherDraft] = useState("");
+  const [voucherCode, setVoucherCode] = useState("");
+  const customer = Number(user?.role_id) === 2;
   const [draft, setDraft] = useState(() => ({ ...recipientFrom(user), note: "" }));
   const [attempted, setAttempted] = useState(false);
   const [requestError, setRequestError] = useState("");
@@ -77,10 +113,19 @@ function Checkout({ user }) {
   const [completedOrder, setCompletedOrder] = useState(null);
   const [checkoutToken] = useState(() => globalThis.crypto.randomUUID());
   const pending = useRef(false);
-  const [cartItems] = useState(() => {
-    try { return decodeCart(localStorage.getItem("cart")); } catch { return []; }
-  });
-  const { valid: validCart, total } = cartSummary(cartItems);
+  const [cartItems, setCartItems] = useState(readCart);
+  useEffect(() => {
+    const update = (event) => {
+      if (event.type !== "storage" || event.key === "cart" || event.key === null) setCartItems(readCart());
+    };
+    window.addEventListener("storage", update);
+    window.addEventListener("cartUpdated", update);
+    return () => {
+      window.removeEventListener("storage", update);
+      window.removeEventListener("cartUpdated", update);
+    };
+  }, []);
+  const { valid: validCart } = cartSummary(cartItems);
   const valid = validCart && cartItems.length <= 50;
   const saved = choice === "manual" ? null : choice === null
     ? book.items.find((item) => item.is_default)
@@ -88,7 +133,18 @@ function Checkout({ user }) {
   const missingChoice = typeof choice === "number" && !saved && !book.loading && !book.error;
   const shippingBlocked = choice !== "manual" && (book.loading || unavailable || missingChoice || (Boolean(choice) && book.error));
   const formData = saved ? { ...recipientFrom(saved), note: draft.note } : draft;
-  const errors = attempted ? shippingErrors(formData) : {};
+  const fieldErrors = shippingErrors(formData);
+  const errors = attempted ? fieldErrors : {};
+  const payload = {
+    ...(saved ? { address_id: saved.address_id, note: draft.note } : formData),
+    shipping_scope: "VN",
+    ...(customer && voucherCode ? { voucher_code: voucherCode } : {}),
+    items: cartItems.map(({ product_id, variant_id, quantity }) => ({ product_id, variant_id, quantity })),
+  };
+  const quoteInput = valid && !shippingBlocked && domestic && !Object.keys(fieldErrors).length
+    ? JSON.stringify({ payload, recipient: saved ? formData : undefined }) : null;
+  const quoteState = useShippingQuote(quoteInput);
+  const { quote, changedFrom } = quoteState;
 
   function select(next) {
     setChoice(next);
@@ -99,10 +155,10 @@ function Checkout({ user }) {
 
   const handleOrder = async (event) => {
     event.preventDefault();
-    if (pending.current || completedOrder || !valid || shippingBlocked) return;
+    if (pending.current || completedOrder || !quote || changedFrom != null) return;
     setAttempted(true);
     setRequestError("");
-    const [firstError] = Object.keys(shippingErrors(formData));
+    const [firstError] = Object.keys(fieldErrors);
     if (firstError) {
       event.currentTarget.elements.namedItem(firstError)?.focus();
       return;
@@ -111,8 +167,8 @@ function Checkout({ user }) {
     setSubmitting(true);
     const token = localStorage.getItem("token");
     try {
-      const { data } = await axios.post(apiUrl("/api/orders"), {
-        ...(saved ? { address_id: saved.address_id, note: draft.note } : formData), items: cartItems,
+      const { data } = await http.post(apiUrl("/api/orders"), {
+        ...payload, quote_fingerprint: quote.quote_fingerprint,
       }, { headers: { "X-Checkout-Token": checkoutToken } });
       if (localStorage.getItem("token") !== token) return;
       const confirmation = orderConfirmation(data);
@@ -124,12 +180,20 @@ function Checkout({ user }) {
       window.dispatchEvent(new Event("cartUpdated"));
       setCompletedOrder(confirmation);
     } catch (error) {
-      if (saved && error.response?.status === 404) {
+      if (localStorage.getItem("token") !== token) return;
+      const failure = shippingError(error);
+      if (failure.quote) {
+        quoteState.replace(failure.quote, quote.total_amount);
+        return;
+      }
+      if (saved && failure.addressUnavailable) {
         setChoice(saved.address_id);
         setUnavailable(true);
         return;
       }
-      setRequestError(error.response?.data?.message || "Đặt hàng thất bại. Vui lòng thử lại.");
+      const message = failure.message || "Đặt hàng thất bại. Vui lòng thử lại.";
+      if (failure.refreshQuote) quoteState.reject(message);
+      else setRequestError(message);
     } finally {
       pending.current = false;
       setSubmitting(false);
@@ -194,7 +258,9 @@ function Checkout({ user }) {
                         required={required} autoComplete={autoComplete} value={formData[name]}
                         readOnly={required && (Boolean(saved) || shippingBlocked)} aria-invalid={Boolean(errors[name])}
                         aria-describedby={errors[name] ? `shipping-error-${name}` : undefined}
+                        onBlur={() => setAttempted(true)}
                         onChange={(event) => {
+                          setRequestError("");
                           if (required && user && choice === null) setChoice("manual");
                           setDraft({ ...draft, [name]: event.target.value });
                         }} />
@@ -203,7 +269,35 @@ function Checkout({ user }) {
                   );
                 })}
               </div>
+              <label className="checkout-choice checkout-domestic">
+                <input type="checkbox" checked={domestic} onChange={(event) => {
+                  setDomestic(event.target.checked);
+                  setRequestError("");
+                }} />
+                Tôi xác nhận địa chỉ giao hàng tại Việt Nam
+              </label>
             </section>
+            {customer && <section className="checkout-card" aria-labelledby="checkout-voucher">
+              <h2 id="checkout-voucher">Voucher</h2>
+              <label htmlFor="voucher-code">Mã voucher</label>
+              <div className="checkout-voucher-controls">
+                <input id="voucher-code" name="voucher-code" autoComplete="off" maxLength={32} value={voucherDraft}
+                  onChange={(event) => setVoucherDraft(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
+                <button type="button" className="shipping-retry"
+                  disabled={!voucherDraft.trim() || voucherDraft.trim().toUpperCase() === voucherCode}
+                  onClick={() => { setVoucherCode(voucherDraft.trim().toUpperCase()); setRequestError(""); }}>
+                  Áp dụng
+                </button>
+                {voucherCode && <button type="button" className="shipping-retry" onClick={() => {
+                  setVoucherCode(""); setVoucherDraft(""); setRequestError("");
+                }}>Gỡ mã</button>}
+              </div>
+              {voucherCode && <p role="status">{quote?.voucher_code
+                ? `Đã áp dụng ${quote.voucher_code} · giảm ${shippingMoney(quote.discount_amount)}`
+                : `Mã đang chọn ${voucherCode}`}</p>}
+              <small>Lượt dùng voucher không được hoàn khi hủy đơn.</small>
+            </section>}
             <section className="checkout-card" aria-labelledby="payment-heading">
               <h2 id="payment-heading">Phương thức thanh toán</h2>
               <label className="checkout-choice checkout-cod">
@@ -214,8 +308,8 @@ function Checkout({ user }) {
             </section>
           </fieldset>
         </form>
-        <OrderSummary items={cartItems} total={total} submitting={submitting} valid={valid}
-          shippingBlocked={shippingBlocked} error={requestError} />
+        <OrderSummary items={cartItems} quoteState={quoteState} submitting={submitting} valid={valid}
+          domestic={domestic} error={requestError} />
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 30;
-const buckets = new Map();
+const orderBuckets = new Map();
+const quoteBuckets = new Map();
 
-const orderRateLimit = (req, res, next) => {
+const limitOrders = (buckets) => (req, res, next) => {
   const now = Date.now();
   const key = req.ip || req.socket?.remoteAddress || "unknown";
   const current = buckets.get(key);
@@ -22,6 +23,13 @@ const orderRateLimit = (req, res, next) => {
   next();
 };
 
-const resetOrderRateLimitForTests = () => buckets.clear();
+const resetOrderRateLimitForTests = () => {
+  orderBuckets.clear();
+  quoteBuckets.clear();
+};
 
-module.exports = { orderRateLimit, resetOrderRateLimitForTests };
+module.exports = {
+  orderRateLimit: limitOrders(orderBuckets),
+  shippingQuoteRateLimit: limitOrders(quoteBuckets),
+  resetOrderRateLimitForTests,
+};

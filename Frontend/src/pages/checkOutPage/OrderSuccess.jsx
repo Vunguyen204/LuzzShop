@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { orderHistoryPath } from "../../config/accountPaths";
+import OrderShippingBreakdown from "../../components/orderShippingBreakdown";
 
 export default function OrderSuccess({ order, customer }) {
   const heading = useRef(null);
@@ -31,6 +32,7 @@ export default function OrderSuccess({ order, customer }) {
           <button type="button" aria-label="Sao chép mã đơn hàng" onClick={copyCode}>Sao chép</button>
         </dd></div>
         <div><dt>Phương thức thanh toán</dt><dd>COD</dd></div>
+        <OrderShippingBreakdown order={order.breakdown} />
         <div><dt>Thanh toán khi nhận hàng</dt><dd><strong>{order.totalAmount.toLocaleString("vi-VN")}đ</strong></dd></div>
       </dl>
       <p role="status" className="checkout-success__copy-status">{copyStatus}</p>

@@ -20,6 +20,8 @@ export const AdminProductReviewsPage = lazyAdminPage(() => import("../pages/admi
 export const AdminProductImportPage = lazyAdminPage(() => import("../pages/adminProductImportPage"));
 export const AdminVariantPage = lazyAdminPage(() => import("../pages/adminVariantPage"));
 export const AdminOrderPage = lazyAdminPage(() => import("../pages/adminOrderPage"));
+export const AdminShippingPolicyPage = lazyAdminPage(() => import("../pages/adminShippingPolicyPage"));
+export const AdminVoucherPage = lazyAdminPage(() => import("../pages/adminVoucherPage"));
 export const AdminUserPage = lazyAdminPage(() => import("../pages/adminUserPage"));
 export const AdminPaddleSpecsPage = lazyAdminPage(() => import("../pages/adminPaddleSpecsPage"));
 export const AdminPaddleSpecDetailPage = lazyAdminPage(() => import("../pages/adminPaddleSpecDetailPage"));

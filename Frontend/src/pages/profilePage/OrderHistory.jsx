@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import OutlineIcon from "../../components/header/OutlineIcon";
 import ProductImage from "../../components/productImage";
+import OrderShippingBreakdown from "../../components/orderShippingBreakdown";
 import { apiUrl } from "../../config/api";
 
 const statuses = {
@@ -103,7 +104,8 @@ function OrderDetails({ order }) {
       <dl className="order-detail-summary">
         {order.payment_method && <div><dt>Phương thức thanh toán</dt><dd>{order.payment_method === "COD" ? "Thanh toán khi nhận hàng (COD)" : order.payment_method}</dd></div>}
         {order.note && <div><dt>Ghi chú</dt><dd>{order.note}</dd></div>}
-        <div><dt>Tổng giá trị đơn hàng</dt><dd><strong>{formatMoney(order.total_amount)}</strong></dd></div>
+        <OrderShippingBreakdown order={order} money={formatMoney} />
+        <div><dt>Tổng thanh toán</dt><dd><strong>{formatMoney(order.total_amount)}</strong></dd></div>
       </dl>
     </>
   );

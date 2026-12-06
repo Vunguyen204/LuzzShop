@@ -66,6 +66,20 @@
   small { display: block; }
 }
 .shipping-retry { justify-self: start; color: var(--primary-dark); text-decoration: underline; }
+.checkout-domestic { margin-top: 1rem; }
+.checkout-voucher-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .85rem; margin-block: .5rem; }
+.checkout-voucher-controls input { flex: 1 1 10rem; min-width: 0; border: 1px solid var(--border-color); border-radius: 8px; padding: .65rem; min-height: 44px; }
+.checkout-voucher-controls button { min-height: 44px; }
+.checkout-voucher-controls button:disabled { opacity: .55; }
+.shipping-threshold, .checkout-quote-notice {
+  background: #eef8f1;
+  color: #06452b;
+  border-radius: var(--radius-md, 8px);
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.checkout-quote-notice p { margin: 0 0 0.5rem; }
+.checkout-quote-notice button { min-height: 44px; text-align: start; }
 .checkout-choice {
   display: flex;
   align-items: center;

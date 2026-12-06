@@ -9,6 +9,9 @@ require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
 const testDatabase = `luzzshop_it_${process.pid}_${Date.now()}`;
 if (!/^luzzshop_it_\d+_\d+$/.test(testDatabase)) throw new Error("Unsafe test database name");
+const isolatedAddressPort = Number(process.env.LUZZ_ADDRESS_TEST_PORT);
+if (process.env.DB_HOST !== "127.0.0.1" || isolatedAddressPort <= 1024 || isolatedAddressPort === 3306 ||
+    Number(process.env.DB_PORT) !== isolatedAddressPort) throw new Error("Requires isolated MariaDB on loopback");
 
 let adminConnection;
 let db;
@@ -23,6 +26,7 @@ const orderBody = (productId, variantId, quantity, overrides = {}) => ({
   full_name: "Integration Test",
   phone: "0900000000",
   address: "Test address",
+  shipping_scope: "VN",
   payment_method: "CARD",
   total_amount: 1,
   items: [{
@@ -36,12 +40,18 @@ const orderBody = (productId, variantId, quantity, overrides = {}) => ({
 });
 
 const request = async (url, options = {}) => {
+  const { autoQuote = true, ...httpOptions } = options;
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  if (url === "/api/orders" && options.method === "POST" && !headers["X-Checkout-Token"]) {
-    headers["X-Checkout-Token"] = crypto.randomUUID();
+  if (url === "/api/orders" && options.method === "POST") {
+    if (!headers["X-Checkout-Token"]) headers["X-Checkout-Token"] = crypto.randomUUID();
+    const input = JSON.parse(options.body || "{}");
+    if (autoQuote && !Object.hasOwn(input, "quote_fingerprint")) {
+      const quote = await request("/api/orders/shipping-quote", { ...httpOptions, headers });
+      if (quote.status === 200) httpOptions.body = JSON.stringify({ ...input, quote_fingerprint: quote.body.quote_fingerprint });
+    }
   }
   const response = await fetch(`${baseUrl}${url}`, {
-    ...options,
+    ...httpOptions,
     headers,
   });
   const text = await response.text();
@@ -73,6 +83,8 @@ before(async () => {
   process.env.JWT_SECRET = "integration-test-secret-not-for-production";
 
   db = require("../config/db").promise();
+  const [[target]] = await db.query("SELECT DATABASE() AS name, @@port AS port");
+  assert.deepEqual(target, { name: testDatabase, port: isolatedAddressPort });
   const schema = [
     `CREATE TABLE roles (
       role_id INT PRIMARY KEY,
@@ -146,6 +158,40 @@ before(async () => {
   ];
   for (const statement of schema) await db.query(statement);
 
+  const shippingMigration = async (direction) => {
+    const sql = await readFile(path.join(__dirname, "..", "..", "Database", "migrations",
+      `014_add_shipping_policy.${direction}.sql`), "utf8");
+    for (const statement of sql.split(";").map((part) => part.trim()).filter(Boolean)) {
+      await db.query(statement);
+    }
+  };
+  await db.query(`INSERT INTO orders (total_amount,full_name,phone,status,shipping_address,payment_method)
+    VALUES (123.45,'Legacy fixture','0900000000','Completed','Legacy address','COD')`);
+  const [beforeShipping] = await db.query("SELECT * FROM orders");
+  const [beforeShippingDDL] = await db.query("SHOW CREATE TABLE orders");
+  await shippingMigration("up");
+  const [[legacy]] = await db.query("SELECT subtotal, discount_amount, shipping_fee, shipping_scope, shipping_policy_version, total_amount FROM orders");
+  assert.deepEqual(legacy, { subtotal: null, discount_amount: null, shipping_fee: null, shipping_scope: null,
+    shipping_policy_version: null, total_amount: "123.45" });
+  await assert.rejects(db.query("UPDATE orders SET shipping_fee=0"), { errno: 4025 });
+  await assert.rejects(db.query("INSERT INTO shipping_policy (policy_id,flat_fee,free_shipping_threshold,is_active) VALUES (2,0,0,1)"), { errno: 4025 });
+  await shippingMigration("down");
+  assert.deepEqual((await db.query("SELECT * FROM orders"))[0], beforeShipping);
+  assert.deepEqual((await db.query("SHOW CREATE TABLE orders"))[0], beforeShippingDDL);
+  await shippingMigration("up");
+  const voucherMigration = async (direction) => {
+    const sql = await readFile(path.join(__dirname, "..", "..", "Database", "migrations", `015_add_order_vouchers.${direction}.sql`), "utf8");
+    for (const statement of sql.split(";").map((part) => part.trim()).filter(Boolean)) await db.query(statement);
+  };
+  const oldOrders = (await db.query("SELECT * FROM orders"))[0];
+  await voucherMigration("up");
+  const [[oldVoucher]] = await db.query("SELECT voucher_code, voucher_version FROM orders");
+  assert.deepEqual(oldVoucher, { voucher_code: null, voucher_version: null });
+  await voucherMigration("down");
+  assert.deepEqual((await db.query("SELECT * FROM orders"))[0], oldOrders);
+  await voucherMigration("up");
+  await db.query("DELETE FROM orders WHERE order_id = ?", [beforeShipping[0].order_id]);
+
   await db.query("INSERT INTO roles VALUES (1, 'Admin'), (2, 'User')");
   await db.query(
     `INSERT INTO users (user_id, full_name, email, password, role_id) VALUES
@@ -213,10 +259,10 @@ test("guest COD order uses database price and keeps user_id null", async () => {
     body: JSON.stringify(orderBody(101, 201, 2)),
   });
   assert.equal(result.status, 200);
-  assert.equal(Number(result.body.total_amount), 250001.1);
+  assert.equal(Number(result.body.total_amount), 280001.1);
   const [orders] = await db.query("SELECT user_id, total_amount, payment_method FROM orders WHERE order_id = ?", [result.body.order_id]);
   assert.equal(orders[0].user_id, null);
-  assert.equal(Number(orders[0].total_amount), 250001.1);
+  assert.equal(Number(orders[0].total_amount), 280001.1);
   assert.equal(orders[0].payment_method, "COD");
   const [details] = await db.query("SELECT product_name, price, subtotal FROM order_details WHERE order_id = ?", [result.body.order_id]);
   assert.equal(details[0].product_name, "Guest Product");
@@ -453,7 +499,6 @@ test("checkout rate limit rejects excessive create-order requests", async () => 
 });
 
 const addressPath = "/api/me/addresses";
-const isolatedAddressPort = Number(process.env.LUZZ_ADDRESS_TEST_PORT);
 const addressTestOptions = { skip: !isolatedAddressPort ? "Requires an isolated MariaDB instance" : false };
 const savedRecipient = { full_name: "Recipient fixture", phone: "0900000001", address: "42 Fixture address" };
 const addressRequest = (method, token, id = "", data) => request(addressPath + id, {
@@ -659,4 +704,296 @@ test("account lock revokes sessions and serializes with promotion and in-flight 
   assert.equal((await checkout).status, 401);
   assert.deepEqual(await checkoutState(), baseline);
   assert.deepEqual(await preserved(), dataBefore);
+});
+
+const quoteFor = (body, headers = {}) => request("/api/orders/shipping-quote", {
+  method: "POST", headers, body: JSON.stringify(body),
+});
+const placeWithQuote = (body, fingerprint, key = crypto.randomUUID()) => request("/api/orders", {
+  method: "POST", autoQuote: false, headers: { "X-Checkout-Token": key },
+  body: JSON.stringify({ ...body, quote_fingerprint: fingerprint }),
+});
+const policyPath = "/api/admin/shipping-policy";
+const policyRequest = (body, token = adminToken) => request(policyPath, {
+  method: body ? "PUT" : "GET", headers: token ? auth(token) : {},
+  ...(body ? { body: JSON.stringify(body) } : {}),
+});
+
+test("shipping quotes apply the configured threshold at 2999999, 3000000 and 3000001 VND", async () => {
+  require("../middleware/orderRateLimit").resetOrderRateLimitForTests();
+  const body = orderBody(101, 201, 1, { shipping_fee: 0, discount_amount: 999999, subtotal: 1 });
+  const baseline = await checkoutState();
+  try {
+    for (const [subtotal, fee] of [[2999999, 30000], [3000000, 0], [3000001, 0]]) {
+      await db.execute("UPDATE products SET price = ? WHERE product_id = 101", [subtotal]);
+      const quote = await quoteFor(body);
+      assert.equal(quote.status, 200);
+      assert.equal(quote.body.subtotal, subtotal.toFixed(2));
+      assert.equal(quote.body.discount_amount, "0.00");
+      assert.equal(quote.body.shipping_fee, fee.toFixed(2));
+      assert.equal(quote.body.total_amount, (subtotal + fee).toFixed(2));
+      assert.equal(quote.body.free_shipping_threshold, "3000000.00");
+      assert.match(quote.body.quote_fingerprint, /^[a-f0-9]{64}$/);
+      assert.notEqual((await quoteFor({ ...body, address: "Different test address" })).body.quote_fingerprint,
+        quote.body.quote_fingerprint);
+    }
+    assert.equal((await quoteFor({ ...body, shipping_scope: "US" })).status, 400);
+    assert.equal((await placeWithQuote({ ...body, shipping_scope: "US" }, "bad")).status, 400);
+    assert.deepEqual(await checkoutState(), baseline);
+  } finally {
+    await db.query("UPDATE products SET price = 125000.55 WHERE product_id = 101");
+  }
+});
+
+test("policy API protects writes, rejects stale changes and preserves committed quotes", async () => {
+  await db.query("INSERT INTO product_variants (variant_id, product_id, stock) VALUES (211,101,2)");
+  const initial = (await policyRequest()).body;
+  const settings = { flat_fee: 0, free_shipping_threshold: 3000000, is_active: true, expected_version: initial.version };
+  assert.equal((await policyRequest(undefined, null)).status, 401);
+  assert.equal((await policyRequest(undefined, userToken)).status, 403);
+  assert.equal((await policyRequest(settings, userToken)).status, 403);
+  assert.equal((await policyRequest({ ...settings, flat_fee: 0.25 })).status, 400);
+  assert.equal((await policyRequest({ ...settings, version: 2 })).status, 400);
+  const body = orderBody(101, 211, 1);
+  const old = (await quoteFor(body)).body;
+  const baseline = await checkoutState();
+  const changed = await policyRequest(settings);
+  assert.equal(changed.status, 200);
+  assert.equal(changed.body.version, initial.version + 1);
+  assert.equal((await policyRequest(settings)).body.version, changed.body.version);
+  assert.equal((await policyRequest({ ...settings, flat_fee: 25000 })).status, 409);
+  const key = crypto.randomUUID();
+  for (const fingerprint of [undefined, "invalid", old.quote_fingerprint]) {
+    const stale = await placeWithQuote(body, fingerprint, key);
+    assert.equal(stale.status, 409);
+    assert.equal(stale.body.code, "SHIPPING_QUOTE_CHANGED");
+    assert.equal(stale.body.quote.shipping_fee, "0.00");
+    assert.deepEqual(await checkoutState(), baseline);
+  }
+  const current = (await quoteFor(body)).body;
+  await db.query("UPDATE products SET price = 125001.55 WHERE product_id = 101");
+  const changedPrice = await placeWithQuote(body, current.quote_fingerprint, key);
+  assert.equal(changedPrice.status, 409);
+  assert.equal(changedPrice.body.quote.subtotal, "125001.55");
+  assert.deepEqual(await checkoutState(), baseline);
+  const order = await placeWithQuote(body, changedPrice.body.quote.quote_fingerprint, key);
+  assert.equal(order.status, 200);
+  assert.equal(order.body.total_amount, "125001.55");
+  const committed = await checkoutState();
+  try {
+    const disabled = await policyRequest({ ...settings, is_active: false, expected_version: changed.body.version });
+    assert.equal(disabled.status, 200);
+    assert.equal((await quoteFor(body)).status, 503);
+    assert.equal((await placeWithQuote(body, current.quote_fingerprint)).status, 503);
+    const replay = await placeWithQuote({}, undefined, key);
+    assert.equal(replay.status, 200);
+    assert.equal(replay.body.duplicate, true);
+    assert.equal(replay.body.total_amount, order.body.total_amount);
+    assert.equal(replay.body.shipping_policy_version, order.body.shipping_policy_version);
+    await db.query("DELETE FROM shipping_policy WHERE policy_id = 1");
+    assert.equal((await quoteFor(body)).status, 503);
+    assert.equal((await placeWithQuote(body, current.quote_fingerprint)).status, 503);
+    assert.deepEqual(await checkoutState(), committed);
+  } finally {
+    await db.query("UPDATE products SET price = 125000.55 WHERE product_id = 101");
+    await db.query("DELETE FROM shipping_policy WHERE policy_id = 1");
+    await db.query("INSERT INTO shipping_policy (policy_id,flat_fee,free_shipping_threshold,is_active,version) VALUES (1,30000,3000000,1,100)");
+  }
+});
+
+test("admin policy update during Checkout is detected after the inventory lock clears", async () => {
+  const body = orderBody(104, 204, 1);
+  const quoted = await quoteFor(body);
+  assert.equal(quoted.status, 200);
+  const quote = quoted.body;
+  const baseline = await checkoutState();
+  const blocker = await db.getConnection();
+  let checkout;
+  try {
+    await blocker.beginTransaction();
+    await blocker.query("UPDATE product_variants SET stock = stock WHERE variant_id=204");
+    checkout = placeWithQuote(body, quote.quote_fingerprint);
+    const early = await Promise.race([checkout, new Promise((resolve) => setTimeout(resolve, 150))]);
+    assert.equal(early, undefined, "Checkout must remain pending while the inventory row is locked");
+    const change = await policyRequest({ flat_fee: 35000, free_shipping_threshold: 3000000,
+      is_active: true, expected_version: quote.shipping_policy_version });
+    assert.equal(change.status, 200);
+    await blocker.commit();
+  } finally {
+    await blocker.rollback();
+    blocker.release();
+  }
+  const stale = await checkout;
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body.quote.shipping_fee, "35000.00");
+  assert.deepEqual(await checkoutState(), baseline);
+});
+
+test("concurrent Admin writes do not overwrite the winning policy and an insert failure rolls back Checkout", async () => {
+  const current = (await policyRequest()).body;
+  const update = { free_shipping_threshold: 2999999, is_active: true, expected_version: current.version };
+  const writes = await Promise.all([policyRequest({ ...update, flat_fee: 41000 }), policyRequest({ ...update, flat_fee: 42000 })]);
+  assert.deepEqual(writes.map(({ status }) => status).sort(), [200, 409]);
+  const winner = writes.find(({ status }) => status === 200).body;
+  assert.equal(winner.version, current.version + 1);
+  const body = orderBody(104, 204, 1);
+  const quote = await quoteFor(body);
+  assert.equal(quote.status, 200);
+  assert.equal(quote.body.free_shipping_threshold, "2999999.00");
+  assert.equal(quote.body.shipping_fee, winner.flat_fee);
+  const baseline = await checkoutState();
+  await db.query(`CREATE TRIGGER reject_shipping_detail BEFORE INSERT ON order_details FOR EACH ROW
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Fixture rollback'`);
+  try {
+    const failed = await placeWithQuote(body, quote.body.quote_fingerprint);
+    assert.equal(failed.status, 500);
+    assert.deepEqual(Object.keys(failed.body), ["message"]);
+    assert.doesNotMatch(failed.body.message, /Fixture rollback/);
+    assert.deepEqual(await checkoutState(), baseline);
+  } finally {
+    await db.query("DROP TRIGGER reject_shipping_detail");
+  }
+});
+
+const voucherPath = "/api/admin/vouchers";
+const voucherSettings = (overrides = {}) => ({
+  code: "SALE-TEST", discount_type: "fixed", discount_value: 10000, minimum_subtotal: 0,
+  maximum_discount: null, starts_at: "2000-01-01T00:00:00Z", ends_at: "2099-01-01T00:00:00Z",
+  is_active: true, total_limit: null, per_customer_limit: null, ...overrides,
+});
+const voucherWrite = (settings, id, token = adminToken) => request(voucherPath + (id ? "/" + id : ""), {
+  method: id ? "PUT" : "POST", headers: auth(token), body: JSON.stringify(settings),
+});
+const voucherOrder = (body, quote, token, key = crypto.randomUUID()) => request("/api/orders", {
+  method: "POST", headers: { ...auth(token), "X-Checkout-Token": key }, autoQuote: false,
+  body: JSON.stringify({ ...body, quote_fingerprint: quote.quote_fingerprint }),
+});
+
+test("voucher policy, whole VND rounding and loss of free shipping", async () => {
+  require("../middleware/orderRateLimit").resetOrderRateLimitForTests();
+  await db.query("UPDATE shipping_policy SET flat_fee=30000,free_shipping_threshold=3000000,is_active=1");
+  await db.query("UPDATE products SET price=3000000 WHERE product_id=104");
+  const fixed = voucherSettings();
+  assert.equal((await voucherWrite(fixed, null, userToken)).status, 403);
+  assert.equal((await voucherWrite(fixed)).status, 201);
+  assert.equal((await voucherWrite({ ...fixed, code: " sale-test " })).status, 409);
+  assert.equal((await voucherWrite({ ...fixed, code: "ſALE" })).status, 400);
+  const token = auth(userToken);
+  const body = orderBody(104, 204, 1, { voucher_code: " sale-test ", discount_amount: 100000, total_amount: 1 });
+  const guest = await quoteFor(body);
+  assert.equal(guest.body.code, "VOUCHER_CUSTOMER_REQUIRED");
+  const quote = await quoteFor(body, token);
+  assert.equal(quote.status, 200);
+  assert.equal(quote.body.voucher_code, "SALE-TEST");
+  assert.equal(quote.body.total_amount, "3020000.00");
+  assert.equal(quote.body.total_without_voucher, "3000000.00");
+  assert.equal(quote.body.loses_free_shipping, true);
+  const percent = voucherSettings({ code: "PCT", discount_type: "percentage", discount_value: 17, maximum_discount: 100 });
+  const created = (await voucherWrite(percent)).body;
+  await db.query("UPDATE products SET price=125.99 WHERE product_id=104");
+  const pctBody = { ...body, voucher_code: "PCT" };
+  assert.equal((await quoteFor(pctBody, token)).body.discount_amount, "21.00");
+  const capped = await voucherWrite({ ...percent, maximum_discount: 10, expected_version: created.version }, created.voucher_id);
+  assert.equal(capped.status, 200);
+  assert.equal((await quoteFor(pctBody, token)).body.discount_amount, "10.00");
+  assert.equal((await quoteFor(body, token)).body.discount_amount, "125.00");
+  assert.equal((await voucherWrite({ ...percent, minimum_subtotal: 126, expected_version: capped.body.version }, created.voucher_id)).status, 200);
+  assert.equal((await quoteFor(pctBody, token)).body.code, "VOUCHER_UNAVAILABLE");
+  assert.equal((await voucherWrite({ ...fixed, code: "FUTURE", starts_at: "2098-01-01T00:00:00Z" })).status, 201);
+  assert.equal((await quoteFor({ ...body, voucher_code: "FUTURE" }, token)).status, 422);
+  assert.equal((await voucherWrite({ ...fixed, code: "EXPIRED", ends_at: "2001-01-01T00:00:00Z" })).status, 201);
+  assert.equal((await quoteFor({ ...body, voucher_code: "EXPIRED" }, token)).status, 422);
+});
+
+test("voucher last-use race, policy versions, replay, cancellation and rollback", async () => {
+  require("../middleware/orderRateLimit").resetOrderRateLimitForTests();
+  // The earlier address fixture deletes user 3. Create another customer for the last-use race.
+  await db.query("INSERT INTO users (user_id,full_name,email,password,role_id) VALUES (20,'Voucher fixture','voucher@example.test','unused',2)");
+  await db.query("INSERT INTO product_variants (variant_id,product_id,stock) VALUES (212,101,3)");
+  const second = jwt.sign({ id: 20, session_version: 0 }, process.env.JWT_SECRET);
+  const config = voucherSettings({ code: "LAST-ONE", total_limit: 1, per_customer_limit: 1 });
+  const created = await voucherWrite(config);
+  assert.equal(created.status, 201);
+  const v = created.body;
+  const body = orderBody(104, 204, 1, { voucher_code: config.code });
+  const otherBody = orderBody(101, 212, 1, { voucher_code: config.code });
+  const first = (await quoteFor(body, auth(userToken))).body;
+  const update = await voucherWrite({ ...config, discount_value: 20, expected_version: v.version }, v.voucher_id);
+  assert.equal(update.status, 200);
+  assert.equal((await voucherWrite({ ...config, expected_version: v.version }, v.voucher_id)).status, 409);
+  assert.equal((await voucherOrder(body, first, userToken)).status, 409);
+  const key = crypto.randomUUID();
+  const keys = [key, crypto.randomUUID()];
+  const [a, b] = await Promise.all([quoteFor(body, auth(userToken)), quoteFor(otherBody, auth(second))]);
+  assert.equal(a.status, 200);
+  assert.equal(b.status, 200);
+  const outcomes = await Promise.all([voucherOrder(body, a.body, userToken, keys[0]), voucherOrder(otherBody, b.body, second, keys[1])]);
+  const statuses = outcomes.map((r) => r.status).sort();
+  assert.deepEqual(statuses, [200, 422]);
+  const winner = outcomes[0].status === 200 ? userToken : second;
+  const order = outcomes.find((r) => r.status === 200).body;
+  const [[{ count }]] = await db.query("SELECT COUNT(*) AS count FROM voucher_redemptions WHERE voucher_id=?", [v.voucher_id]);
+  assert.equal(count, 1);
+  assert.equal((await quoteFor(body, auth(winner))).status, 422);
+  assert.equal((await voucherWrite({ ...config, code: "RENAMED", expected_version: update.body.version }, v.voucher_id)).status, 409);
+  const expanded = await voucherWrite({ ...config, discount_value: 20, total_limit: 3, expected_version: update.body.version }, v.voucher_id);
+  assert.equal(expanded.status, 200);
+  assert.equal((await quoteFor(body, auth(winner))).status, 422);
+  assert.equal((await quoteFor(body, auth(winner === userToken ? second : userToken))).status, 200);
+  const disabled = await voucherWrite({ ...config, discount_value: 20, is_active: false, expected_version: expanded.body.version }, v.voucher_id);
+  assert.equal(disabled.status, 200);
+  assert.equal((await voucherOrder(body, a.body, winner, keys[outcomes[0].status === 200 ? 0 : 1])).body.duplicate, true);
+  assert.equal((await request("/api/orders/" + order.order_id + "/cancel", { method: "PATCH", headers: auth(winner) })).status, 200);
+  assert.equal((await db.query("SELECT COUNT(*) AS count FROM voucher_redemptions WHERE voucher_id=?", [v.voucher_id]))[0][0].count, 1);
+  await assert.rejects(db.execute("DELETE FROM orders WHERE order_id=?", [order.order_id]), { errno: 1451 });
+  await assert.rejects(db.execute("DELETE FROM vouchers WHERE voucher_id=?", [v.voucher_id]), { errno: 1451 });
+  await assert.rejects(db.execute("DELETE FROM users WHERE user_id=(SELECT user_id FROM voucher_redemptions WHERE order_id=?)",
+    [order.order_id]), { errno: 1451 });
+
+  const rollback = voucherSettings({code:"ROLLBACK"});
+  assert.equal((await voucherWrite(rollback)).status, 201);
+  const rollbackBody = { ...body, voucher_code: rollback.code };
+  const quote = (await quoteFor(rollbackBody, auth(userToken))).body;
+  const state = await checkoutState();
+  await db.query("CREATE TRIGGER reject_redemption BEFORE INSERT ON voucher_redemptions FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Fixture'");
+  try {
+    assert.equal((await voucherOrder(rollbackBody, quote, userToken)).status, 500);
+    assert.deepEqual(await checkoutState(), state);
+  } finally {
+    await db.query("DROP TRIGGER reject_redemption");
+  }
+});
+
+test("Checkout reads Admin voucher edits made during the inventory wait and rejects expired quotes", async () => {
+  require("../middleware/orderRateLimit").resetOrderRateLimitForTests();
+  const config = voucherSettings({ code: "EDIT-RACE" });
+  const { body: voucher } = await voucherWrite(config);
+  const body = orderBody(104, 204, 1, { voucher_code: config.code });
+  const quote = await quoteFor(body, auth(userToken));
+  assert.equal(quote.status, 200);
+  const baseline = await checkoutState();
+  const blocker = await db.getConnection();
+  let checkout;
+  try {
+    await blocker.beginTransaction();
+    await blocker.query("UPDATE product_variants SET stock=stock WHERE variant_id=204");
+    checkout = voucherOrder(body, quote.body, userToken);
+    assert.equal(await Promise.race([checkout, new Promise((resolve) => setTimeout(resolve, 120))]), undefined);
+    const changed = await voucherWrite({ ...config, discount_value: 12, expected_version: voucher.version }, voucher.voucher_id);
+    assert.equal(changed.status, 200);
+    await blocker.commit();
+  } finally {
+    await blocker.rollback();
+    blocker.release();
+  }
+  const stale = await checkout;
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body.quote.discount_amount, "12.00");
+  const expired = await voucherWrite({ ...config, ends_at: "2001-01-01T00:00:00Z",
+    expected_version: stale.body.quote.voucher_version }, voucher.voucher_id);
+  assert.equal(expired.status, 200);
+  const denied = await voucherOrder(body, stale.body.quote, userToken);
+  assert.equal(denied.status, 422);
+  assert.equal(denied.body.code, "VOUCHER_UNAVAILABLE");
+  assert.deepEqual(await checkoutState(), baseline);
 });

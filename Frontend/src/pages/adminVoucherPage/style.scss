@@ -1,0 +1,13 @@
+.voucher-admin { min-width: 0; }
+.voucher-admin .admin-table-wrap { overflow-x: auto; }
+.voucher-admin table { min-width: 770px; }
+.voucher-editor { width: min(42rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; }
+.voucher-editor fieldset { border: 0; padding: 0; margin: .8rem 0; min-width: 0; }
+.voucher-editor__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: .75rem; }
+.voucher-editor__fields label { display: grid; min-width: 0; gap: .25rem; align-content: start; }
+.voucher-editor__fields input, .voucher-editor__fields select {
+  width: 100%; min-width: 0; min-height: 44px; border: 1px solid #c5d8cb; border-radius: 8px;
+  padding: .4rem .65rem; font: inherit; background: #fff;
+}
+.voucher-editor__fields :focus-visible { outline: 2px solid #006b3c; outline-offset: 2px; }
+@media (max-width: 580px) { .voucher-editor__fields { grid-template-columns: 1fr; } }
