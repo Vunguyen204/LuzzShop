@@ -21,7 +21,7 @@ const PaddleRadarChart = ({ scores = {} }) => {
   return (
     <figure className="paddle-radar" aria-label="Biểu đồ Radar sáu đặc tính vợt">
       <svg viewBox="0 0 280 280" role="img">
-        <title>{complete ? "Biểu đồ Radar đủ sáu đặc tính" : `Radar có ${available} trên 6 đặc tính`}</title>
+        <title>{complete ? "Bản xem trước Radar có điểm ở sáu trục" : `Radar có ${available} trên 6 đặc tính`}</title>
         {[20, 40, 60, 80, 100].map((level) => (
           <polygon key={level} className="paddle-radar__grid" points={RADAR_AXES.map((_, index) => point(index, level).join(",")).join(" ")} />
         ))}
@@ -41,8 +41,8 @@ const PaddleRadarChart = ({ scores = {} }) => {
         })}
       </svg>
       <figcaption>
-        <strong>{available}/6 đặc tính có dữ liệu</strong>
-        <span>{complete ? "Radar v1.1 đầy đủ" : `${EMPTY_VALUE_LABEL} không được quy đổi thành 0`}</span>
+        <strong>{available}/6 trục có điểm trong bản xem trước</strong>
+        <span>{complete ? "Độ phủ bằng chứng và trạng thái sẵn sàng được tính riêng" : `${EMPTY_VALUE_LABEL}. Trục thiếu điểm được để trống`}</span>
       </figcaption>
     </figure>
   );

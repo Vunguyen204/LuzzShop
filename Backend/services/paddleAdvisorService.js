@@ -1,3 +1,4 @@
+const { configuredGroq } = require("../providers/configuredGroq");
 const finderService = require("./paddleFinderService");
 const { ADVISOR_CONFIG } = require("../config/paddleAdvisorConfig");
 const { buildClaimCatalog } = require("./paddleAdvisorClaimCatalog");
@@ -20,6 +21,7 @@ const defaultCircuit = new AdvisorCircuitBreaker(ADVISOR_CONFIG.circuit);
 const defaultBudget = new AdvisorBudgetGuard(ADVISOR_CONFIG.budget);
 
 const configuredProvider = () => {
+  if (ADVISOR_CONFIG.provider === "groq") return configuredGroq();
   const safeEnvironment = ["test", "development"].includes(process.env.NODE_ENV);
   if (ADVISOR_CONFIG.provider === "mock" && ADVISOR_CONFIG.allowMock && safeEnvironment) return new MockAIProvider();
   if (ADVISOR_CONFIG.provider === "ollama" && ADVISOR_CONFIG.ollama.enabled) return new OllamaIntentProvider(ADVISOR_CONFIG.ollama);
@@ -80,8 +82,8 @@ const createAdvisorService = ({
         if (!result || !allowedIntents.has(result.intent) || typeof result.clarification_required !== "boolean") {
           throw new AIProviderError("INVALID_OUTPUT", "Intent output không hợp lệ");
         }
-        routed = { resolved: true, intent: result.intent, clarification_required: result.clarification_required, source: "OLLAMA" };
-        usage = result.usage || null; providerMode = provider instanceof MockAIProvider ? "MOCK_INTENT" : "OLLAMA_INTENT"; circuit.success();
+        routed = { resolved: true, intent: result.intent, clarification_required: result.clarification_required, source: provider.type || "OLLAMA" };
+        usage = result.usage || null; providerMode = provider.type === "GROQ" ? "GROQ_INTENT" : provider instanceof MockAIProvider ? "MOCK_INTENT" : "OLLAMA_INTENT"; circuit.success();
       } catch (error) {
         const circuitFailure = error instanceof AIProviderError ? error.countsForCircuit : true;
         if (circuitFailure) circuit.failure(); else circuit.releaseProbe();

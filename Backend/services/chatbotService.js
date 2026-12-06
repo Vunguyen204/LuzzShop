@@ -1,3 +1,4 @@
+const { configuredGroq } = require("../providers/configuredGroq");
 const finderService = require("./paddleFinderService");
 const { createAdvisorService } = require("./paddleAdvisorService");
 const { ADVISOR_CONFIG } = require("../config/paddleAdvisorConfig");
@@ -17,7 +18,8 @@ class ChatbotServiceError extends Error {
 }
 
 const defaultStore = new ChatbotSessionStore(CHATBOT_CONFIG.session);
-const defaultProvider = CHATBOT_CONFIG.ollamaEnabled && ADVISOR_CONFIG.ollama.enabled
+const defaultProvider = ADVISOR_CONFIG.provider === "groq" ? configuredGroq()
+  : CHATBOT_CONFIG.ollamaEnabled && ADVISOR_CONFIG.ollama.enabled
   ? new OllamaIntentProvider(ADVISOR_CONFIG.ollama) : null;
 const safeSuggested = (id, text) => ({ id, text });
 const fallbackObject = (reason) => ({ reason, retryable: false });
@@ -35,7 +37,8 @@ const createChatbotService = ({
     intent, reply: { text: "", format: "PLAIN_TEXT" }, products: [], suggested_questions: [],
     recommendation: { context_fingerprint: null, algorithm_version: null, product_ids: [] },
     references: { claim_ids: [], product_ids: [], evidence_ids: [] }, mode,
-    provider: { type: mode === "LOCAL_AI" ? "OLLAMA" : "NONE", model: mode === "LOCAL_AI" ? ADVISOR_CONFIG.ollama.model : null },
+    provider: { type: mode === "CLOUD_AI" ? "GROQ" : mode === "LOCAL_AI" ? "OLLAMA" : "NONE",
+      model: mode === "CLOUD_AI" ? intentProvider.model : mode === "LOCAL_AI" ? ADVISOR_CONFIG.ollama.model : null },
     fallback: null, limitations: [],
   });
 
@@ -44,12 +47,12 @@ const createChatbotService = ({
     if (routed.resolved || catalogMatches.length) {
       return { intent: routed.resolved ? routed.intent : "PRODUCT_SEARCH", mode: "DETERMINISTIC", fallback: null };
     }
-    if (!config.ollamaEnabled || !intentProvider) return { intent: "CLARIFICATION", mode: "DETERMINISTIC", fallback: null };
+    if (!intentProvider || (!config.ollamaEnabled && intentProvider.type !== "GROQ")) return { intent: "CLARIFICATION", mode: "DETERMINISTIC", fallback: null };
     try {
       const result = await intentProvider.classifyIntent({ question: message }, { signal: AbortSignal.timeout(ADVISOR_CONFIG.limits.providerTimeoutMs) });
       const mapped = ADVISOR_TO_CHATBOT[result.intent];
       if (!mapped || result.clarification_required) return { intent: "CLARIFICATION", mode: "TEMPLATE_FALLBACK", fallback: "CLARIFICATION_REQUIRED" };
-      return { intent: mapped, mode: "LOCAL_AI", fallback: null };
+      return { intent: mapped, mode: intentProvider.type === "GROQ" ? "CLOUD_AI" : "LOCAL_AI", fallback: null };
     } catch (error) { return { intent: "CLARIFICATION", mode: "TEMPLATE_FALLBACK", fallback: error.code || "LOCAL_PROVIDER_UNAVAILABLE" }; }
   };
 
