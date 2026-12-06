@@ -31,6 +31,7 @@ import {
   AdminShippingPolicyPage,
   AdminVoucherPage,
   AdminInventoryPage,
+  AdminRevenuePage,
   AdminUserPage,
   AdminPaddleSpecsPage,
   AdminPaddleSpecDetailPage,
@@ -72,6 +73,7 @@ export const ROUTERS = {
     SHIPPING_POLICY: "shipping-policy",
     VOUCHERS: "vouchers",
     INVENTORY: "inventory",
+    REVENUE: "revenue",
     USER: "users",
     PADDLE_SPECS: "paddle-specs",
     PADDLE_SPEC_DETAIL: "paddle-specs/:productId",
@@ -189,6 +191,7 @@ export const adminRoutes = [
   },
   { path: ROUTERS.ADMIN.VOUCHERS, component: AdminVoucherPage },
   { path: ROUTERS.ADMIN.INVENTORY, component: AdminInventoryPage },
+  { path: ROUTERS.ADMIN.REVENUE, component: AdminRevenuePage },
   {
     path: ROUTERS.ADMIN.USER,
     component: AdminUserPage,

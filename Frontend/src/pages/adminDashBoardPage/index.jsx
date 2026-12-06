@@ -3,12 +3,12 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import OutlineIcon from "../../components/header/OutlineIcon";
 import { useStoreAccount } from "../../components/header/useStoreAccount";
+import RevenueChart from "../../components/revenueChart";
 import { apiUrl } from "../../config/api";
 import "./style.scss";
 
 const numbers = new Intl.NumberFormat("vi-VN");
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
-const compact = new Intl.NumberFormat("vi-VN", { notation: "compact", compactDisplay: "long", maximumFractionDigits: 1 });
 const dates = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 const kpis = [
   ["totalProducts", "Sản phẩm", "package", numbers],
@@ -23,7 +23,6 @@ const statuses = {
   Completed: ["Hoàn thành", "completed"],
   Cancelled: ["Đã hủy", "cancelled"],
 };
-const monthLabel = ({ month, year }) => `${String(month).padStart(2, "0")}/${year}`;
 const loading = { status: "loading" };
 
 function useDashboardData(path) {
@@ -51,46 +50,6 @@ function LoadError({ message, retry }) {
     <p role="alert">{message}</p>
     <button type="button" className="dashboard-action" onClick={retry}>Thử lại</button>
   </div>;
-}
-
-function RevenueChart({ rows }) {
-  const [point, setPoint] = useState(null);
-  const top = Math.max(4, ...rows.map(({ revenue }) => Number(revenue)));
-  const step = Math.ceil(top / 4);
-  const limit = step * 4;
-  return (
-    <div className="dashboard-chart">
-      <div className="dashboard-chart__caption">
-        <span>Doanh thu (₫)</span>
-        {point && <span className="dashboard-chart__tooltip">
-          <strong>Tháng {monthLabel(point)}</strong> · {currency.format(point.revenue)} · {numbers.format(point.totalOrders)} đơn hoàn thành
-        </span>}
-      </div>
-      <div className="dashboard-chart__body">
-        <div className="dashboard-chart__axis" aria-hidden="true">
-          {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{compact.format(tick * step)}</span>)}
-        </div>
-        <div className="dashboard-chart__scroll">
-          <ul className="dashboard-chart__bars" style={{ "--bar-count": rows.length }}>
-            {rows.map((row) => {
-              const month = monthLabel(row);
-              const label = `Tháng ${month}, ${currency.format(row.revenue)}, ${numbers.format(row.totalOrders)} đơn hoàn thành`;
-              return <li key={month}>
-                <button type="button" className="dashboard-chart__bar" aria-label={label}
-                  onFocus={() => setPoint(row)} onBlur={() => setPoint(null)}
-                  onPointerEnter={() => setPoint(row)} onPointerLeave={(event) => {
-                    if (document.activeElement !== event.currentTarget) setPoint(null);
-                  }} onClick={() => setPoint(row)}>
-                  <span style={{ height: `${Number(row.revenue) / limit * 100}%` }} />
-                </button>
-                <span className="dashboard-chart__month" aria-hidden="true">{month}</span>
-              </li>;
-            })}
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function RecentOrders({ orders }) {
@@ -144,7 +103,9 @@ export default function DashboardPage() {
       </section>
 
       <section className="dashboard-panel" aria-labelledby="dashboard-revenue" aria-busy={revenue.status === "loading"}>
-        <div className="dashboard-panel__head"><h3 id="dashboard-revenue">Doanh thu theo tháng</h3></div>
+        <div className="dashboard-panel__head"><h3 id="dashboard-revenue">Doanh thu theo tháng</h3>
+          <Link className="dashboard-action" to="/admin/revenue">Xem báo cáo</Link>
+        </div>
         {revenue.status === "loading" && <div className="dashboard-skeleton dashboard-skeleton--chart" aria-hidden="true" />}
         {revenue.status === "error" && <LoadError message="Không thể tải doanh thu theo tháng." retry={revenue.retry} />}
         {revenue.status === "ready" && (revenue.data.length

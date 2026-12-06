@@ -17,6 +17,7 @@ const navigation = [
   ] },
   { label: "Bán hàng", items: [
     { to: "/admin/orders", label: "Đơn hàng", icon: "receipt" },
+    { to: "/admin/revenue", label: "Báo cáo doanh thu", icon: "chart" },
     { to: "/admin/shipping-policy", label: "Phí vận chuyển", icon: "delivery" },
     { to: "/admin/vouchers", label: "Voucher", icon: "receipt" },
     { to: "/admin/users", label: "Người dùng", icon: "account" },

@@ -12,6 +12,7 @@ function lazyAdminPage(load) {
 }
 
 export const DashBoardPage = lazyAdminPage(() => import("../pages/adminDashBoardPage"));
+export const AdminRevenuePage = lazyAdminPage(() => import("../pages/adminRevenuePage"));
 export const AdminMenuPage = lazyAdminPage(() => import("../pages/adminMenuPage"));
 export const AdminCategoryPage = lazyAdminPage(() => import("../pages/adminCategoryPage"));
 export const AdminBrandPage = lazyAdminPage(() => import("../pages/adminBrandPage"));

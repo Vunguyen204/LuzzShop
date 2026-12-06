@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
 const { authenticate, requireAdmin } = require("../middleware/authMiddleware");
+const { orderedAtVietnam, completedOrders, parseRevenueRange, readRevenueReport, revenueCsv } = require("../services/revenueReport");
 
 router.use(authenticate, requireAdmin);
 
@@ -14,7 +15,7 @@ router.get("/", (req, res) => {
       (SELECT COUNT(*) FROM users) AS totalUsers,
       (SELECT IFNULL(SUM(total_amount), 0)
  FROM orders
- WHERE status = 'Completed') AS totalRevenue
+ WHERE ${completedOrders}) AS totalRevenue
   `;
 
   db.query(sql, (err, results) => {
@@ -56,13 +57,13 @@ router.get("/recent-orders", (req, res) => {
 router.get("/revenue-by-month", (req, res) => {
   const sql = `
     SELECT
-      MONTH(order_date) AS month,
-      YEAR(order_date) AS year,
+      MONTH(${orderedAtVietnam}) AS month,
+      YEAR(${orderedAtVietnam}) AS year,
       SUM(total_amount) AS revenue,
       COUNT(order_id) AS totalOrders
     FROM orders
-    WHERE status = 'Completed'
-    GROUP BY YEAR(order_date), MONTH(order_date)
+    WHERE ${completedOrders} AND order_date IS NOT NULL
+    GROUP BY year, month
     ORDER BY year, month
   `;
 
@@ -76,5 +77,21 @@ router.get("/revenue-by-month", (req, res) => {
     res.json(results);
   });
 });
+
+const revenueReport = (exportCsv) => async (req, res) => {
+  const range = parseRevenueRange(req.query);
+  if (!range) return res.status(400).json({ message: "Chọn khoảng ngày hợp lệ, tối đa 366 ngày, và nhóm theo ngày hoặc tháng." });
+  try {
+    const report = await readRevenueReport(db.promise(), range);
+    if (!exportCsv) return res.json(report);
+    res.set("Content-Disposition", `attachment; filename="doanh-thu-${range.from}-${range.to}.csv"`);
+    return res.type("text/csv").send(revenueCsv(report));
+  } catch {
+    return res.status(500).json({ message: "Không thể tải báo cáo doanh thu." });
+  }
+};
+
+router.get("/revenue", revenueReport(false));
+router.get("/revenue.csv", revenueReport(true));
 
 module.exports = router;

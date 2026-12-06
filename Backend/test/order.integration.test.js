@@ -1207,3 +1207,62 @@ test("Product Admin records opening stock and metadata edits cannot overwrite st
   assert.equal(deletion.status, 409);
   assert.match(deletion.body.message, /lịch sử tồn kho/);
 });
+
+test("TC-043 revenue counts Completed snapshots for Vietnam date bounds and exports safe CSV", async () => {
+  const connection = await db.getConnection();
+  try {
+    await connection.query("SET time_zone = '+07:00'");
+    await connection.query(`INSERT INTO orders
+      (full_name,phone,total_amount,status,shipping_address,payment_method,order_date,
+       subtotal,discount_amount,shipping_fee,shipping_scope,shipping_policy_version,voucher_code,voucher_version)
+      VALUES
+      ('Fixture','0900000000',999,'Completed','Fixture','COD','2031-03-31 23:59:59',NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+      ('=HYPERLINK("fixture")','0900000000',125.50,'Completed','Fixture','COD','2031-04-01 00:00:00',NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+      ('Fixture','0900000000',190.25,'Completed','Fixture','COD','2031-04-30 23:59:59',200.25,40,30,'VN',1,'FIXTURE',1),
+      ('Fixture','0900000000',999,'Completed','Fixture','COD','2031-05-01 00:00:00',NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+      ('Fixture','0900000000',100,'Cancelled','Fixture','COD','2031-04-07 12:00:00',NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+      ('Fixture','0900000000',100,'Pending','Fixture','COD','2031-04-07 12:00:00',NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+      ('Fixture','0900000000',100,'Confirmed','Fixture','COD','2031-04-07 12:00:00',NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+      ('Fixture','0900000000',100,'Shipping','Fixture','COD','2031-04-07 12:00:00',NULL,NULL,NULL,NULL,NULL,NULL,NULL)`);
+    const [[expected]] = await connection.execute(`SELECT COUNT(*) count, SUM(total_amount) revenue FROM orders
+      WHERE status IN ('Completed') AND order_date BETWEEN '2031-04-01 00:00:00' AND '2031-04-30 23:59:59'`);
+    const route = "/api/dashboard/revenue?from=2031-04-01&to=2031-04-30";
+    assert.equal((await request(route)).status, 401);
+    assert.equal((await request(route, { headers: auth(userToken) })).status, 403);
+    const admin = { headers: auth(adminToken) };
+    const report = await request(route + "&group=day", admin);
+    assert.equal(report.status, 200);
+    assert.deepEqual(report.body.summary, {
+      totalOrders: expected.count, revenue: expected.revenue, breakdownOrders: 1,
+      subtotal: "200.25", discount: "40.00", shipping: "30.00",
+    });
+    assert.deepEqual(report.body.rows.map((row) => [row.period, row.revenue]), [["2031-04-01", "125.50"], ["2031-04-30", "190.25"]]);
+    assert.equal(report.body.rows[0].subtotal, null);
+    const monthly = await request(route, admin);
+    assert.equal(monthly.body.rows[0].period, "2031-04");
+    const dashboard = await request("/api/dashboard/revenue-by-month", admin);
+    assert.equal(dashboard.body.find((row) => row.year === 2031 && row.month === 4).revenue, expected.revenue);
+    const empty = await request("/api/dashboard/revenue?from=2031-04-02&to=2031-04-02", admin);
+    assert.equal(empty.body.summary.totalOrders, 0);
+    assert.deepEqual(empty.body.rows, []);
+    for (const query of [
+      "from=2031-02-29&to=2031-04-30", "from=2031-04-30&to=2031-04-01", "from=2030-01-01&to=2031-04-01",
+      "from=2031-04-01&to=2031-04-30&group=%3Dcmd", "from=2031-04-01&from=2031-04-02&to=2031-04-30",
+    ]) assert.equal((await request("/api/dashboard/revenue?" + query, admin)).status, 400);
+    const csvPath = route.replace("revenue?", "revenue.csv?") + "&group=day";
+    assert.equal((await fetch(baseUrl + csvPath)).status, 401);
+    assert.equal((await fetch(baseUrl + csvPath, { headers: auth(userToken) })).status, 403);
+    const csv = await fetch(baseUrl + csvPath, admin);
+    assert.equal(csv.status, 200);
+    assert.match(csv.headers.get("content-type"), /^text\/csv/);
+    assert.match(csv.headers.get("content-disposition"), /doanh-thu-2031-04-01-2031-04-30\.csv/);
+    assert.deepEqual((await csv.text()).trim().split(/\r?\n/).slice(1), [
+      "2031-04-01,1,125.50,0,,,", "2031-04-30,1,190.25,1,200.25,40.00,30.00",
+    ]);
+    const { revenueCsv } = require("../services/revenueReport");
+    assert.equal(revenueCsv({ rows: [{ period: "=SUM(1,2)", revenue: "\t=cmd", subtotal: "@cmd" }] }).split("\r\n")[1], ",,,,,,");
+  } finally {
+    await connection.query("SET time_zone = DEFAULT");
+    connection.release();
+  }
+});

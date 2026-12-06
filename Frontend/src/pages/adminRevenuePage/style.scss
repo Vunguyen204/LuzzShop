@@ -1,0 +1,34 @@
+.revenue-report {
+  &__filters, &__breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: end;
+  }
+
+  &__filters label {
+    display: grid;
+    gap: .25rem;
+    min-width: 0;
+  }
+
+  &__filters input, &__filters select {
+    max-width: 100%;
+    min-height: 40px;
+    padding-inline: .5rem;
+    border: 1px solid var(--control-border-color);
+    border-radius: 8px;
+    background: white;
+    color: inherit;
+    font: inherit;
+  }
+
+  &__breakdown {
+    margin: .75rem 0 0;
+    justify-content: space-between;
+  }
+
+  &__breakdown dd { margin: 0; font-weight: 700; }
+  &__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  &__kpis dd { overflow-wrap: anywhere; }
+}
