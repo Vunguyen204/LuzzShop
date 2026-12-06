@@ -65,7 +65,7 @@ const stockOf = async (variantId) => {
 
 const checkoutState = async () => {
   const [[counts]] = await db.query(
-    "SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM order_details) AS details",
+    "SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM order_details) AS details, (SELECT COUNT(*) FROM inventory_movements) AS movements",
   );
   const [stocks] = await db.query("SELECT variant_id, stock FROM product_variants ORDER BY variant_id");
   return { counts, stocks };
@@ -118,11 +118,11 @@ before(async () => {
       status TINYINT NOT NULL DEFAULT 1
     ) ENGINE=InnoDB`,
     `CREATE TABLE product_variants (
-      variant_id INT PRIMARY KEY,
+      variant_id INT AUTO_INCREMENT PRIMARY KEY,
       product_id INT NOT NULL,
       color VARCHAR(100),
       size VARCHAR(100),
-      stock INT NOT NULL,
+      stock INT NULL DEFAULT 0,
       status TINYINT NOT NULL DEFAULT 1,
       image_url VARCHAR(255),
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -190,6 +190,28 @@ before(async () => {
   await voucherMigration("down");
   assert.deepEqual((await db.query("SELECT * FROM orders"))[0], oldOrders);
   await voucherMigration("up");
+  const inventoryMigration = async (direction) => {
+    const sql = await readFile(path.join(__dirname, "..", "..", "Database", "migrations",
+      `016_inventory_movements.${direction}.sql`), "utf8");
+    for (const statement of sql.split(";").map((part) => part.trim()).filter(Boolean)) await db.query(statement);
+  };
+  const variantDDL = (await db.query("SHOW CREATE TABLE product_variants"))[0];
+  const lineDDL = (await db.query("SHOW CREATE TABLE order_details"))[0];
+  await inventoryMigration("up");
+  await inventoryMigration("down");
+  assert.deepEqual((await db.query("SHOW CREATE TABLE product_variants"))[0], variantDDL);
+  assert.deepEqual((await db.query("SHOW CREATE TABLE order_details"))[0], lineDDL);
+  await inventoryMigration("up");
+
+  const trackingMigration = async (direction) => db.query(await readFile(path.join(__dirname, "..", "..", "Database",
+    "migrations", `017_order_status_history.${direction}.sql`), "utf8"));
+  const beforeTracking = (await db.query("SELECT * FROM orders"))[0];
+  await trackingMigration("up");
+  assert.deepEqual((await db.query("SELECT * FROM order_status_history"))[0], []);
+  await trackingMigration("down");
+  assert.deepEqual((await db.query("SHOW TABLES LIKE 'order_status_history'"))[0], []);
+  await trackingMigration("up");
+  assert.deepEqual((await db.query("SELECT * FROM orders"))[0], beforeTracking);
   await db.query("DELETE FROM orders WHERE order_id = ?", [beforeShipping[0].order_id]);
 
   await db.query("INSERT INTO roles VALUES (1, 'Admin'), (2, 'User')");
@@ -269,6 +291,9 @@ test("guest COD order uses database price and keeps user_id null", async () => {
   assert.equal(Number(details[0].price), 125000.55);
   assert.equal(Number(details[0].subtotal), 250001.1);
   assert.equal(await stockOf(201), 3);
+  assert.deepEqual(await movementRows(201), [["checkout", 5, 3]]);
+  const [[link]] = await db.query("SELECT product_id,variant_id FROM order_details WHERE order_id=?", [result.body.order_id]);
+  assert.deepEqual(link, { product_id: 101, variant_id: 201 });
 });
 
 test("checkout token makes accidental retries idempotent", async () => {
@@ -295,6 +320,7 @@ test("checkout token makes accidental retries idempotent", async () => {
   const [[count]] = await db.query("SELECT COUNT(*) AS count FROM orders WHERE checkout_token = ?", [checkoutToken]);
   assert.equal(Number(count.count), 1);
   assert.equal(await stockOf(201), 2);
+  assert.deepEqual(await movementRows(201), [["checkout", 5, 3], ["checkout", 3, 2]]);
 });
 
 test("checkout validates recipient data and rejects invalid authentication instead of downgrading to guest", async () => {
@@ -426,6 +452,7 @@ test("owner can cancel once, stock is restored once, and another user is forbidd
   const repeated = await request(`/api/orders/${created.body.order_id}/cancel`, { method: "PATCH", headers: auth(userToken), body: "{}" });
   assert.equal(repeated.status, 400);
   assert.equal(await stockOf(204), 5);
+  assert.deepEqual(await movementRows(204), [["checkout", 5, 3], ["cancellation", 3, 5]]);
   const [orders] = await db.query("SELECT status FROM orders WHERE order_id = ?", [created.body.order_id]);
   assert.equal(orders[0].status, "Cancelled");
 });
@@ -483,6 +510,69 @@ test("completed and cancelled orders are terminal and cannot restore stock", asy
   assert.equal(cancelCompleted.status, 400);
   assert.equal(reopenCompleted.status, 400);
   assert.equal(await stockOf(207), 1);
+});
+
+test("tracking records checkout replay and concurrent changes once and protects customer reads", async () => {
+  const headers = { ...auth(userToken), "X-Checkout-Token": crypto.randomUUID() };
+  const place = () => request("/api/orders", {
+    method: "POST", headers, body: JSON.stringify(orderBody(104, 204, 1)),
+  });
+  const created = await place();
+  assert.equal(created.status, 200);
+  const id = created.body.order_id;
+  assert.equal((await place()).body.duplicate, true);
+  const change = (status) => request(`/api/orders/${id}/status`, {
+    method: "PUT", headers: auth(adminToken), body: JSON.stringify({ status }),
+  });
+  assert.equal((await change("Completed")).status, 400);
+  const attempts = await Promise.all([change("Confirmed"), change("Confirmed")]);
+  assert.equal(attempts.filter((response) => response.status === 200).length, 1);
+  assert.ok(attempts.every((response) => [200, 400, 409].includes(response.status)));
+  assert.equal((await change("Shipping")).status, 200);
+  assert.equal((await change("Completed")).status, 200);
+  const url = `/api/orders/${id}/detail?include_tracking=1`;
+  assert.equal((await request(url)).status, 401);
+  assert.equal((await request(url, { headers: auth(otherUserToken) })).status, 403);
+  const { body } = await request(url, { headers: auth(userToken) });
+  assert.equal(body.status, "Completed");
+  assert.equal(body.items.length, 1);
+  assert.deepEqual(body.status_history.map((row) => [row.from_status, row.to_status]),
+    [[null, "Pending"], ["Pending", "Confirmed"], ["Confirmed", "Shipping"], ["Shipping", "Completed"]]);
+  assert.ok(body.status_history.every((row) => !Object.hasOwn(row, "actor_user_id") && !Object.hasOwn(row, "source")));
+  const [stored] = await db.query("SELECT source, actor_user_id FROM order_status_history WHERE order_id=? ORDER BY history_id", [id]);
+  assert.deepEqual(stored.map((row) => [row.source, row.actor_user_id]), [["checkout", 2], ["admin", 1], ["admin", 1], ["admin", 1]]);
+});
+
+test("tracking journal errors roll back checkout, admin updates and customer cancellation", async () => {
+  const place = () => request("/api/orders", {
+    method: "POST", headers: auth(userToken), body: JSON.stringify(orderBody(104, 204, 1)),
+  });
+  const created = await place();
+  assert.equal(created.status, 200);
+  const id = created.body.order_id;
+  const state = await checkoutState();
+  await db.query("CREATE TRIGGER reject_history BEFORE INSERT ON order_status_history FOR EACH ROW SIGNAL SQLSTATE '45000'");
+  try {
+    assert.equal((await place()).status, 500);
+    assert.equal((await request(`/api/orders/${id}/status`, {
+      method: "PUT", headers: auth(adminToken), body: JSON.stringify({ status: "Confirmed" }),
+    })).status, 500);
+    assert.equal((await request(`/api/orders/${id}/cancel`, { method: "PATCH", headers: auth(userToken) })).status, 500);
+    assert.deepEqual(await checkoutState(), state);
+    const { body } = await request(`/api/orders/${id}`, { headers: auth(adminToken) });
+    assert.equal(body.order.status, "Pending");
+    assert.equal(body.status_history.length, 1);
+  } finally {
+    await db.query("DROP TRIGGER reject_history");
+  }
+  const cancel = () => request(`/api/orders/${id}/cancel`, { method: "PATCH", headers: auth(userToken) });
+  const results = await Promise.all([cancel(), cancel()]);
+  assert.deepEqual(results.map((row) => row.status).sort(), [200, 400]);
+  const [events] = await db.query("SELECT from_status,to_status,source FROM order_status_history WHERE order_id=? ORDER BY history_id", [id]);
+  assert.deepEqual(events, [
+    { from_status: null, to_status: "Pending", source: "checkout" },
+    { from_status: "Pending", to_status: "Cancelled", source: "customer" },
+  ]);
 });
 
 test("checkout rate limit rejects excessive create-order requests", async () => {
@@ -996,4 +1086,124 @@ test("Checkout reads Admin voucher edits made during the inventory wait and reje
   assert.equal(denied.status, 422);
   assert.equal(denied.body.code, "VOUCHER_UNAVAILABLE");
   assert.deepEqual(await checkoutState(), baseline);
+});
+
+const adjust = (id, delta, token = adminToken, key = crypto.randomUUID()) => request(`/api/admin/inventory/${id}/adjustments`, {
+  method: "POST", headers: { ...auth(token), "X-Inventory-Adjustment-Key": key },
+  body: JSON.stringify({ quantity_delta: delta, reason: "Inventory fixture" }),
+});
+const movementRows = async (id) => (await db.execute(
+  "SELECT movement_type, stock_before, stock_after FROM inventory_movements WHERE variant_id=? ORDER BY movement_id", [id],
+))[0].map((row) => [row.movement_type, row.stock_before, row.stock_after]);
+
+test("inventory adjustment composes under concurrency with Checkout and rolls back on journal failure", async () => {
+  require("../middleware/orderRateLimit").resetOrderRateLimitForTests();
+  await db.query("INSERT INTO product_variants(variant_id, product_id, stock) VALUES (215,104,5)");
+  await db.query("INSERT INTO users (user_id,full_name,email,password,role_id) VALUES (31,'Second fixture admin','inventory-admin@example.test','unused',1)");
+  const secondAdmin = jwt.sign({ id: 31, session_version: 0 }, process.env.JWT_SECRET);
+  assert.equal((await adjust(215, 1, userToken)).status, 403);
+  assert.equal((await adjust(215, -6)).status, 409);
+  assert.equal((await adjust(215, 0)).status, 400);
+  const key = crypto.randomUUID();
+  const pair = await Promise.all([adjust(215, 2, adminToken, key), adjust(215, 2, adminToken, key)]);
+  assert.deepEqual(pair.map((r) => r.status).sort(), [200, 201]);
+  const blocker = await db.getConnection();
+  let adjustments;
+  try {
+    await blocker.beginTransaction();
+    await blocker.query("SELECT variant_id FROM product_variants WHERE variant_id=215 FOR UPDATE");
+    adjustments = Promise.all([adjust(215, 1), adjust(215, 2, secondAdmin)]);
+    assert.equal(await Promise.race([adjustments, new Promise((resolve) => setTimeout(resolve, 120))]), undefined);
+    await blocker.commit();
+  } finally {
+    await blocker.rollback();
+    blocker.release();
+  }
+  const distinct = await adjustments;
+  assert.ok(distinct.every((r) => r.status === 201));
+  const body = orderBody(104, 215, 1);
+  const quote = await quoteFor(body, auth(userToken));
+  const results = await Promise.all([voucherOrder(body, quote.body, userToken), adjust(215, 3)]);
+  assert.deepEqual(results.map((r) => r.status), [200, 201]);
+  assert.equal(await stockOf(215), 12);
+  const movements = await movementRows(215);
+  assert.equal(movements.length, 5);
+  for (let index = 1; index < movements.length; index++) assert.equal(movements[index][1], movements[index - 1][2]);
+  const baseline = await checkoutState();
+  await db.query("CREATE TRIGGER fail_inventory_fixture BEFORE INSERT ON inventory_movements FOR EACH ROW SIGNAL SQLSTATE '45000'");
+  try {
+    assert.equal((await adjust(215, 1)).status, 500);
+    assert.equal((await voucherOrder(body, quote.body, userToken)).status, 500);
+    assert.equal((await request(`/api/orders/${results[0].body.order_id}/cancel`, { method: "PATCH", headers: auth(userToken) })).status, 500);
+    assert.deepEqual(await checkoutState(), baseline);
+  } finally {
+    await db.query("DROP TRIGGER fail_inventory_fixture");
+  }
+});
+
+test("legacy status transitions require reconciliation and preserve reference history", async () => {
+  const [legacy] = await db.query(`INSERT INTO orders (user_id,full_name,phone,total_amount,status,shipping_address,payment_method)
+    VALUES (2,'Fixture','0900000000',1,'Pending','Fixture address','COD')`);
+  await db.execute(`INSERT INTO order_details (order_id,product_id,variant_id,product_name,quantity,price,subtotal)
+    VALUES (?,104,NULL,'Fixture',1,1,1),(?,104,215,'Fixture',1,1,1)`, [legacy.insertId, legacy.insertId]);
+  await assert.rejects(db.execute(`INSERT INTO order_details (order_id,product_id,variant_id,product_name,quantity,price,subtotal)
+    VALUES (?,101,215,'Fixture',1,1,1)`, [legacy.insertId]), { errno: 1452 });
+  const state = await checkoutState();
+  const movement = async () => (await db.query("SELECT * FROM inventory_movements ORDER BY movement_id"))[0];
+  const baselineMovements = await movement();
+  const detailUrl = `/api/orders/${legacy.insertId}`;
+  const detail = await request(detailUrl, { headers: auth(adminToken) });
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.order.requires_variant_reconciliation, true);
+  assert.equal(detail.body.items.length, 2);
+  assert.deepEqual(detail.body.status_history, []);
+  for (const [url, method, token, body] of [
+    [`/api/orders/${legacy.insertId}/cancel`, "PATCH", userToken, {}],
+    [`/api/orders/${legacy.insertId}/status`, "PUT", adminToken, { status: "Cancelled" }],
+    [`/api/orders/${legacy.insertId}/status`, "PUT", adminToken, { status: "Confirmed" }],
+  ]) {
+    const rejected = await request(url, { method, headers: auth(token), body: JSON.stringify(body) });
+    assert.equal(rejected.status, 409);
+    assert.equal(rejected.body.code, "ORDER_STOCK_RECONCILIATION_REQUIRED");
+    assert.match(rejected.body.message, /đối soát/);
+  }
+  assert.deepEqual(await checkoutState(), state);
+  assert.equal((await db.query("SELECT status FROM orders WHERE order_id=?", [legacy.insertId]))[0][0].status, "Pending");
+  for (const [current, next] of [["Confirmed", "Shipping"], ["Shipping", "Completed"]]) {
+    await db.execute("UPDATE orders SET status=? WHERE order_id=?", [current, legacy.insertId]);
+    const rejected = await request(`${detailUrl}/status`, {
+      method: "PUT", headers: auth(adminToken), body: JSON.stringify({ status: next }),
+    });
+    assert.equal(rejected.status, 409);
+    assert.equal(rejected.body.code, "ORDER_STOCK_RECONCILIATION_REQUIRED");
+    assert.equal((await request(detailUrl, { headers: auth(adminToken) })).body.order.status, current);
+  }
+  assert.deepEqual(await checkoutState(), state);
+  assert.deepEqual(await movement(), baselineMovements);
+  assert.deepEqual((await request(detailUrl, { headers: auth(adminToken) })).body.status_history, []);
+  assert.equal((await request("/api/product-variants/215", { method: "DELETE", headers: auth(adminToken) })).status, 409);
+});
+
+test("Product Admin records opening stock and metadata edits cannot overwrite stock", async () => {
+  const options = { method: "POST", headers: auth(adminToken),
+    body: JSON.stringify({ product_id: 104, stock: "4", color: "Opening fixture", size: null, image_url: null }) };
+  assert.equal((await request("/api/product-variants", options)).status, 200);
+  const [[{ variant_id: id }]] = await db.query("SELECT variant_id FROM product_variants WHERE color='Opening fixture'");
+  assert.deepEqual(await movementRows(id), [["opening", 0, 4]]);
+  const url = "/api/product-variants/" + id;
+  assert.equal((await request(url, { ...options, method: "PUT" })).status, 400);
+  assert.equal((await request(url, { method: "PUT", headers: auth(adminToken),
+    body: JSON.stringify({ color: "Edited fixture", size: null, image_url: null }) })).status, 200);
+  assert.equal(await stockOf(id), 4);
+  assert.equal((await request(url, { method: "DELETE", headers: auth(adminToken) })).status, 409);
+  const found = await request("/api/admin/inventory?stock=low&search=Edited", { headers: auth(adminToken) });
+  assert.equal(found.status, 200);
+  assert.equal(found.body.low_stock_threshold, 5);
+  assert.equal(found.body.items[0].variant_id, id);
+  const history = await request(`/api/admin/inventory/${id}/movements`, { headers: auth(adminToken) });
+  assert.equal(history.body.items[0].movement_type, "opening");
+  assert.equal((await adjust(id, -4)).status, 201);
+  const deletion = await request(url, { method: "DELETE", headers: auth(adminToken) });
+  assert.equal(deletion.status, 409);
+  assert.match(deletion.body.message, /lịch sử tồn kho/);
 });

@@ -3,6 +3,7 @@ import axios from "axios";
 import AdminButton from "../../components/adminButton";
 import ProductImage from "../../components/productImage";
 import OrderShippingBreakdown from "../../components/orderShippingBreakdown";
+import OrderStatusTimeline from "../../components/orderStatusTimeline";
 import { apiUrl } from "../../config/api";
 import { historicalMoney, nextOrderStatuses } from "./orderDetailValues";
 import { orderStatuses, orderTimestamp } from "./orderListing";
@@ -72,6 +73,7 @@ export default function OrderDetailModal({ id, opener, fallback, onClose, onStat
         if (controller.signal.aborted) return;
         setDetail(data);
         setDraft(data.order.status);
+        setLoadError(false);
       } catch {
         if (!controller.signal.aborted) setLoadError(true);
       }
@@ -80,7 +82,8 @@ export default function OrderDetailModal({ id, opener, fallback, onClose, onStat
   }, [id, attempt]);
 
   const order = detail?.order;
-  const choices = nextOrderStatuses(order?.status);
+  const needsReconciliation = order?.requires_variant_reconciliation === true;
+  const choices = needsReconciliation ? [] : nextOrderStatuses(order?.status);
   const canSave = choices.includes(draft) && !saving;
   const close = () => { if (!pending.current) onClose(); };
 
@@ -95,8 +98,12 @@ export default function OrderDetailModal({ id, opener, fallback, onClose, onStat
       setDetail((current) => ({ ...current, order: { ...current.order, status: draft } }));
       onStatusSaved(id, draft);
       setMessage({ text: "Đã lưu trạng thái đơn hàng." });
+      setAttempt((value) => value + 1);
       closeButton.current?.focus();
     } catch (error) {
+      if (error.response?.data?.code === "ORDER_STOCK_RECONCILIATION_REQUIRED") {
+        setDetail((current) => ({ ...current, order: { ...current.order, requires_variant_reconciliation: true } }));
+      }
       setMessage({ error: true, text: error.response?.data?.message || "Không thể lưu trạng thái. Hãy thử lại." });
     } finally {
       pending.current = false;
@@ -144,8 +151,12 @@ export default function OrderDetailModal({ id, opener, fallback, onClose, onStat
             </div>
             <section className="order-editor__panel"><h4>Ghi chú đơn hàng</h4><p>{order.note || "Không có ghi chú."}</p></section>
             <section className="order-editor__panel"><h4>Sản phẩm trong đơn</h4><OrderItems items={detail.items} /></section>
+            <OrderStatusTimeline status={order.status} history={detail.status_history} labels={orderStatuses} />
             <section className="order-editor__panel"><h4>Cập nhật trạng thái</h4>
-              {choices.length ? <div className="product-editor__field">
+              {needsReconciliation ? <p role="alert">
+                Cần đối soát liên kết biến thể trước khi xác nhận, giao hàng, hoàn thành hoặc hủy đơn.
+                Lịch sử đơn hàng vẫn có thể xem.
+              </p> : choices.length ? <div className="product-editor__field">
                 <label htmlFor="order-next-status">Trạng thái đơn hàng</label>
                 <select id="order-next-status" value={draft} disabled={saving} onChange={(event) => { setDraft(event.target.value); setMessage(null); }}>
                   {[order.status, ...choices].map((status) => <option key={status} value={status}>{orderStatuses[status]}</option>)}

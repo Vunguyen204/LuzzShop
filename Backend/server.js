@@ -37,6 +37,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/products", productReviews);
 app.use("/api/admin/product-reviews", adminProductReviews);
 app.use("/api/product-variants", productVariantRoutes);
+app.use("/api/admin/inventory", require("./routes/inventoryRoutes"));
 app.use("/api/brands", brandRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin/shipping-policy", require("./routes/shippingPolicyRoutes"));

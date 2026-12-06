@@ -2,6 +2,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { createHash, randomUUID } = require("node:crypto");
 const { normalizeUpload, imageDirectory } = require("./productImage");
+const { recordMovement } = require("./inventory");
 const specs = require("../repositories/paddleSpecRepository");
 const { calculateTechnicalCompleteness } = require("./paddleQualityService");
 const { parseWorkbook, VERSION } = require("./productImportWorkbook");
@@ -231,6 +232,8 @@ function createProductImportService(pool, {
               const img = plan.images.find((x) => x.role === "VARIANT_MAIN" && x.variant_key === v.variant_key);
               const [row] = await connection.execute(`INSERT INTO product_variants
                 (product_id,color,size,stock,image_url,status) VALUES (?,?,?,?,?,1)`,[productId,v.color??null,v.size??null,v.stock,img?.local??null]);
+              await recordMovement(connection, { variantId: row.insertId, actor, type: "import",
+                before: 0, after: Number(v.stock), reason: "Tồn ban đầu từ nhập hàng loạt" });
               mapping.variants.push({ variant_key:v.variant_key, variant_id:row.insertId });
             }
             if (plan.specs) {

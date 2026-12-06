@@ -4,6 +4,7 @@ import axios from "axios";
 import OutlineIcon from "../../components/header/OutlineIcon";
 import ProductImage from "../../components/productImage";
 import OrderShippingBreakdown from "../../components/orderShippingBreakdown";
+import OrderStatusTimeline from "../../components/orderStatusTimeline";
 import { apiUrl } from "../../config/api";
 
 const statuses = {
@@ -53,9 +54,9 @@ function OrderDetails({ order }) {
 
   useEffect(() => {
     let current = true;
-    request.current ??= axios.get(apiUrl(`/api/orders/${order.order_id}/detail`));
+    request.current ??= axios.get(apiUrl(`/api/orders/${order.order_id}/detail?include_tracking=1`));
     request.current.then(
-      ({ data }) => { if (current) setResult({ items: data }); },
+      ({ data }) => { if (current) setResult(Array.isArray(data) ? { items: data } : data); },
       () => { if (current) setResult({ error: true }); },
     );
     return () => { current = false; };
@@ -63,7 +64,9 @@ function OrderDetails({ order }) {
 
   return (
     <>
-      <div className="order-detail-meta"><span>Ngày đặt {formatDate(order.order_date)}</span><Status value={order.status} /></div>
+      <div className="order-detail-meta"><span>Ngày đặt {formatDate(order.order_date)}</span><Status value={result?.status || order.status} /></div>
+      {Array.isArray(result?.status_history) && <OrderStatusTimeline
+        status={result.status} history={result.status_history} labels={statuses} />}
       <section className="order-detail-section">
         <h3>Thông tin người nhận</h3>
         {order.full_name && <p>{order.full_name}</p>}

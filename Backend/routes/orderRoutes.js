@@ -3,18 +3,40 @@ const { resolveImage } = require("../services/productImage");
 const { validateRecipient, addressIdOf } = require("../services/shippingRecipient");
 const { domesticScope, maxCents, priceToCents, centsToDecimal, readPolicy, shippingQuote } = require("../services/shippingPolicy");
 const { resolveVoucher } = require("../services/voucher");
+const { changeStock, inventoryError } = require("../services/inventory");
 const router = express.Router();
 const db = require("../config/db");
 const { authenticate, optionalAuthenticate, requireAdmin, requireSelfOrAdmin } = require("../middleware/authMiddleware");
 const { orderRateLimit, shippingQuoteRateLimit } = require("../middleware/orderRateLimit");
 const promiseDb = db.promise();
 const allowedStatuses = new Set(["Pending", "Confirmed", "Shipping", "Completed", "Cancelled"]);
+const requiresVariantReconciliation = `(
+  NOT EXISTS (SELECT 1 FROM order_details od WHERE od.order_id = orders.order_id)
+  OR EXISTS (
+    SELECT 1 FROM order_details od
+    LEFT JOIN product_variants pv ON pv.variant_id = od.variant_id AND pv.product_id = od.product_id
+    WHERE od.order_id = orders.order_id AND (pv.variant_id IS NULL OR od.quantity IS NULL OR od.quantity <= 0)
+  )
+)`;
 const allowedTransitions = {
   Pending: new Set(["Confirmed", "Cancelled"]),
   Confirmed: new Set(["Shipping", "Cancelled"]),
   Shipping: new Set(["Completed", "Cancelled"]),
   Completed: new Set(),
   Cancelled: new Set(),
+};
+
+const recordOrderStatus = (connection, orderId, previous, next, source, actor) => connection.execute(
+  `INSERT INTO order_status_history (order_id, from_status, to_status, source, actor_user_id, recorded_at)
+   VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`, [orderId, previous, next, source, actor],
+);
+
+const readStatusHistory = async (orderId) => {
+  const [rows] = await promiseDb.execute(
+    `SELECT history_id, from_status, to_status, DATE_FORMAT(recorded_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS recorded_at
+     FROM order_status_history WHERE order_id = ? ORDER BY history_id`, [orderId],
+  );
+  return rows;
 };
 
 const checkoutTokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -209,7 +231,8 @@ const checkout = (quoteOnly) => async (req, res) => {
       [details],
     );
     for (const item of verified) {
-      await connection.query("UPDATE product_variants SET stock = stock - ? WHERE variant_id = ?", [item.quantity, item.variant_id]);
+      await changeStock(connection, { variantId: item.variant_id, before: Number(item.stock), delta: -item.quantity,
+        orderId: orderResult.insertId, actor: owner, type: "checkout", reason: "Tạo đơn hàng" });
     }
     if (voucher) {
       await connection.execute(
@@ -217,6 +240,7 @@ const checkout = (quoteOnly) => async (req, res) => {
         [orderResult.insertId, voucher.id, owner],
       );
     }
+    await recordOrderStatus(connection, orderResult.insertId, null, "Pending", "checkout", owner);
     await connection.commit();
     res.json({ message: "Đặt hàng thành công", order_id: orderResult.insertId, ...snapshot });
   } catch (error) {
@@ -283,19 +307,30 @@ router.get("/:id", authenticate, async (req, res) => {
     const order = await findOwnedOrder(req, res);
     if (!order) return;
     const [items] = await promiseDb.query("SELECT * FROM order_details WHERE order_id = ?", [req.params.id]);
-    res.json({ order, items });
+    if (Number(req.user.role_id) === 1) {
+      const [[integrity]] = await promiseDb.query(
+        `SELECT ${requiresVariantReconciliation} AS required FROM orders WHERE order_id = ?`, [req.params.id],
+      );
+      order.requires_variant_reconciliation = Boolean(integrity?.required);
+    }
+    res.json({ order, items, status_history: await readStatusHistory(order.order_id) });
   } catch (_error) { res.status(500).json({ message: "Lỗi lấy chi tiết đơn hàng" }); }
 });
 
 router.get("/:id/detail", authenticate, async (req, res) => {
   try {
-    if (!(await findOwnedOrder(req, res))) return;
+    const order = await findOwnedOrder(req, res);
+    if (!order) return;
     const [rows] = await promiseDb.query(
       `SELECT od.order_detail_id, od.order_id, od.product_id, od.variant_id,
               od.quantity, od.price, od.product_name, p.image_url,
               b.slug AS brand_slug
        FROM order_details od LEFT JOIN products p ON od.product_id = p.product_id
        LEFT JOIN brands b ON p.brand_id = b.brand_id WHERE od.order_id = ?`, [req.params.id]);
+    if (req.query.include_tracking === "1") {
+      const status_history = await readStatusHistory(order.order_id);
+      return res.json({ items: rows, status: status_history.at(-1)?.to_status ?? order.status, status_history });
+    }
     res.json(rows);
   } catch (_error) { res.status(500).json({ message: "Lỗi lấy chi tiết đơn hàng" }); }
 });
@@ -316,11 +351,32 @@ const cancelAndRestore = async (orderId, userId, isAdmin) => {
     ) {
       throw Object.assign(new Error("Đơn hàng không còn ở trạng thái có thể hủy"), { status: 400 });
     }
-    const [details] = await connection.query("SELECT variant_id, quantity FROM order_details WHERE order_id = ?", [orderId]);
-    for (const detail of details) {
-      if (detail.variant_id) await connection.query("UPDATE product_variants SET stock = stock + ? WHERE variant_id = ?", [detail.quantity, detail.variant_id]);
+    const [details] = await connection.query(
+      "SELECT variant_id, product_id, quantity FROM order_details WHERE order_id = ? ORDER BY variant_id", [orderId],
+    );
+    const incomplete = () => inventoryError(409,
+      "Không thể hoàn tồn vì chi tiết đơn thiếu liên kết biến thể hợp lệ. Vui lòng liên hệ quản trị viên để đối soát.",
+      "ORDER_STOCK_RECONCILIATION_REQUIRED");
+    if (!details.length || details.some((detail) => !detail.variant_id || !Number.isInteger(detail.quantity) || detail.quantity <= 0)) {
+      throw incomplete();
+    }
+    const grouped = new Map();
+    for (const { variant_id, product_id, quantity } of details) {
+      const prior = grouped.get(variant_id);
+      if (prior && prior.product_id !== product_id) throw incomplete();
+      grouped.set(variant_id, { product_id, quantity: (prior?.quantity ?? 0) + quantity });
+    }
+    for (const [variantId, detail] of grouped) {
+      const [[variant]] = await connection.execute(
+        "SELECT stock FROM product_variants WHERE variant_id = ? AND product_id = ? FOR UPDATE",
+        [variantId, detail.product_id],
+      );
+      if (!variant) throw incomplete();
+      await changeStock(connection, { variantId, before: Number(variant.stock), delta: detail.quantity,
+        orderId: Number(orderId), actor: userId, type: "cancellation", reason: "Hủy đơn hàng" });
     }
     await connection.query("UPDATE orders SET status = 'Cancelled' WHERE order_id = ?", [orderId]);
+    await recordOrderStatus(connection, orderId, orders[0].status, "Cancelled", isAdmin ? "admin" : "customer", userId);
     await connection.commit();
   } catch (error) {
     await connection.rollback().catch(() => {});
@@ -335,14 +391,20 @@ router.patch("/:id/cancel", authenticate, async (req, res) => {
     await cancelAndRestore(req.params.id, req.user.user_id, Number(req.user.role_id) === 1);
     res.json({ message: "Hủy đơn hàng thành công" });
   } catch (error) {
-    res.status(error.status || 500).json({ message: error.status ? error.message : "Lỗi hủy đơn hàng" });
+    res.status(error.status || 500).json({
+      message: error.status ? error.message : "Lỗi hủy đơn hàng",
+      ...(error.publicCode ? { code: error.publicCode } : {}),
+    });
   }
 });
 
 router.put("/:id/status", authenticate, requireAdmin, async (req, res) => {
   if (!allowedStatuses.has(req.body.status)) return res.status(400).json({ message: "Trạng thái đơn hàng không hợp lệ" });
   try {
-    const [orders] = await promiseDb.query("SELECT status FROM orders WHERE order_id = ?", [req.params.id]);
+    const [orders] = await promiseDb.query(
+      `SELECT status, ${requiresVariantReconciliation} AS reconciliation_required FROM orders WHERE order_id = ?`,
+      [req.params.id],
+    );
     if (!orders.length) return res.status(404).json({ message: "Không tìm thấy đơn hàng" });
     const currentStatus = orders[0].status;
     if (!allowedTransitions[currentStatus]?.has(req.body.status)) {
@@ -351,15 +413,33 @@ router.put("/:id/status", authenticate, requireAdmin, async (req, res) => {
     if (req.body.status === "Cancelled") {
       await cancelAndRestore(req.params.id, req.user.user_id, true);
     } else {
-      const [result] = await promiseDb.query(
-        "UPDATE orders SET status = ? WHERE order_id = ? AND status = ?",
-        [req.body.status, req.params.id, currentStatus],
-      );
-      if (!result.affectedRows) return res.status(409).json({ message: "Trạng thái đơn hàng vừa được thay đổi, vui lòng thử lại" });
+      if (orders[0].reconciliation_required) {
+        throw inventoryError(409, "Đơn hàng thiếu liên kết biến thể hợp lệ. Cần đối soát trước khi cập nhật trạng thái.",
+          "ORDER_STOCK_RECONCILIATION_REQUIRED");
+      }
+      const connection = await promiseDb.getConnection();
+      try {
+        await connection.beginTransaction();
+        const [result] = await connection.execute(
+          `UPDATE orders SET status = ? WHERE order_id = ? AND status = ? AND NOT ${requiresVariantReconciliation}`,
+          [req.body.status, req.params.id, currentStatus],
+        );
+        if (!result.affectedRows) throw Object.assign(new Error("Trạng thái đơn hàng vừa được thay đổi, vui lòng thử lại"), { status: 409 });
+        await recordOrderStatus(connection, req.params.id, currentStatus, req.body.status, "admin", req.user.user_id);
+        await connection.commit();
+      } catch (error) {
+        await connection.rollback().catch(() => {});
+        throw error;
+      } finally {
+        connection.release();
+      }
     }
     res.json({ message: "Cập nhật trạng thái đơn hàng thành công" });
   } catch (error) {
-    res.status(error.status || 500).json({ message: error.status ? error.message : "Lỗi cập nhật đơn hàng" });
+    res.status(error.status || 500).json({
+      message: error.status ? error.message : "Lỗi cập nhật đơn hàng",
+      ...(error.publicCode ? { code: error.publicCode } : {}),
+    });
   }
 });
 

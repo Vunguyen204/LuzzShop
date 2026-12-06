@@ -71,7 +71,7 @@ export default function VariantModal({ mode, variant, product, productId, opener
     if (!removing) {
       const form = event.currentTarget;
       if (!form.elements.color.validity.valid) return fail("color", "Nhập màu sắc.");
-      if (!form.elements.stock.validity.valid) return fail("stock", "Nhập số nguyên từ 0 trở lên.");
+      if (mode !== "edit" && !form.elements.stock.validity.valid) return fail("stock", "Nhập số nguyên từ 0 trở lên.");
     }
     pending.current = true;
     setSaving(true);
@@ -94,7 +94,8 @@ export default function VariantModal({ mode, variant, product, productId, opener
           imageUrl = upload.current.url;
         }
         stage = "submit";
-        const payload = { product_id: productId, ...values, image_url: imageUrl || null };
+        const { stock, ...metadata } = values;
+        const payload = { product_id: productId, ...metadata, ...(mode === "edit" ? {} : { stock }), image_url: imageUrl || null };
         if (mode === "edit") await axios.put(apiUrl(`/api/product-variants/${variant.variant_id}`), payload);
         else await axios.post(apiUrl("/api/product-variants"), payload);
       }
@@ -158,7 +159,8 @@ export default function VariantModal({ mode, variant, product, productId, opener
               <div className="product-editor__grid">
                 {field("color", "Màu sắc", { placeholder: "Ví dụ Xanh lá", required: true })}
                 {field("size", "Kích thước", { placeholder: values.size === "<>" ? sizeLabel(values.size) : "Ví dụ M, L hoặc 40" })}
-                {field("stock", "Tồn kho (sản phẩm)", { placeholder: "Ví dụ 10", type: "number", min: 0, step: 1, required: true })}
+                {mode === "edit" ? <p>Điều chỉnh số lượng tại mục Tồn kho.</p>
+                  : field("stock", "Tồn kho ban đầu (sản phẩm)", { placeholder: "Ví dụ 10", type: "number", min: 0, step: 1, required: true })}
               </div>
             </fieldset>
             <fieldset className="product-editor__group" disabled={saving}>
