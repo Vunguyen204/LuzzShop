@@ -1,8 +1,10 @@
 const { ADVISOR_CONFIG } = require("../config/paddleAdvisorConfig");
 
-const buckets = new Map();
+const { clientIp, createRateWindow } = require("./rateWindow");
+const hour = createRateWindow({ limit: ADVISOR_CONFIG.limits.perHour, windowMs: 3_600_000 });
+const minute = { limit: ADVISOR_CONFIG.limits.perMinute, windowMs: 60_000 };
+const activeByIp = new Map();
 let globalActive = 0;
-const clientKey = (req) => req.ip || req.socket?.remoteAddress || "unknown";
 
 const advisorBodyLimit = (req, res, next) => {
   const declared = Number(req.headers["content-length"] || 0);
@@ -14,23 +16,22 @@ const advisorBodyLimit = (req, res, next) => {
 };
 
 const paddleAdvisorLimits = (req, res, next) => {
-  const now = Date.now(); const key = clientKey(req); const current = buckets.get(key) || { minute: [], hour: [], active: 0 };
-  current.minute = current.minute.filter((time) => now - time < 60_000);
-  current.hour = current.hour.filter((time) => now - time < 3_600_000);
-  if (current.minute.length >= ADVISOR_CONFIG.limits.perMinute || current.hour.length >= ADVISOR_CONFIG.limits.perHour) {
-    buckets.set(key, current); res.setHeader("Retry-After", "60");
-    return res.status(429).json({ error: { code: "ADVISOR_RATE_LIMITED", message: "Bạn đã gửi quá nhiều yêu cầu giải thích. Vui lòng thử lại sau." } });
-  }
-  if (current.active >= ADVISOR_CONFIG.limits.perIpConcurrency || globalActive >= ADVISOR_CONFIG.limits.globalConcurrency) {
+  const key = clientIp(req);
+  const active = activeByIp.get(key) || 0;
+  if (active >= ADVISOR_CONFIG.limits.perIpConcurrency || globalActive >= ADVISOR_CONFIG.limits.globalConcurrency) {
     res.setHeader("Retry-After", "2");
     return res.status(429).json({ error: { code: "ADVISOR_RATE_LIMITED", message: "Dịch vụ đang xử lý quá nhiều yêu cầu. Vui lòng thử lại." } });
   }
-  current.minute.push(now); current.hour.push(now); current.active += 1; globalActive += 1; buckets.set(key, current);
+  if (!hour.take(key, minute)) {
+    res.setHeader("Retry-After", "60");
+    return res.status(429).json({ error: { code: "ADVISOR_RATE_LIMITED", message: "Bạn đã gửi quá nhiều yêu cầu giải thích. Vui lòng thử lại sau." } });
+  }
+  activeByIp.set(key, active + 1); globalActive += 1;
   let released = false;
-  const release = () => { if (released) return; released = true; current.active = Math.max(0, current.active - 1); globalActive = Math.max(0, globalActive - 1); };
+  const release = () => { if (released) return; released = true; const count = activeByIp.get(key) - 1; if (count > 0) activeByIp.set(key, count); else activeByIp.delete(key); globalActive = Math.max(0, globalActive - 1); };
   res.once("finish", release); res.once("close", release); next();
 };
 
-const resetPaddleAdvisorLimitsForTests = () => { buckets.clear(); globalActive = 0; };
+const resetPaddleAdvisorLimitsForTests = () => { hour.clear(); activeByIp.clear(); globalActive = 0; };
 
 module.exports = { advisorBodyLimit, paddleAdvisorLimits, resetPaddleAdvisorLimitsForTests };

@@ -1,3 +1,4 @@
+const { sendDatabaseError } = require("../middleware/databaseError");
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
@@ -72,7 +73,7 @@ router.get("/", authenticate, requireAdmin, (req, res) => {
   `;
 
   db.query(sql, (err, results) => {
-    if (err) return res.status(500).json(err);
+    if (err) return sendDatabaseError(res, "Lỗi tải thông tin người dùng");
 
     res.json(results);
   });
@@ -86,7 +87,7 @@ router.get("/roles", authenticate, requireAdmin, (req, res) => {
   `;
 
   db.query(sql, (err, results) => {
-    if (err) return res.status(500).json(err);
+    if (err) return sendDatabaseError(res, "Lỗi tải thông tin người dùng");
 
     res.json(results);
   });

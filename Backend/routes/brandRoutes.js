@@ -1,3 +1,4 @@
+const { sendDatabaseError } = require("../middleware/databaseError");
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
@@ -13,7 +14,7 @@ router.get("/", (req, res) => {
 
   db.query(sql, (err, results) => {
     if (err) {
-      return res.status(500).json(err);
+      return sendDatabaseError(res, "Lỗi xử lý thương hiệu");
     }
 
     res.json(results);
@@ -35,7 +36,7 @@ router.post("/", authenticate, requireAdmin, (req, res) => {
   `;
 
   db.query(sql, [brand_name, slug, logo_url, status], (err) => {
-    if (err) return res.status(500).json(err);
+    if (err) return sendDatabaseError(res, "Lỗi xử lý thương hiệu");
 
     res.json({
       message: "Thêm thương hiệu thành công",
@@ -84,7 +85,7 @@ router.put("/:id", authenticate, requireAdmin, async (req, res) => {
 
 router.delete("/:id", authenticate, requireAdmin, (req, res) => {
   db.query("DELETE FROM brands WHERE brand_id = ?", [req.params.id], (err) => {
-    if (err) return res.status(500).json(err);
+    if (err) return sendDatabaseError(res, "Lỗi xử lý thương hiệu");
 
     res.json({
       message: "Xóa thành công",

@@ -1,3 +1,4 @@
+const { sendDatabaseError } = require("../middleware/databaseError");
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
@@ -37,10 +38,7 @@ router.get("/:userId", authenticate, requireSelfOrAdmin("userId"), (req, res) =>
 
   db.query(sql, [userId], (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy danh sách yêu thích",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi lấy danh sách yêu thích", true);
     }
 
     res.json(results);
@@ -65,10 +63,7 @@ router.post("/", authenticate, (req, res) => {
 
   db.query(sql, [user_id, product_id], (err) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi thêm yêu thích",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi thêm yêu thích", true);
     }
 
     res.json({
@@ -89,10 +84,7 @@ router.delete("/:userId/:productId", authenticate, requireSelfOrAdmin("userId"),
 
   db.query(sql, [userId, productId], (err) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi xóa yêu thích",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi xóa yêu thích", true);
     }
 
     res.json({
@@ -114,10 +106,7 @@ router.get("/check/:userId/:productId", authenticate, requireSelfOrAdmin("userId
 
   db.query(sql, [userId, productId], (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi kiểm tra yêu thích",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi kiểm tra yêu thích", true);
     }
 
     res.json({

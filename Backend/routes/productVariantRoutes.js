@@ -1,3 +1,4 @@
+const { sendDatabaseError } = require("../middleware/databaseError");
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
@@ -19,10 +20,7 @@ router.get("/:productId", authenticate, requireAdmin, (req, res) => {
 
   db.query(sql, [productId], (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy biến thể sản phẩm",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi lấy biến thể sản phẩm", true);
     }
 
     res.json(results);

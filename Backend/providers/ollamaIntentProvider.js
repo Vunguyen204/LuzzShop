@@ -10,12 +10,14 @@ const FORMAT = Object.freeze({
   required: ["intent", "clarification_required"],
 });
 
+let activeIntent = false;
+
 class OllamaIntentProvider extends AIProviderAdapter {
-  constructor({ endpoint, model, contextTokens = 4_096, healthTimeoutMs = 2_000, fetchImpl = fetch } = {}) {
+  constructor({ endpoint, model, contextTokens = 4_096, healthTimeoutMs = 2_000, providerTimeoutMs = 15_000, fetchImpl = fetch } = {}) {
     super();
     if (endpoint !== "http://127.0.0.1:11434") throw new Error("Ollama endpoint phải là loopback cố định");
     this.endpoint = endpoint; this.model = model; this.contextTokens = contextTokens;
-    this.healthTimeoutMs = healthTimeoutMs; this.fetch = fetchImpl; this.active = 0;
+    this.healthTimeoutMs = healthTimeoutMs; this.fetch = fetchImpl; this.providerTimeoutMs = providerTimeoutMs;
   }
   get capabilities() { return { structuredOutput: true, abortSignal: true, usageMetadata: true, intentOnly: true }; }
   async healthCheck() {
@@ -28,11 +30,13 @@ class OllamaIntentProvider extends AIProviderAdapter {
     finally { clearTimeout(timer); }
   }
   async classifyIntent(input, { signal } = {}) {
-    if (this.active >= 1) throw new AIProviderError("CONCURRENCY_LIMIT", "Ollama intent concurrency limit", { retryable: true, countsForCircuit: false });
-    this.active += 1;
+    if (activeIntent) throw new AIProviderError("CONCURRENCY_LIMIT", "Ollama intent concurrency limit", { retryable: true, countsForCircuit: false });
+    const timeout = AbortSignal.timeout(this.providerTimeoutMs);
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    activeIntent = true;
     try {
       const response = await this.fetch(`${this.endpoint}/api/chat`, {
-        method: "POST", headers: { "content-type": "application/json" }, signal,
+        method: "POST", headers: { "content-type": "application/json" }, signal: requestSignal,
         body: JSON.stringify({
           model: this.model, stream: false, format: FORMAT, think: false, keep_alive: "5m",
           options: { temperature: 0, seed: 42, num_ctx: this.contextTokens, num_predict: 80 },
@@ -60,10 +64,11 @@ Chọn đúng một intent trong: ${INTENTS.join(", ")}. Chỉ đặt clarificat
       }
       return { ...output, usage: { input_tokens: body.prompt_eval_count || 0, output_tokens: body.eval_count || 0 } };
     } catch (error) {
+      if (requestSignal.aborted) throw new AIProviderError("TIMEOUT", "Ollama intent timeout", { retryable: false });
       if (error instanceof AIProviderError) throw error;
-      if (signal?.aborted || error.name === "AbortError") throw new AIProviderError("TIMEOUT", "Ollama intent timeout", { retryable: false });
+      if (error.name === "AbortError") throw new AIProviderError("TIMEOUT", "Ollama intent timeout", { retryable: false });
       throw new AIProviderError("UNAVAILABLE", "Ollama intent unavailable", { retryable: false });
-    } finally { this.active -= 1; }
+    } finally { activeIntent = false; }
   }
 }
 

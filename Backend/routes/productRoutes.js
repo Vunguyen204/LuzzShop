@@ -1,3 +1,4 @@
+const { sendDatabaseError } = require("../middleware/databaseError");
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
@@ -120,10 +121,7 @@ router.get("/", (req, res) => {
 
   db.query(sql, (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy danh sách sản phẩm",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi lấy danh sách sản phẩm", true);
     }
 
     res.json(results);
@@ -186,10 +184,7 @@ router.get("/admin", authenticate, requireAdmin, (req, res) => {
 
   db.query(sql, (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy danh sách sản phẩm",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi lấy danh sách sản phẩm", true);
     }
 
     res.json(results);
@@ -254,10 +249,7 @@ router.get("/featured", (req, res) => {
 
   db.query(sql, (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy sản phẩm nổi bật",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi lấy sản phẩm nổi bật", true);
     }
 
     res.json(results);
@@ -321,10 +313,7 @@ router.get("/category/:slug", (req, res) => {
 
   db.query(sql, [slug], (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi lấy sản phẩm theo danh mục",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi lấy sản phẩm theo danh mục", true);
     }
 
     res.json(results);
@@ -378,10 +367,7 @@ router.post("/", authenticate, requireAdmin, (req, res) => {
     (err) => {
       if (err) {
         if (err.code === "ER_DUP_ENTRY") return sendDuplicateProduct(res, err);
-        return res.status(500).json({
-          message: "Lỗi thêm sản phẩm",
-          error: err,
-        });
+        return sendDatabaseError(res, "Lỗi thêm sản phẩm", true);
       }
 
       res.json({
@@ -528,10 +514,7 @@ router.patch("/:id/status", authenticate, requireAdmin, (req, res) => {
 
   db.query(sql, [status, id], (err) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi cập nhật trạng thái sản phẩm",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi cập nhật trạng thái sản phẩm", true);
     }
 
     res.json({
@@ -604,10 +587,7 @@ router.get("/search/:keyword", (req, res) => {
 
   db.query(sql, [keyword, keyword, keyword, keyword], (err, results) => {
     if (err) {
-      return res.status(500).json({
-        message: "Lỗi tìm kiếm sản phẩm",
-        error: err,
-      });
+      return sendDatabaseError(res, "Lỗi tìm kiếm sản phẩm", true);
     }
 
     res.json(results);
