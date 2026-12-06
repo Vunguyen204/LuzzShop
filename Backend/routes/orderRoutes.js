@@ -1,5 +1,6 @@
 const express = require("express");
 const { resolveImage } = require("../services/productImage");
+const { validateRecipient, addressIdOf } = require("../services/shippingRecipient");
 const router = express.Router();
 const db = require("../config/db");
 const { authenticate, optionalAuthenticate, requireAdmin, requireSelfOrAdmin } = require("../middleware/authMiddleware");
@@ -24,37 +25,35 @@ const priceToCents = (value) => {
 const centsToDecimal = (cents) => (cents / 100).toFixed(2);
 
 const checkoutTokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const phonePattern = /^\+?[0-9][0-9 .()-]{7,19}$/;
-
-const validateCheckout = (body, checkoutToken) => {
-  const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
-  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
-  const address = typeof body.address === "string" ? body.address.trim() : "";
+const validateCheckout = (body, checkoutToken, savedAddress) => {
   const note = typeof body.note === "string" ? body.note.trim() : "";
 
   if (!checkoutTokenPattern.test(checkoutToken || "")) {
     return { error: "Mã chống trùng đơn hàng không hợp lệ. Vui lòng tải lại trang thanh toán." };
   }
-  if (fullName.length < 2 || fullName.length > 100) {
-    return { error: "Họ tên người nhận phải có từ 2 đến 100 ký tự." };
-  }
-  if (!phonePattern.test(phone)) return { error: "Số điện thoại người nhận không hợp lệ." };
-  if (address.length < 10 || address.length > 1000) {
-    return { error: "Địa chỉ giao hàng phải có từ 10 đến 1000 ký tự." };
-  }
+  const recipient = savedAddress ? {} : validateRecipient(body);
+  if (recipient.error) return recipient;
   if (note.length > 2000) return { error: "Ghi chú đơn hàng không được vượt quá 2000 ký tự." };
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 50) {
     return { error: "Giỏ hàng phải có từ 1 đến 50 sản phẩm." };
   }
 
-  return { fullName, phone, address, note };
+  return { ...recipient, note };
 };
 
 router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
   const checkoutToken = req.get("X-Checkout-Token");
-  const validated = validateCheckout(req.body || {}, checkoutToken);
+  const body = req.body || {};
+  const owner = req.user?.user_id ?? null;
+  const savedAddress = Object.hasOwn(body, "address_id");
+  const addressId = savedAddress ? addressIdOf(body.address_id) : null;
+  const addressUnavailable = "Không tìm thấy địa chỉ giao hàng.";
+  if (savedAddress && (!owner || !addressId)) {
+    return res.status(400).json({ message: owner ? addressUnavailable : "Vui lòng đăng nhập để dùng địa chỉ đã lưu." });
+  }
+  const validated = validateCheckout(body, checkoutToken, savedAddress);
   if (validated.error) return res.status(400).json({ message: validated.error });
-  const { fullName, phone, address, note } = validated;
+  const { note } = validated;
   const { items } = req.body;
   const normalized = [];
   const seen = new Set();
@@ -80,11 +79,21 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
   try {
     connection = await promiseDb.getConnection();
     await connection.beginTransaction();
+    if (owner !== null) {
+      // Match account mutations: lock the account before reading or locking inventory.
+      const [[account]] = await connection.execute(
+        "SELECT is_locked, session_version FROM users WHERE user_id = ? FOR UPDATE", [owner],
+      );
+      if (!account || account.is_locked || account.session_version !== req.user.session_version) {
+        throw Object.assign(new Error("Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại."), { status: 401 });
+      }
+    }
     const [existingOrders] = await connection.query(
-      "SELECT order_id, total_amount FROM orders WHERE checkout_token = ? LIMIT 1",
+      "SELECT order_id, total_amount, user_id FROM orders WHERE checkout_token = ? LIMIT 1",
       [checkoutToken],
     );
     if (existingOrders.length) {
+      if (existingOrders[0].user_id !== owner) throw Object.assign(new Error("Mã chống trùng đơn hàng không hợp lệ."), { status: 409 });
       await connection.commit();
       return res.json({
         message: "Đơn hàng đã được tiếp nhận trước đó.",
@@ -112,10 +121,11 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
     // transaction waited for an inventory row. A locking read is a current
     // read in InnoDB, so it preserves idempotency even under REPEATABLE READ.
     const [concurrentOrders] = await connection.query(
-      "SELECT order_id, total_amount FROM orders WHERE checkout_token = ? LIMIT 1 FOR UPDATE",
+      "SELECT order_id, total_amount, user_id FROM orders WHERE checkout_token = ? LIMIT 1 FOR UPDATE",
       [checkoutToken],
     );
     if (concurrentOrders.length) {
+      if (concurrentOrders[0].user_id !== owner) throw Object.assign(new Error("Mã chống trùng đơn hàng không hợp lệ."), { status: 409 });
       await connection.commit();
       return res.json({
         message: "Đơn hàng đã được tiếp nhận trước đó.",
@@ -124,6 +134,17 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
         duplicate: true,
       });
     }
+
+    let shipping = validated;
+    if (savedAddress) {
+      const [[row]] = await connection.execute(
+        "SELECT full_name, phone, address FROM user_addresses WHERE user_id = ? AND address_id = ?", [owner, addressId],
+      );
+      if (!row) throw Object.assign(new Error(addressUnavailable), { status: 404 });
+      shipping = validateRecipient(row);
+      if (shipping.error) throw Object.assign(new Error(shipping.error), { status: 400 });
+    }
+    const { fullName, phone, address } = shipping;
 
     for (const product of verified) {
       if (!product.variant_id || Number(product.status) !== 1 || Number(product.variant_status) !== 1) {
@@ -144,7 +165,7 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
       `INSERT INTO orders
        (user_id, full_name, phone, total_amount, status, shipping_address, note, payment_method, checkout_token)
        VALUES (?, ?, ?, ?, 'Pending', ?, ?, 'COD', ?)`,
-      [req.user?.user_id || null, fullName, phone, totalAmount, address, note || null, checkoutToken],
+      [owner, fullName, phone, totalAmount, address, note || null, checkoutToken],
     );
     const details = verified.map((item) => [
       orderResult.insertId, item.product_id, item.variant_id, item.product_name, item.sku,
@@ -167,10 +188,11 @@ router.post("/", orderRateLimit, optionalAuthenticate, async (req, res) => {
     if (connection) await connection.rollback().catch(() => {});
     if (error.code === "ER_DUP_ENTRY" && checkoutToken) {
       const [existing] = await promiseDb.query(
-        "SELECT order_id, total_amount FROM orders WHERE checkout_token = ? LIMIT 1",
+        "SELECT order_id, total_amount, user_id FROM orders WHERE checkout_token = ? LIMIT 1",
         [checkoutToken],
       ).catch(() => [[]]);
       if (existing.length) {
+        if (existing[0].user_id !== owner) return res.status(409).json({ message: "Mã chống trùng đơn hàng không hợp lệ." });
         return res.json({
           message: "Đơn hàng đã được tiếp nhận trước đó.",
           order_id: existing[0].order_id,

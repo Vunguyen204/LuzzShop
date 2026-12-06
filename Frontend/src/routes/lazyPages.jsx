@@ -1,6 +1,8 @@
 import { lazy } from "react";
 
 export const LoginPage = lazy(() => import("../pages/loginPage"));
+export const ForgotPasswordPage = lazy(() => import("../pages/passwordRecoveryPage").then((page) => ({ default: page.ForgotPasswordPage })));
+export const ResetPasswordPage = lazy(() => import("../pages/passwordRecoveryPage").then((page) => ({ default: page.ResetPasswordPage })));
 export const RegisterPage = lazy(() => import("../pages/registerPage"));
 export const ProductPage = lazy(() => import("../pages/productPage"));
 export const SaleOffPage = lazy(() => import("../pages/saleOffPage"));

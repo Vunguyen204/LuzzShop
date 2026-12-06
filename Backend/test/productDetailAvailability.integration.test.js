@@ -20,7 +20,7 @@ test("product detail separates public sale availability from Admin inventory", {
   for (const sql of [
     "CREATE TABLE categories (category_id INT PRIMARY KEY, category_name VARCHAR(80), slug VARCHAR(80))",
     "CREATE TABLE brands (brand_id INT PRIMARY KEY, brand_name VARCHAR(80), slug VARCHAR(80))",
-    "CREATE TABLE users (user_id INT PRIMARY KEY, email VARCHAR(80), role_id INT)",
+    "CREATE TABLE users (user_id INT PRIMARY KEY, email VARCHAR(80), role_id INT, session_version INT UNSIGNED NOT NULL DEFAULT 0, is_locked TINYINT UNSIGNED NOT NULL DEFAULT 0)",
     "CREATE TABLE products (product_id INT PRIMARY KEY, category_id INT, brand_id INT, product_name VARCHAR(80), slug VARCHAR(80), sku VARCHAR(80), description TEXT, price DECIMAL(12,2), old_price DECIMAL(12,2), image_url VARCHAR(255), status TINYINT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
     "CREATE TABLE product_variants (variant_id INT PRIMARY KEY, product_id INT, color VARCHAR(40), size VARCHAR(40), stock INT, image_url VARCHAR(255), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, status TINYINT)",
     "INSERT INTO users (user_id,email,role_id) VALUES (1, 'admin@example.test', 1)",
@@ -58,7 +58,7 @@ test("product detail separates public sale availability from Admin inventory", {
   assert.equal((await fetch(`${base}/products/slug/hidden`)).status, 404);
   assert.equal((await fetch(`${base}/products/3`)).status, 404);
   assert.equal((await fetch(`${base}/products/admin/1`)).status, 401);
-  const headers = { Authorization: `Bearer ${jwt.sign({ id: 1 }, secret)}` };
+  const headers = { Authorization: `Bearer ${jwt.sign({ id: 1, session_version: 0 }, secret)}` };
   await detail("admin/1", [10, 11, 12], 13, headers);
   await db.query("UPDATE product_variants SET status = 0 WHERE variant_id = 10");
   await detail("1", [12], 0);

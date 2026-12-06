@@ -45,16 +45,20 @@ before(async () => {
     await adminConnection.query(`INSERT INTO \`${testDatabase}\`.\`${table}\` SELECT * FROM \`${sourceDatabase}\`.\`${table}\``);
   }
 
+  const [versionColumn] = await adminConnection.query("SHOW COLUMNS FROM users FROM " + testDatabase + " LIKE 'session_version'");
+  if (!versionColumn.length) await adminConnection.query("ALTER TABLE " + testDatabase + ".users ADD session_version INT UNSIGNED NOT NULL DEFAULT 0");
+  const [lockColumn] = await adminConnection.query("SHOW COLUMNS FROM users FROM " + testDatabase + " LIKE 'is_locked'");
+  if (!lockColumn.length) await adminConnection.query("ALTER TABLE " + testDatabase + ".users ADD is_locked TINYINT UNSIGNED NOT NULL DEFAULT 0");
   process.env.DB_NAME = testDatabase;
   process.env.JWT_SECRET = "menu-integration-test-secret-not-for-production";
   db = require("../config/db").promise();
 
-  const [adminRows] = await db.query("SELECT user_id FROM users WHERE role_id = 1 ORDER BY user_id LIMIT 1");
-  const [userRows] = await db.query("SELECT user_id FROM users WHERE role_id <> 1 ORDER BY user_id LIMIT 1");
+  const [adminRows] = await db.query("SELECT user_id, session_version FROM users WHERE role_id = 1 ORDER BY user_id LIMIT 1");
+  const [userRows] = await db.query("SELECT user_id, session_version FROM users WHERE role_id <> 1 ORDER BY user_id LIMIT 1");
   assert.ok(adminRows.length, "Clone must contain an admin account");
   assert.ok(userRows.length, "Clone must contain a non-admin account");
-  adminToken = jwt.sign({ id: adminRows[0].user_id }, process.env.JWT_SECRET, { expiresIn: "1h" });
-  userToken = jwt.sign({ id: userRows[0].user_id }, process.env.JWT_SECRET, { expiresIn: "1h" });
+  adminToken = jwt.sign({ id: adminRows[0].user_id, session_version: adminRows[0].session_version }, process.env.JWT_SECRET, { expiresIn: "1h" });
+  userToken = jwt.sign({ id: userRows[0].user_id, session_version: userRows[0].session_version }, process.env.JWT_SECRET, { expiresIn: "1h" });
 
   [baselineMenus] = await db.query("SELECT menu_id, menu_name, slug, ordering, status FROM menus ORDER BY menu_id");
   assert.ok(baselineMenus.length >= 6, "Expected the production menu baseline");

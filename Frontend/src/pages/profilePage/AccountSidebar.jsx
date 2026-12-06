@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import OutlineIcon from "../../components/header/OutlineIcon";
 import { historyPath } from "../../api/recommendationHistoryApi";
-import { profilePath, orderHistoryPath } from "../../config/accountPaths";
+import { profilePath, orderHistoryPath, changePasswordPath } from "../../config/accountPaths";
 import { signOut } from "../../components/header/signOut";
 import "./style.scss";
 
@@ -9,6 +9,8 @@ export default function AccountSidebar({ user, section }) {
   const customer = Number(user.role_id) === 2;
   const destinations = [
     [profilePath, "account", "Thông tin cá nhân", section === "personal"],
+    [`${profilePath}?section=addresses`, "package", "Sổ địa chỉ", section === "addresses"],
+    [changePasswordPath, "account", "Đổi mật khẩu", section === "password"],
     [orderHistoryPath, "package", "Đơn hàng của tôi", section === "orders"],
     ...(customer ? [[historyPath, "history", "Lịch sử tư vấn", section === "history"]] : []),
     ["/wishlist", "heart", "Sản phẩm yêu thích"],

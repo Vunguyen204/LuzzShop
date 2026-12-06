@@ -5,6 +5,7 @@ import OutlineIcon from "../../components/header/OutlineIcon";
 import { useStoreAccount } from "../../components/header/useStoreAccount";
 import { apiUrl } from "../../config/api";
 import UserModal from "./UserModal";
+import LockAccountModal from "./LockAccountModal";
 import { roleKind, roleLabel, userListing } from "./userListing";
 import "./style.scss";
 
@@ -19,6 +20,7 @@ export default function AdminUserPage() {
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
   const [editor, setEditor] = useState(null);
+  const [lockEditor, setLockEditor] = useState(null);
   const searchInput = useRef(null);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export default function AdminUserPage() {
           <p className="admin-user-list__count" role="status">{listing.total ? `Hiển thị ${listing.from}–${listing.to} trong ${listing.total} người dùng` : "0 kết quả"}</p>
           {listing.total ? <div className="admin-table-wrap" role="region" aria-label="Bảng người dùng có thể cuộn" tabIndex={0}>
             <table className="admin-table">
-              <thead><tr>{["ID", "Người dùng", "Số điện thoại", "Địa chỉ", "Ngày tạo", "Vai trò", "Thao tác"]
+              <thead><tr>{["ID", "Người dùng", "Số điện thoại", "Địa chỉ", "Ngày tạo", "Vai trò", "Trạng thái", "Thao tác"]
                 .map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
               <tbody>{listing.rows.map((user) => (
                 <tr key={user.user_id}><td>{user.user_id}</td>
@@ -79,10 +81,16 @@ export default function AdminUserPage() {
                   <td>{user.phone || "—"}</td><td>{user.address || "—"}</td>
                   <td>{user.created_at && Number.isFinite(Date.parse(user.created_at)) ? dates.format(new Date(user.created_at)) : "—"}</td>
                   <td><span className={`admin-role-badge admin-role-badge--${roleKind(user, roles)}`}>{roleLabel(user, roles)}</span></td>
+                  <td><span className={`admin-role-badge admin-role-badge--${user.is_locked ? "unknown" : "customer"}`}>
+                    {user.is_locked ? "Bị khóa" : "Hoạt động"}</span></td>
                   <td><div className="admin-actions">
                     <AdminButton size="sm" icon="fa-pen" onClick={(event) => open(event, user)} aria-label={`Sửa người dùng ${user.full_name || user.email}`}>Sửa</AdminButton>
                     {!protectedUser(user) && <AdminButton size="sm" variant="danger" icon="fa-trash-can" onClick={(event) => open(event, user, true)}
                       aria-label={`Xóa người dùng ${user.full_name || user.email}`}>Xóa</AdminButton>}
+                    {roleKind(user, roles) === "customer" && !protectedUser(user) &&
+                      <AdminButton size="sm" onClick={(event) => setLockEditor({ user, opener: event.currentTarget })}>
+                        {user.is_locked ? "Mở khóa" : "Khóa"}
+                      </AdminButton>}
                   </div></td>
                 </tr>
               ))}</tbody>
@@ -103,5 +111,8 @@ export default function AdminUserPage() {
       onSaved={(patch) => setData((current) => ({ ...current, users: patch
         ? current.users.map((user) => user.user_id === editor.user.user_id ? { ...user, ...patch } : user)
         : current.users.filter((user) => user.user_id !== editor.user.user_id) }))} />}
+    {lockEditor && <LockAccountModal {...lockEditor} onClose={() => setLockEditor(null)}
+      onSaved={(is_locked) => setData((current) => ({ ...current, users: current.users.map((user) =>
+        user.user_id === lockEditor.user.user_id ? { ...user, is_locked } : user) }))} />}
   </div>;
 }

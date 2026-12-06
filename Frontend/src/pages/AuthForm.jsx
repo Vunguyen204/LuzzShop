@@ -25,7 +25,7 @@ function FieldIcon({ name }) {
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[name]} /></svg>;
 }
 
-function AuthField({ field, error, onChange }) {
+export function AuthField({ field, error, onChange }) {
   const [visible, setVisible] = useState(false);
   const { name, label, type, icon, required, autoComplete } = field;
   const id = `auth-${name}`;
@@ -50,7 +50,7 @@ function AuthField({ field, error, onChange }) {
   );
 }
 
-export default function AuthForm({ registration = false, onSubmit, children }) {
+export default function AuthForm({ registration = false, onSubmit, notice, children }) {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
@@ -109,6 +109,7 @@ export default function AuthForm({ registration = false, onSubmit, children }) {
     <>
       <h1>{registration ? "Tạo tài khoản" : "Chào mừng trở lại!"}</h1>
       <p className="auth-description">{registration ? "Tham gia cùng LuzzShop ngay hôm nay." : "Đăng nhập để tiếp tục mua sắm."}</p>
+      {notice && <p className="auth-success" role="status">{notice}</p>}
       <form noValidate onSubmit={submit}>
         <fieldset disabled={busy}>
           {fields.map((field) => <AuthField key={field.name} field={field} error={errors[field.name]} onChange={clearError} />)}

@@ -43,7 +43,8 @@ export default function UserModal({ user, deleting, opener, fallback, roles, pro
   }, [opener, fallback]);
 
   const selectedRole = roles.find(({ role_id }) => String(role_id) === draftRole);
-  const canChangeRole = selectedRole && String(savedRole) !== draftRole && !protectedAccount;
+  const canChangeRole = selectedRole && String(savedRole) !== draftRole && !protectedAccount &&
+    !(user.is_locked && Number(selectedRole.role_id) === 1);
   const close = () => { if (!pending.current) onClose(); };
 
   function showError(field, text) {
@@ -136,7 +137,8 @@ export default function UserModal({ user, deleting, opener, fallback, roles, pro
                   aria-invalid={Boolean(errors.role_id)} aria-describedby={errors.role_id ? "user-role-hint user-role-error" : "user-role-hint"}
                   onChange={(event) => { setDraftRole(event.target.value); setErrors({}); setNotice(""); }}>
                   {!roles.some(({ role_id }) => String(role_id) === String(savedRole)) && <option value={String(savedRole ?? "")}>{roleLabel(user, roles)}</option>}
-                  {roles.map((role) => <option key={role.role_id} value={role.role_id}>{roleLabel(role, roles)}</option>)}
+                  {roles.map((role) => <option key={role.role_id} value={role.role_id}
+                    disabled={Boolean(user.is_locked) && Number(role.role_id) === 1}>{roleLabel(role, roles)}</option>)}
                 </select>
                 <small id="user-role-hint">{protectedAccount ? "Vai trò của tài khoản đang đăng nhập hoặc quản trị viên cuối cùng được giữ nguyên."
                   : "Đổi vai trò thay đổi quyền truy cập. Thao tác này được lưu riêng với thông tin cá nhân."}</small>

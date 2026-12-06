@@ -11,7 +11,7 @@ const readBearerToken = (req) => {
 const loadUser = (req, res, next, required) => {
   const token = readBearerToken(req);
   if (!token) {
-    if (!required) return next();
+    if (!required && req.headers.authorization === undefined) return next();
     return res.status(401).json({ message: "Bạn cần đăng nhập" });
   }
 
@@ -25,13 +25,19 @@ const loadUser = (req, res, next, required) => {
   } catch (_error) {
     return res.status(401).json({ message: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn" });
   }
+  const stale = () => res.status(401).json({
+    code: "SESSION_REAUTH_REQUIRED",
+    message: "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.",
+  });
+  if (!Number.isSafeInteger(payload?.session_version) || payload.session_version < 0) return stale();
 
   db.query(
-    "SELECT user_id, email, role_id FROM users WHERE user_id = ? LIMIT 1",
+    "SELECT user_id, email, role_id, session_version, is_locked FROM users WHERE user_id = ? LIMIT 1",
     [payload.id],
     (error, rows) => {
       if (error) return res.status(500).json({ message: "Lỗi xác thực người dùng" });
       if (!rows.length) return res.status(401).json({ message: "Tài khoản không còn tồn tại" });
+      if (rows[0].is_locked || payload.session_version !== rows[0].session_version) return stale();
       req.user = rows[0];
       next();
     },

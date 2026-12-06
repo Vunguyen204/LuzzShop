@@ -61,7 +61,7 @@ exports.login = (req, res) => {
     return res.status(500).json({ message: "Máy chủ chưa cấu hình JWT_SECRET" });
   }
 
-  const sql = "SELECT * FROM users WHERE email = ?";
+  const sql = "SELECT user_id, full_name, email, phone, address, role_id, password, session_version, is_locked FROM users WHERE email = ?";
 
   db.query(sql, [email], async (err, result) => {
     if (err) return res.status(500).json({ message: "Lỗi đăng nhập" });
@@ -80,12 +80,14 @@ exports.login = (req, res) => {
         message: "Sai mật khẩu",
       });
     }
+    if (user.is_locked) return res.status(403).json({ message: "Tài khoản đang bị khóa." });
 
     const token = jwt.sign(
       {
         id: user.user_id,
         email: user.email,
         role_id: user.role_id,
+        session_version: user.session_version,
       },
       process.env.JWT_SECRET,
       {

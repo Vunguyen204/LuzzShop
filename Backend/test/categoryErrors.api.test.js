@@ -30,7 +30,7 @@ test("category routes sanitize database errors and keep authorization and valida
   require.cache[dbPath] = { exports: {
     query(sql, params, callback) {
       if (sql.includes("FROM users")) {
-        return callback(null, [{ user_id: params[0], role_id: params[0] === 1 ? 1 : 2 }]);
+        return callback(null, [{ user_id: params[0], role_id: params[0] === 1 ? 1 : 2, session_version: 0 }]);
       }
       (callback || params)(error);
     },
@@ -57,7 +57,7 @@ test("category routes sanitize database errors and keep authorization and valida
 
   async function call(method, path, { actor = 1, body = {} } = {}) {
     const headers = { "Content-Type": "application/json" };
-    if (actor !== null) headers.Authorization = `Bearer ${jwt.sign({ id: actor }, process.env.JWT_SECRET)}`;
+    if (actor !== null) headers.Authorization = `Bearer ${jwt.sign({ id: actor, session_version: 0 }, process.env.JWT_SECRET)}`;
     const response = await fetch(`http://127.0.0.1:${server.address().port}/categories${path}`, {
       method, headers, body: method === "GET" ? undefined : JSON.stringify(body),
     });

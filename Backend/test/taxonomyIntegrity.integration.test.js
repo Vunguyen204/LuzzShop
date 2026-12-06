@@ -27,8 +27,8 @@ test("Category and brand mutations preserve data through the real API and isolat
     brand_id INT AUTO_INCREMENT PRIMARY KEY, brand_name VARCHAR(100) NOT NULL,
     slug VARCHAR(45), logo_url VARCHAR(255), status TINYINT
   ) ENGINE=InnoDB`);
-  await db.query("CREATE TABLE users (user_id INT PRIMARY KEY, email VARCHAR(100), role_id INT)");
-  await db.query("INSERT INTO users VALUES (1, 'fixture@example.invalid', 1)");
+  await db.query("CREATE TABLE users (user_id INT PRIMARY KEY, email VARCHAR(100), role_id INT, session_version INT UNSIGNED NOT NULL DEFAULT 0, is_locked TINYINT UNSIGNED NOT NULL DEFAULT 0)");
+  await db.query("INSERT INTO users (user_id,email,role_id) VALUES (1, 'fixture@example.invalid', 1)");
 
   const dbPath = require.resolve("../config/db");
   require.cache[dbPath] = { exports: pool };
@@ -47,7 +47,7 @@ test("Category and brand mutations preserve data through the real API and isolat
   t.after(() => { server.close(); });
   await once(server, "listening");
   const base = `http://127.0.0.1:${server.address().port}`;
-  const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET);
+  const token = jwt.sign({ id: 1, session_version: 0 }, process.env.JWT_SECRET);
   async function call(method, path, body) {
     const response = await fetch(base + path, {
       method,

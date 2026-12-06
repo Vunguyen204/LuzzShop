@@ -21,7 +21,7 @@ test("reviews migration and API enforce purchase, ownership, uniqueness and visi
   t.after(() => db.end());
 
   for (const sql of [
-    "CREATE TABLE users (user_id INT PRIMARY KEY, email VARCHAR(80), role_id INT, full_name VARCHAR(80) DEFAULT 'Fixture buyer') ENGINE=InnoDB",
+    "CREATE TABLE users (user_id INT PRIMARY KEY, email VARCHAR(80), role_id INT, full_name VARCHAR(80) DEFAULT 'Fixture buyer', session_version INT UNSIGNED NOT NULL DEFAULT 0, is_locked TINYINT UNSIGNED NOT NULL DEFAULT 0) ENGINE=InnoDB",
     "CREATE TABLE products (product_id INT PRIMARY KEY, status TINYINT, product_name VARCHAR(80) DEFAULT 'Fixture product') ENGINE=InnoDB",
     "CREATE TABLE orders (order_id INT PRIMARY KEY, user_id INT NULL REFERENCES users(user_id), status VARCHAR(20)) ENGINE=InnoDB",
     "CREATE TABLE order_details (order_id INT REFERENCES orders(order_id), product_id INT REFERENCES products(product_id)) ENGINE=InnoDB",
@@ -66,7 +66,7 @@ test("reviews migration and API enforce purchase, ownership, uniqueness and visi
 
   async function call(url, { user, method = "GET", body } = {}) {
     const headers = { "Content-Type": "application/json" };
-    if (user) headers.Authorization = `Bearer ${jwt.sign({ id: user }, secret)}`;
+    if (user) headers.Authorization = `Bearer ${jwt.sign({ id: user, session_version: 0 }, secret)}`;
     const response = await fetch(base + url, { method, headers, body: JSON.stringify(body) });
     return { status: response.status, data: response.status === 204 ? null : await response.json() };
   }

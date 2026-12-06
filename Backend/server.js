@@ -24,6 +24,10 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(["/api/auth/forgot-password", "/api/auth/reset-password"], (error, _req, res, _next) => {
+  const status = error.status === 413 ? 413 : 400;
+  res.status(status).json({ message: "Dữ liệu yêu cầu đặt lại mật khẩu không hợp lệ." });
+});
 
 app.use("/uploads", express.static("uploads"));
 app.use("/api/auth", authRoutes);
@@ -36,6 +40,7 @@ app.use("/api/product-variants", productVariantRoutes);
 app.use("/api/brands", brandRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/me/addresses", require("./routes/addressRoutes"));
 app.use("/api/dashboard", dashBoardRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/admin/paddle-specs", paddleSpecRoutes);

@@ -60,6 +60,12 @@
 }
 .guest-checkout-note { margin-bottom: 12px; color: var(--gray-color); font-size: 14px; }
 .shipping-options { display: grid; gap: 6px; margin-bottom: 12px; }
+.shipping-address-choice {
+  align-items: start;
+  overflow-wrap: anywhere;
+  small { display: block; }
+}
+.shipping-retry { justify-self: start; color: var(--primary-dark); text-decoration: underline; }
 .checkout-choice {
   display: flex;
   align-items: center;

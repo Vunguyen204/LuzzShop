@@ -21,10 +21,11 @@ async function administerUser(req, operation) {
     // Serialize Admin mutations using the existing Admin role row, even if the number of Admin users changes.
     const [admin] = await connection.execute("SELECT role_id FROM roles WHERE role_id = ? FOR UPDATE", [adminRole]);
     const [users] = await connection.execute(
-      "SELECT user_id, role_id FROM users WHERE user_id IN (?, ?) ORDER BY user_id FOR UPDATE", [actorId, targetId],
+      "SELECT user_id, role_id, is_locked, session_version FROM users WHERE user_id IN (?, ?) ORDER BY user_id FOR UPDATE", [actorId, targetId],
     );
     const actor = users.find((user) => Number(user.user_id) === actorId);
-    if (!admin.length || Number(actor?.role_id) !== adminRole) {
+    if (!admin.length || Number(actor?.role_id) !== adminRole || actor.is_locked ||
+        actor.session_version !== req.user.session_version) {
       throw userManagementError(403, "Bạn không có quyền thực hiện thao tác này");
     }
     const target = users.find((user) => Number(user.user_id) === targetId);
@@ -63,6 +64,7 @@ router.get("/", authenticate, requireAdmin, (req, res) => {
       u.address,
       u.created_at,
       u.role_id,
+      u.is_locked,
       r.role_name
     FROM users u
     LEFT JOIN roles r ON u.role_id = r.role_id
@@ -101,6 +103,7 @@ router.put("/:id/role", authenticate, requireAdmin, async (req, res) => {
     await administerUser(req, async (connection, target, self) => {
       if (Number(target.role_id) === role) return;
       if (self) throw userManagementError(409, "Bạn không thể tự hạ quyền quản trị");
+      if (role === adminRole && target.is_locked) throw userManagementError(409, "Mở khóa tài khoản trước khi cấp quyền quản trị.");
       const [roles] = await connection.execute("SELECT role_id FROM roles WHERE role_id = ?", [role]);
       if (!roles.length) throw userManagementError(400, "Vai trò không hợp lệ", "role_id");
       if (role !== adminRole) await preserveAdmin(connection, target);
@@ -109,6 +112,28 @@ router.put("/:id/role", authenticate, requireAdmin, async (req, res) => {
     return res.json({ message: "Cập nhật quyền thành công" });
   } catch (error) {
     return sendManagementError(res, error, "Lỗi cập nhật quyền người dùng");
+  }
+});
+
+router.put("/:id/lock-status", authenticate, requireAdmin, async (req, res) => {
+  const locked = req.body?.is_locked;
+  if (typeof locked !== "boolean" || Object.keys(req.body).length !== 1) {
+    return res.status(400).json({ message: "Trạng thái khóa không hợp lệ." });
+  }
+  try {
+    await administerUser(req, async (connection, target, self) => {
+      if (self || Number(target.role_id) !== 2) {
+        throw userManagementError(409, "Chỉ có thể khóa hoặc mở khóa tài khoản khách hàng khác.");
+      }
+      if (Boolean(target.is_locked) === locked) return;
+      await connection.execute(
+        "UPDATE users SET is_locked = ?, session_version = session_version + 1 WHERE user_id = ?",
+        [Number(locked), target.user_id],
+      );
+    });
+    return res.json({ is_locked: Number(locked) });
+  } catch (error) {
+    return sendManagementError(res, error, "Không thể cập nhật trạng thái tài khoản.");
   }
 });
 

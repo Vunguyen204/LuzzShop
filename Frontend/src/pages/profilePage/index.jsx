@@ -6,11 +6,13 @@ import Breadcrumb from "../../components/breadcrumb";
 import { useStoreAccount } from "../../components/header/useStoreAccount";
 import { apiUrl } from "../../config/api";
 import AccountSidebar from "./AccountSidebar";
+import ChangePassword from "./ChangePassword";
+import AddressBook from "./AddressBook";
 
 const fields = [
   ["full_name", "Họ và tên", "text", "name"],
   ["phone", "Số điện thoại", "tel", "tel"],
-  ["address", "Địa chỉ mặc định", "textarea", "street-address"],
+  ["address", "Địa chỉ hồ sơ", "textarea", "street-address"],
 ];
 
 function PersonalInformation({ user }) {
@@ -116,7 +118,8 @@ function PersonalInformation({ user }) {
 
 export default function ProfilePage() {
   const user = useStoreAccount();
-  const orders = new URLSearchParams(useLocation().search).get("section") === "orders";
+  const requestedSection = new URLSearchParams(useLocation().search).get("section");
+  const section = ["orders", "password", "addresses"].includes(requestedSection) ? requestedSection : "personal";
 
   if (!user?.user_id) return <Navigate to="/login" replace />;
   return (
@@ -125,9 +128,11 @@ export default function ProfilePage() {
       <div className="profile-container">
         <h1>Tài khoản của tôi</h1>
         <div className="profile-content" key={user.user_id}>
-          <AccountSidebar user={user} section={orders ? "orders" : "personal"} />
-          {!orders && <PersonalInformation user={user} />}
-          <OrderHistory user={user} active={orders} />
+          <AccountSidebar user={user} section={section} />
+          {section === "personal" && <PersonalInformation user={user} />}
+          {section === "password" && <ChangePassword />}
+          {section === "addresses" && <AddressBook user={user} />}
+          <OrderHistory user={user} active={section === "orders"} />
         </div>
       </div>
     </div>

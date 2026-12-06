@@ -13,9 +13,10 @@ import "./style.scss";
 const trustBarRoutes = ["HOME", "PRODUCT", "CATEGORY", "SALEOFF", "PRODUCT_DETAIL"];
 
 function UserLayout() {
-  const loginRoute = useMatch(ROUTERS.USER.LOGIN);
   const registerRoute = useMatch(ROUTERS.USER.REGISTER);
   const { pathname } = useLocation();
+  const authRoute = ["LOGIN", "REGISTER", "FORGOT_PASSWORD", "RESET_PASSWORD"]
+    .some((route) => matchPath(ROUTERS.USER[route], pathname));
   const showTrustBar = trustBarRoutes.some((route) => matchPath(ROUTERS.USER[route], pathname));
   const [categories, setCategories] = useState([]);
   useEffect(() => {
@@ -31,7 +32,7 @@ function UserLayout() {
   }, []);
   return (
     <ParentCategoriesContext.Provider value={categories}>
-      {loginRoute || registerRoute ? (
+      {authRoute ? (
         <AuthLayout registration={Boolean(registerRoute)}>
           <Outlet />
         </AuthLayout>

@@ -4,6 +4,8 @@ import PaddleFinderPage from "../pages/paddleFinderPage";
 import { historyPath } from "../api/recommendationHistoryApi";
 import {
   LoginPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
   RegisterPage,
   ProductPage,
   SaleOffPage,
@@ -36,6 +38,8 @@ export const ROUTERS = {
   USER: {
     HOME: "/",
     LOGIN: "/login",
+    FORGOT_PASSWORD: "/forgot-password",
+    RESET_PASSWORD: "/reset-password",
     REGISTER: "/register",
     PRODUCT: "/products",
     SALEOFF: "/saleoff",
@@ -80,6 +84,8 @@ export const userRoutes = [
     path: ROUTERS.USER.LOGIN,
     component: LoginPage,
   },
+  { path: ROUTERS.USER.FORGOT_PASSWORD, component: ForgotPasswordPage },
+  { path: ROUTERS.USER.RESET_PASSWORD, component: ResetPasswordPage },
   {
     path: ROUTERS.USER.REGISTER,
     component: RegisterPage,

@@ -23,7 +23,7 @@ test("Admin account protection with real routes and isolated MariaDB", { skip: !
   await db.query(`CREATE TABLE users (
     user_id INT PRIMARY KEY, role_id INT NOT NULL, email VARCHAR(100) NOT NULL,
     full_name VARCHAR(100) NOT NULL, phone VARCHAR(25), address VARCHAR(255),
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP, session_version INT UNSIGNED NOT NULL DEFAULT 0, is_locked TINYINT UNSIGNED NOT NULL DEFAULT 0,
     FOREIGN KEY (role_id) REFERENCES roles(role_id)
   ) ENGINE=InnoDB`);
   await db.query(`CREATE TABLE orders (
@@ -60,7 +60,7 @@ test("Admin account protection with real routes and isolated MariaDB", { skip: !
   await once(server, "listening");
   const base = `http://127.0.0.1:${server.address().port}/users`;
   // Claims deliberately keep the role from token issuance; the route reloads the current database role.
-  const token = (id, role_id = 1) => jwt.sign({ id, role_id }, jwtSecret);
+  const token = (id, role_id = 1) => jwt.sign({ id, role_id, session_version: 0 }, jwtSecret);
   async function call(method, path, auth, body) {
     const response = await fetch(base + path, {
       method,

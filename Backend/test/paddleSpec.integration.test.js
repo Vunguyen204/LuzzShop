@@ -82,7 +82,7 @@ before(async () => {
     `CREATE TABLE roles (role_id INT PRIMARY KEY, role_name VARCHAR(50) NOT NULL) ENGINE=InnoDB`,
     `CREATE TABLE users (
        user_id INT PRIMARY KEY, full_name VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL UNIQUE,
-       password VARCHAR(255) NOT NULL, phone VARCHAR(30), address TEXT, role_id INT NOT NULL,
+       password VARCHAR(255) NOT NULL, session_version INT UNSIGNED NOT NULL DEFAULT 0, is_locked TINYINT UNSIGNED NOT NULL DEFAULT 0, phone VARCHAR(30), address TEXT, role_id INT NOT NULL,
        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
      ) ENGINE=InnoDB`,
     `CREATE TABLE brands (
@@ -129,8 +129,8 @@ before(async () => {
   await db.query(`INSERT INTO product_variants (variant_id,product_id,stock,status) VALUES
     (201,101,5,1),(202,102,5,1),(203,103,0,1),(204,104,5,1)`);
 
-  adminToken = jwt.sign({ id: 1 }, process.env.JWT_SECRET, { expiresIn: "1h" });
-  userToken = jwt.sign({ id: 2 }, process.env.JWT_SECRET, { expiresIn: "1h" });
+  adminToken = jwt.sign({ id: 1, session_version: 0 }, process.env.JWT_SECRET, { expiresIn: "1h" });
+  userToken = jwt.sign({ id: 2, session_version: 0 }, process.env.JWT_SECRET, { expiresIn: "1h" });
   const app = require("../server");
   await new Promise((resolve) => { server = app.listen(0, "127.0.0.1", resolve); });
   baseUrl = `http://127.0.0.1:${server.address().port}`;

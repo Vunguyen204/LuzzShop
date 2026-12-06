@@ -8,6 +8,9 @@ import "./index.scss";
 import "./api/http.js";
 import { adminRoutes } from "./routes";
 import { prepareAdminEntry } from "./routes/adminEntry";
+import { captureResetLink } from "./config/resetLink";
+
+captureResetLink();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 const render = (adminEntry) => root.render(
