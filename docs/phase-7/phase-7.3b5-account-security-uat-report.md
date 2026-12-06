@@ -23,3 +23,13 @@
 - Không tạo đơn hàng, không gửi thư ra Internet. `git diff --check` đạt.
 
 **B.5 PARTIAL. Phase 7.3B CONDITIONAL PASS & CLOSED.** Các luồng nghiệp vụ chính có bằng chứng trên database chính. Phần Chrome còn thiếu và việc tạo đơn hoàn chỉnh trên database chính giữ **NOT RUN** và chuyển sang Phase 7.6. TC-001 đạt theo tiêu chí đăng ký mới/trùng trong hồ sơ rà soát. TC-002 đạt phạm vi cập nhật địa chỉ chính chủ; phần Checkout tạo đơn có snapshot chỉ được xác minh trên MariaDB cách ly. Dừng chờ phê duyệt Git Checkpoint.
+
+## 7.3BC.R.2 — Đóng các điều kiện nghiệm thu
+
+- Backup trước ghi và phục hồi MariaDB cách ly **PASS**. Bản sao lưu local có SHA-256 `1d56a97c268702a7145874958370edda1b7c315276115046c4dd644049317ca5`. DDL, số dòng, checksum 26 bảng và chữ ký 4 trigger khớp.
+- Customer A và Admin được khôi phục qua Mailpit bằng form Chrome. Cả hai liên kết đã dùng đều bị từ chối khi gửi lại. Customer A hoàn tất Forgot/Reset, đổi mật khẩu qua form ở 390px, được chuyển về Login, mật khẩu trước bị từ chối và đăng nhập lại thành công. Dùng bằng chứng trực tiếp JWT cũ bị Backend từ chối của B.5 cho kiểm tra token sau đổi mật khẩu. Customer B không cần khôi phục. Trong thao tác tự động, công cụ Chrome ghi URL chuyển trang reset đầu tiên vào nhật ký công cụ. Token tương ứng đã được tiêu thụ ngay và phép thử tái sử dụng trả 400. Không sao chép URL vào báo cáo.
+- Account Center/Sổ địa chỉ Chrome 390px đọc đúng địa chỉ mặc định. Customer A sửa địa chỉ qua API chính thức và đọc lại snapshot của đơn UAT #18 để xác nhận tên, điện thoại và địa chỉ cũ được giữ. Sau đó khôi phục nội dung địa chỉ. Kết hợp bằng chứng B.5 về đọc lại địa chỉ chính chủ và từ chối truy cập chéo. Tiêu chí TC-002 gốc là lưu và đọc lại địa chỉ của A với phiên phù hợp. Bằng chứng Checkout và snapshot bổ sung đã đạt.
+- Ca một Admin khác bị từ chối khóa **PASS trên bản phục hồi cách ly**. Hai tài khoản Admin khác nhau, API trả 409, trạng thái khóa không đổi. Không tạo thêm Admin.
+- Sau UAT, 5 tài khoản cũ và Customer B khớp toàn bộ dữ liệu trước. Customer A và Admin chỉ có thay đổi xác thực theo phạm vi duyệt, có hai bản ghi reset mới đã dùng. Không có tài khoản bị khóa hoặc reset token còn hiệu lực. Đã đăng xuất trình duyệt UAT.
+
+**Phase 7.3B PASS & CLOSED. TC-001 PASS. TC-002 PASS.** Bằng chứng B.5 cũ được giữ theo thời điểm kiểm thử.
