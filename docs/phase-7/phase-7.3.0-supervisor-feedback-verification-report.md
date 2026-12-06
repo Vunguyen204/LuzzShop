@@ -44,8 +44,8 @@ Giữ baseline **38 PASS, 1 FAIL, 12 NOT RUN, 1 BLOCKED** trên 52 ca. Cột tr�
 
 | Ca | Baseline | Mức phù hợp của bằng chứng |
 | --- | --- | --- |
-| TC-001 | NOT RUN | Source có nhánh kiểm trùng và băm. Thiếu ca đăng ký ghi hai lượt và xác nhận chỉ có một tài khoản khách. |
-| TC-002 | NOT RUN | G.2/G.5 là UAT lịch sử. Kiểm lại tự cập nhật và đọc địa chỉ đã lưu trên môi trường đích. |
+| TC-001 | PASS | B.5 xác minh trên môi trường chính việc đăng ký email mới, từ chối email trùng và chỉ tạo một Customer cho email kiểm thử. [Bằng chứng B.5](phase-7.3b5-account-security-uat-report.md) |
+| TC-002 | PARTIAL | B.5 xác minh cập nhật, đọc lại và chặn truy cập chéo trên môi trường chính. Checkout tạo đơn hoàn chỉnh và đối chiếu snapshot trên môi trường chính vẫn NOT RUN và chuyển sang Phase 7.6. [Bằng chứng B.5](phase-7.3b5-account-security-uat-report.md) |
 | TC-022 | NOT RUN | `Backend/config/paddleFinderRules.js:24–25` cho Top K 1–5, ngân sách từ 1 đồng đến 100 triệu đồng. Test `Backend/test/paddleSpec.integration.test.js:324–331` và báo cáo 6D.5 có ngoài biên thấp và mức 1 đồng. Thiếu ma trận biên đầy đủ. |
 | TC-032 | FAIL | Đã gọi Ollama thật lúc lạnh, timeout. Fallback an toàn và ca deterministic/mock không đáp ứng tiêu chí intent live. |
 | TC-033 | NOT RUN | 6B.1 có kiểm ownership trên clone, phù hợp mạnh. Chưa có lượt mới trên baseline hiện tại. |
