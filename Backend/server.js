@@ -28,6 +28,12 @@ app.use(["/api/auth/forgot-password", "/api/auth/reset-password"], (error, _req,
   const status = error.status === 413 ? 413 : 400;
   res.status(status).json({ message: "Dữ liệu yêu cầu đặt lại mật khẩu không hợp lệ." });
 });
+app.use("/api", (error, _req, res, next) => {
+  const { status } = error;
+  if (!Number.isInteger(status) || status < 400 || status >= 500) return next(error);
+  const message = status === 413 ? "Dữ liệu yêu cầu vượt quá giới hạn." : "Dữ liệu yêu cầu không hợp lệ.";
+  res.status(status).json({ message });
+});
 
 app.use("/uploads", express.static("uploads"));
 app.use("/api/auth", authRoutes);
