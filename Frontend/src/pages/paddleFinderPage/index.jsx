@@ -1,3 +1,4 @@
+import FinderRadarComparison from "./FinderRadarComparison";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getPaddleRecommendations } from "../../api/paddleFinderApi";
@@ -267,6 +268,7 @@ function PaddleFinderPage() {
             <ul>{response.limitations.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
           </footer>
         )}
+        {response?.results?.length > 1 && <FinderRadarComparison key={"compare-" + response.context_fingerprint} results={response.results} />}
         <HistoryActions key={response?.history_id} id={response?.history_id} />
         <FinderAdvisor key={response?.context_fingerprint} answers={buildFinderPayload(answers).answers} recommendation={response} onRefresh={submit} />
       </section>}

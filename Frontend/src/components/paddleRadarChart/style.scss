@@ -9,7 +9,23 @@
   text { fill: #536158; font-size: 9px; font-weight: 700; }
   &__grid { fill: none; stroke: #cbd9d1; stroke-width: 1; }
   &__axis { stroke: #d7e2dc; stroke-width: 1; }
-  &__value { fill: rgba(0, 107, 60, .2); stroke: var(--admin-primary); stroke-width: 2.5; }
+  &__value { fill: rgba(0, 107, 60, .2); stroke: var(--admin-primary, #006b3c); stroke-width: 2.5; }
   &__point { fill: var(--admin-primary); stroke: #fff; stroke-width: 2; }
   figcaption { margin-top: 8px; color: var(--admin-muted); font-size: 12px; text-align: center; strong, span { display: block; } strong { color: var(--admin-primary-dark); } span { margin-top: 3px; } }
+}
+
+.paddle-radar {
+  max-width: 440px;
+  margin: 1rem auto;
+  overflow-wrap: anywhere;
+
+  &__scores {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem 1rem;
+
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+  }
 }

@@ -487,3 +487,22 @@
   > p { margin: 0 auto; color: var(--gray-color); }
   .finder-results__actions { justify-content: center; margin-top: 14px; }
 }
+
+.finder-radar-comparison {
+  min-width: 0;
+
+  label {
+    display: block;
+    margin-block: .5rem;
+  }
+
+  select {
+    display: block;
+    width: 100%;
+    max-width: 34rem;
+    min-width: 0;
+    padding: .5rem;
+  }
+
+  article { overflow-wrap: anywhere; }
+}

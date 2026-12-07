@@ -13,6 +13,7 @@ const {
   validateV11RubricSet,
   validateSource,
 } = require("../validators/paddleSpecValidator");
+const { loadReferenceRadars } = require("./paddleReferenceRadar");
 const { calculateQuality } = require("./paddleQualityService");
 
 class ServiceError extends Error {
@@ -70,16 +71,19 @@ const getDetailWithExecutor = async (executor, productId) => {
   assertPaddle(product);
   const spec = await repository.getSpecByProductId(executor, productId);
   const sources = spec ? await repository.listSources(executor, spec.paddle_spec_id) : [];
-  return { product, spec, sources, quality: calculateQuality(product, spec, sources) };
+  const reference_radar = (await loadReferenceRadars(executor, [productId])).get(Number(productId)) ?? null;
+  return { product, spec, sources, reference_radar, quality: calculateQuality(product, spec, sources) };
 };
 
 const list = async () => {
   const rows = await repository.listPaddles(promiseDb);
+  const radars = await loadReferenceRadars(promiseDb, rows.map(row => row.product_id));
   return Promise.all(rows.map(async (row) => {
-    if (!row.paddle_spec_id) return { ...row, quality: calculateQuality(row, null, []) };
+    const reference_radar = radars.get(Number(row.product_id)) ?? null;
+    if (!row.paddle_spec_id) return { ...row, reference_radar, quality: calculateQuality(row, null, []) };
     const spec = await repository.getSpecById(promiseDb, row.paddle_spec_id);
     const sources = await repository.listSources(promiseDb, row.paddle_spec_id);
-    return { ...row, quality: calculateQuality(row, spec, sources) };
+    return { ...row, reference_radar, quality: calculateQuality(row, spec, sources) };
   }));
 };
 

@@ -49,3 +49,18 @@ test("weight data status distinguishes range, average, both and missing", () => 
   assert.equal(weightDataStatus({ static_weight_min_g: 220, static_weight_max_g: 230 }), "Có khoảng trọng lượng");
   assert.equal(weightDataStatus({ static_weight_min_g: 220, static_weight_max_g: 230, average_weight_g: 225 }), "Có khoảng và trọng lượng trung bình");
 });
+
+test("reference Radar requires all five bounded numeric scores and the published source", async () => {
+  const { hasReferenceRadar } = await import("../src/components/paddleRadarChart/referenceRadar.js");
+  const radar = {
+    version: "v2.0",
+    source_url: "https://www.thichpickleball.com/vot/test-model/",
+    scores: { power: 0, control: 10, spin: 8, sweet_spot: 9, hand_speed: 7 },
+  };
+  assert.equal(hasReferenceRadar(radar), true);
+  for (const value of [null, undefined, "", "0", -1, 11]) {
+    assert.equal(hasReferenceRadar({ ...radar, scores: { ...radar.scores, power: value } }), false);
+  }
+  assert.equal(hasReferenceRadar({ ...radar, version: "v1.1" }), false);
+  assert.equal(hasReferenceRadar({ ...radar, source_url: "https://example.org/vot/test-model/" }), false);
+});

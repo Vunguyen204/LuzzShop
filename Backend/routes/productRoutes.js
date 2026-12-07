@@ -7,6 +7,7 @@ const { imageSql, resolveImage, pinVariantImages } = require("../services/produc
 const { authenticate, requireAdmin } = require("../middleware/authMiddleware");
 const { parseCatalogQuery, buildCatalogQuery } = require("../services/catalogQuery");
 const { buildBestSellersQuery } = require("../services/bestSellersQuery");
+const { loadReferenceRadars } = require("../services/paddleReferenceRadar");
 const { loadPublicPaddleSpecs } = require("../services/publicPaddleSpecs");
 
 router.get("/best-sellers", async (req, res) => {
@@ -835,6 +836,14 @@ const getProductDetail = (whereSql, value, res, { includeTechnicalSpecs = false,
         } catch (error) {
           console.error("Không thể tải thông số kỹ thuật công khai:", error.code ?? error.name);
           response.technical_specs = null;
+        }
+      }
+      if (includeTechnicalSpecs && product.category_slug === "vot-pickleball") {
+        try {
+          response.reference_radar = (await loadReferenceRadars(db.promise(), [product.product_id])).get(product.product_id) ?? null;
+        } catch (error) {
+          console.error("Không thể tải Radar tham khảo:", error.code ?? error.name);
+          response.reference_radar = null;
         }
       }
       res.json(response);

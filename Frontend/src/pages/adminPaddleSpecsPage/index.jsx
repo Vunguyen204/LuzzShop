@@ -6,8 +6,8 @@ import OutlineIcon from "../../components/header/OutlineIcon";
 import { paddleSpecListing } from "./listing";
 import { createPaddleSpec, getApiError, listPaddleSpecs } from "../../api/paddleSpecApi";
 import {
-  CONFIDENCE_LABELS, VERIFICATION_STATUS_LABELS,
-  radarStatusLabel, statusLabel,
+  VERIFICATION_STATUS_LABELS,
+  statusLabel,
 } from "../../config/paddleSpecs";
 import "./style.scss";
 
@@ -128,7 +128,7 @@ const AdminPaddleSpecsPage = () => {
               <td><Progress value={completeness} /></td>
               <td><Progress value={quality.technical_evidence_coverage} evidence /></td>
               <td><span className={`paddle-ready ${quality.recommendation_eligible ? "is-ready" : ""}`}><i className={`fa-solid ${quality.recommendation_eligible ? "fa-circle-check" : "fa-circle-minus"}`} /> {quality.recommendation_eligible ? "Đủ điều kiện" : "Chưa đủ"}</span></td>
-              <td><span className={`paddle-radar-state ${quality.radar_ready ? "is-ready" : ""}`}>{radarStatusLabel(quality.radar_status)}<small>{quality.radar_coverage == null ? "—" : `${quality.radar_coverage}%`} · {CONFIDENCE_LABELS[quality.radar_confidence] || "Chưa có dữ liệu"}</small></span></td>
+              <td>{item.reference_radar ? "Đủ năm điểm" : "Chưa có dữ liệu"}</td>
               <td><span className={`paddle-ready ${quality.finder_ready ? "is-ready" : ""}`}><i className={`fa-solid ${quality.finder_ready ? "fa-circle-check" : "fa-circle-minus"}`} /> {quality.finder_ready ? "Sẵn sàng" : "Chưa sẵn sàng"}</span></td>
               <td><AdminButton size="sm" variant={item.paddle_spec_id ? "secondary" : "primary"} icon={item.paddle_spec_id ? "fa-pen-to-square" : "fa-plus"} disabled={creatingId !== null} loading={creatingId === item.product_id} onClick={() => openItem(item)}>{item.paddle_spec_id ? "Mở hồ sơ" : "Tạo hồ sơ"}</AdminButton></td>
             </tr>;
