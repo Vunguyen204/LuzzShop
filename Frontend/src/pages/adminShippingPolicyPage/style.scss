@@ -31,6 +31,11 @@
 .shipping-policy__warning { background: #fff6df; color: #67430c; padding: 0.75rem; border-radius: 8px; margin: 0.65rem 0; }
 .shipping-policy__warning p { margin-top: 0; }
 .shipping-policy__error { color: #9c2926; }
-.shipping-policy__dialog { width: min(32rem, calc(100vw - 2rem)); }
+.shipping-policy__dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .shipping-policy__dialog::backdrop { background: rgb(10 29 20 / 45%); }
 @media (max-width: 600px) { .shipping-policy__fields { grid-template-columns: 1fr; } }

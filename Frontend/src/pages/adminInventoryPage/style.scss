@@ -14,9 +14,11 @@
 .inventory-badge--low { background: #fff0cd; color: #65430b; }
 .inventory-badge--out { background: #fae8e8; color: #8c2525; }
 .inventory-dialog {
+  position: fixed; inset: 0; margin: auto; box-sizing: border-box; overscroll-behavior: contain;
   width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto;
   border: 1px solid #c5d8cb; padding: 1.25rem; border-radius: 12px; color: #17362a;
 }
+body:has(.inventory-dialog[open]) { overflow: hidden; }
 .inventory-dialog::backdrop { background: rgb(10 29 20 / 45%); }
 .inventory-dialog fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .inventory-dialog label, .inventory-history li { display: grid; gap: .3rem; margin-block: .7rem; overflow-wrap: anywhere; }

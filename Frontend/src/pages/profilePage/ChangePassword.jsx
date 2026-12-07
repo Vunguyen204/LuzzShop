@@ -19,7 +19,9 @@ function PasswordField({ name, label, autoComplete, error }) {
         <input id={id} name={name} type={visible ? "text" : "password"} required autoComplete={autoComplete}
           aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} />
         <button type="button" aria-label={`${visible ? "Ẩn" : "Hiện"} ${label.toLowerCase()}`}
-          onClick={() => setVisible(!visible)}>{visible ? "Ẩn" : "Hiện"}</button>
+          onClick={() => setVisible((value) => !value)}>
+          <i className={`fa-solid ${visible ? "fa-eye-slash" : "fa-eye"}`} aria-hidden="true" />
+        </button>
       </div>
       {error && <p id={`${id}-error`} className="profile-error" role="alert">{error}</p>}
     </div>

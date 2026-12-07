@@ -56,16 +56,24 @@ const policy = async (connection, id, locking = false) => {
   return row;
 };
 
+// Schema 017 counts every redemption. Sandbox schema 018 can release one.
+async function redemptionFilter(executor, alias = "") {
+  const [columns] = await executor.query("SHOW COLUMNS FROM voucher_redemptions LIKE 'released_at'");
+  return columns.length ? ` AND ${alias}released_at IS NULL` : "";
+}
+
 router.get("/", async (req, res) => {
   const page = Number(req.query.page ?? 1);
   if (!integer(page)) return res.status(400).json({ message: "Trang không hợp lệ." });
   try {
+    const filter = await redemptionFilter(db, "r.");
     const [rows] = await db.execute(
-      `SELECT ${fields}, (SELECT COUNT(*) FROM voucher_redemptions r WHERE r.voucher_id = vouchers.voucher_id) AS usage_count
+      `SELECT ${fields}, (SELECT COUNT(*) FROM voucher_redemptions r WHERE r.voucher_id = vouchers.voucher_id${filter}) AS usage_count
        FROM vouchers ORDER BY voucher_id DESC LIMIT 21 OFFSET ?`, [(page - 1) * 20],
     );
     res.json({ items: rows.slice(0, 20).map((row) => publicPolicy(row, row.usage_count)), page, has_next: rows.length > 20 });
-  } catch {
+  } catch (error) {
+    console.error("Voucher list failed", { code: error.code || "UNKNOWN" });
     res.status(500).json({ message: "Không thể tải voucher." });
   }
 });
@@ -97,8 +105,9 @@ const write = (creating) => async (req, res) => {
       target = inserted.insertId;
     } else {
       const current = await policy(connection, id, true);
+      const filter = await redemptionFilter(connection);
       const [counts] = await connection.execute(
-        `SELECT COUNT(*) AS uses FROM voucher_redemptions WHERE voucher_id = ?
+        `SELECT COUNT(*) AS uses FROM voucher_redemptions WHERE voucher_id = ?${filter}
          GROUP BY user_id LOCK IN SHARE MODE`, [id],
       );
       total = counts.reduce((sum, row) => sum + Number(row.uses), 0);

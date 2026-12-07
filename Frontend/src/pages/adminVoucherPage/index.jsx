@@ -28,8 +28,13 @@ function VoucherEditor({ initial, close, onSaved }) {
   const { errors, data } = voucherPayload(draft);
   useEffect(() => {
     const node = dialog.current;
+    const opener = document.activeElement;
     node.showModal();
-    return () => { pending.current?.abort(); node.close(); };
+    return () => {
+      pending.current?.abort();
+      node.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
   }, []);
 
   async function save() {

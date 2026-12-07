@@ -48,8 +48,13 @@ function InventoryDialog({ variant, mode, onClose, onSaved }) {
   const history = useInventoryPage(mode === "history" ? `${endpoint}/${variant.variant_id}/movements` : "", { page }, revision);
   useEffect(() => {
     const element = dialog.current;
+    const opener = document.activeElement;
     element.showModal();
-    return () => { pending.current?.abort(); element.close(); };
+    return () => {
+      pending.current?.abort();
+      element.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
   }, []);
 
   async function submit(event) {
