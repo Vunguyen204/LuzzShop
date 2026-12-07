@@ -14,7 +14,7 @@ const createAdvisorHandler = (service = advisorService) => async (req, res) => {
     if (error instanceof AdvisorServiceError) {
       return res.status(error.status).json({ error: { code: error.code, message: error.message, details: error.details } });
     }
-    console.error("Paddle Advisor error:", error.message);
+    console.error("Không thể xử lý yêu cầu Paddle Advisor.");
     res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Không thể xử lý giải thích lúc này" } });
   }
 };

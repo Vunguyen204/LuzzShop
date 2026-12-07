@@ -16,7 +16,7 @@ const sendError = (res, error) => {
   if (error?.code === "ER_NO_REFERENCED_ROW_2") return res.status(400).json({ message: "Dữ liệu tham chiếu không hợp lệ" });
   if (error?.code === "ER_ROW_IS_REFERENCED_2") return res.status(409).json({ message: "Dữ liệu đang được tham chiếu và không thể xóa" });
   if (error?.code?.startsWith("ER_")) return res.status(400).json({ message: "Dữ liệu không thỏa mãn ràng buộc" });
-  console.error("Paddle Specs API error:", error);
+  console.error("Không thể xử lý yêu cầu Paddle Specs.");
   return res.status(500).json({ message: "Lỗi máy chủ khi xử lý Paddle Specs" });
 };
 

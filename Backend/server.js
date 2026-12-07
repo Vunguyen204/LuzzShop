@@ -59,6 +59,15 @@ app.use("/api/recommendation-history", require("./routes/recommendationHistoryRo
 app.use("/api/admin/recommendation-analytics", recommendationAnalyticsAdminRoutes);
 app.use("/api/admin/product-imports", require("./routes/productImportRoutes").createProductImportRouter());
 
+app.use("/api", (error, _req, res, _next) => {
+  if (res.headersSent) return res.destroy();
+  const isErrorStatus = (value) => Number.isInteger(value) && value >= 400 && value < 600;
+  const status = isErrorStatus(error?.status) ? error.status
+    : isErrorStatus(error?.statusCode) ? error.statusCode : 500;
+  const message = status < 500 ? "Dữ liệu yêu cầu không hợp lệ." : "Không thể xử lý yêu cầu lúc này.";
+  return res.status(status).json({ message });
+});
+
 app.get("/", (req, res) => {
   res.send("Backend LuzzShop đang chạy");
 });

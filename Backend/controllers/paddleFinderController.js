@@ -27,7 +27,7 @@ const recommendations = async (req, res) => {
     if (error instanceof FinderValidationError || error instanceof AnalyticsValidationError) {
       return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: error.message, details: error.details } });
     }
-    console.error("Paddle Finder error:", error.message);
+    console.error("Không thể xử lý yêu cầu Paddle Finder.");
     res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Không thể xử lý tư vấn lúc này" } });
   }
 };

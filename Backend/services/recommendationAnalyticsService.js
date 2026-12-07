@@ -54,8 +54,8 @@ const createRecommendationAnalyticsService = ({ repository = createRecommendatio
     if (result.state === "CONFLICT") throw new AnalyticsConflictError("CLICK_ID_CONFLICT", "click_event_id đã được dùng cho sự kiện khác");
     return { recorded: result.state === "RECORDED", duplicate: result.state === "DUPLICATE", product_id: input.product_id, rank: result.rank };
   },
-  async safeStart(input) { try { return await this.start(input); } catch (error) { logger.warn("Recommendation analytics start skipped:", error.message); return null; } },
-  async safeComplete(input) { try { return await this.complete(input); } catch (error) { logger.warn("Recommendation analytics completion skipped:", error.message); return null; } },
+  async safeStart(input) { try { return await this.start(input); } catch { logger.warn("Bỏ qua ghi nhận lượt tư vấn bắt đầu."); return null; } },
+  async safeComplete(input) { try { return await this.complete(input); } catch { logger.warn("Bỏ qua ghi nhận lượt tư vấn hoàn tất."); return null; } },
   async report(range) {
     const data = await repository.metrics(range); const started = data.runs.length;
     const completed = data.runs.filter((row) => row.status === "COMPLETED").length;

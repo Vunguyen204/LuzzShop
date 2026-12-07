@@ -105,6 +105,7 @@ const write = (creating) => async (req, res) => {
       target = inserted.insertId;
     } else {
       const current = await policy(connection, id, true);
+      if (!current) throw problem(404, "Không tìm thấy voucher.");
       const filter = await redemptionFilter(connection);
       const [counts] = await connection.execute(
         `SELECT COUNT(*) AS uses FROM voucher_redemptions WHERE voucher_id = ?${filter}

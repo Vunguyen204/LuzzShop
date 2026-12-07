@@ -6,6 +6,9 @@ const { validateRecommendationRequest, FinderValidationError } = require("../val
 
 const router = express.Router();
 const buckets = new Map();
+const rateLimited = (res) => res.status(429).json({
+  code: "RATE_LIMITED", message: "Bạn đã gửi quá nhiều yêu cầu lịch sử tư vấn.",
+});
 const limitRequests = (req, res, next) => {
   const now = Date.now();
   const id = req.user.user_id;
@@ -14,11 +17,11 @@ const limitRequests = (req, res, next) => {
   }
   const bucket = buckets.get(id);
   if (!bucket || bucket.until <= now) {
-    if (!bucket && buckets.size >= 1000) return res.sendStatus(429);
+    if (!bucket && buckets.size >= 1000) return rateLimited(res);
     buckets.set(id, { until: now + 60_000, count: 1 });
     return next();
   }
-  if (bucket.count >= 30) return res.sendStatus(429);
+  if (bucket.count >= 30) return rateLimited(res);
   bucket.count += 1;
   return next();
 };

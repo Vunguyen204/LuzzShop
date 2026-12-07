@@ -51,23 +51,41 @@ const createRecommendationAnalyticsRepository = (executor = db) => ({
     return { state: insert.affectedRows === 1 ? "RECORDED" : "DUPLICATE", rank: Number(result.result_rank), source: result.source };
   },
 
-  async metrics({ from, to, source }) {
-    const params = [from, to].map((date) => date.toISOString().slice(0, -1).replace("T", " "));
-    const sourceSql = source ? " AND source=?" : ""; if (source) params.push(source);
-    const [runs] = await executor.query(`SELECT run_id,source,status,skill_level,play_style,sport_background,
-      primary_priority,weight_preference,budget_vnd,
-      DATE_FORMAT(DATE_ADD(started_at, INTERVAL 7 HOUR), '%Y-%m-%d') AS started_day
-      FROM recommendation_analytics_runs
-      WHERE started_at>=? AND started_at<?${sourceSql}`, params);
-    const runIds = runs.map((row) => row.run_id);
-    if (!runIds.length) return { runs, results: [], clicks: [] };
-    const placeholders = runIds.map(() => "?").join(",");
-    const [results] = await executor.query(`SELECT r.run_id,r.product_id,r.result_rank,p.product_name
-      FROM recommendation_analytics_results r JOIN products p ON p.product_id=r.product_id
-      WHERE r.run_id IN (${placeholders})`, runIds);
-    const [clicks] = await executor.query(`SELECT run_id,product_id,result_rank FROM recommendation_analytics_clicks WHERE run_id IN (${placeholders})`, runIds);
-    return { runs, results, clicks };
+  async metrics(filters) {
+    const ownsConnection = typeof executor.getConnection === "function";
+    if (!ownsConnection) return readMetrics(executor, filters);
+    const connection = await executor.getConnection();
+    try {
+      await connection.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+      await connection.query("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY");
+      const metrics = await readMetrics(connection, filters);
+      await connection.commit();
+      return metrics;
+    } catch (error) {
+      await connection.rollback().catch(() => {});
+      throw error;
+    } finally {
+      connection.release();
+    }
   },
 });
+
+async function readMetrics(executor, { from, to, source }) {
+  const params = [from, to].map((date) => date.toISOString().slice(0, -1).replace("T", " "));
+  const sourceSql = source ? " AND source=?" : ""; if (source) params.push(source);
+  const [runs] = await executor.query(`SELECT run_id,source,status,skill_level,play_style,sport_background,
+    primary_priority,weight_preference,budget_vnd,
+    DATE_FORMAT(DATE_ADD(started_at, INTERVAL 7 HOUR), '%Y-%m-%d') AS started_day
+    FROM recommendation_analytics_runs
+    WHERE started_at>=? AND started_at<?${sourceSql}`, params);
+  const runIds = runs.map((row) => row.run_id);
+  if (!runIds.length) return { runs, results: [], clicks: [] };
+  const placeholders = runIds.map(() => "?").join(",");
+  const [results] = await executor.query(`SELECT r.run_id,r.product_id,r.result_rank,p.product_name
+    FROM recommendation_analytics_results r JOIN products p ON p.product_id=r.product_id
+    WHERE r.run_id IN (${placeholders})`, runIds);
+  const [clicks] = await executor.query(`SELECT run_id,product_id,result_rank FROM recommendation_analytics_clicks WHERE run_id IN (${placeholders})`, runIds);
+  return { runs, results, clicks };
+}
 
 module.exports = { createRecommendationAnalyticsRepository };

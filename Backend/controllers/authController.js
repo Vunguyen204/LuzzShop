@@ -1,6 +1,7 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { sendDatabaseError } = require("../middleware/databaseError");
 
 exports.register = async (req, res) => {
   try {
@@ -12,45 +13,26 @@ exports.register = async (req, res) => {
       });
     }
 
-    const checkSql = "SELECT * FROM users WHERE email = ?";
+    const connection = db.promise();
+    const [existing] = await connection.execute("SELECT 1 FROM users WHERE email = ? LIMIT 1", [email]);
+    if (existing.length > 0) {
+      return res.status(400).json({ message: "Email đã tồn tại" });
+    }
 
-    db.query(checkSql, [email], async (err, result) => {
-      if (err) {
-        return res.status(500).json(err);
-      }
-
-      if (result.length > 0) {
-        return res.status(400).json({
-          message: "Email đã tồn tại",
-        });
-      }
-
-      const hashedPassword = await bcrypt.hash(password, 10);
-
-      const role_id = 2; // customer
-
-      const sql = `
-        INSERT INTO users
-        (full_name, email, password, role_id)
-        VALUES (?, ?, ?, ?)
-      `;
-
-      db.query(sql, [full_name, email, hashedPassword, role_id], (err) => {
-        if (err) {
-          return res.status(500).json(err);
-        }
-
-        res.json({
-          message: "Đăng ký thành công",
-        });
-      });
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await connection.execute(
+      "INSERT INTO users (full_name, email, password, role_id) VALUES (?, ?, ?, ?)",
+      [full_name, email, hashedPassword, 2],
+    );
+    return res.json({
+      message: "Đăng ký thành công",
     });
-  } catch (error) {
-    res.status(500).json(error);
+  } catch {
+    return sendDatabaseError(res, "Không thể đăng ký tài khoản lúc này.");
   }
 };
 
-exports.login = (req, res) => {
+exports.login = async (req, res) => {
   const { email, password } = req.body;
 
   if (!email || !password) {
@@ -58,13 +40,13 @@ exports.login = (req, res) => {
   }
 
   if (!process.env.JWT_SECRET) {
-    return res.status(500).json({ message: "Máy chủ chưa cấu hình JWT_SECRET" });
+    return sendDatabaseError(res, "Lỗi đăng nhập");
   }
 
   const sql = "SELECT user_id, full_name, email, phone, address, role_id, password, session_version, is_locked FROM users WHERE email = ?";
 
-  db.query(sql, [email], async (err, result) => {
-    if (err) return res.status(500).json({ message: "Lỗi đăng nhập" });
+  try {
+    const [result] = await db.promise().execute(sql, [email]);
     if (result.length === 0) {
       return res.status(400).json({
         message: "Email không tồn tại",
@@ -95,7 +77,7 @@ exports.login = (req, res) => {
       },
     );
 
-    res.json({
+    return res.json({
       message: "Đăng nhập thành công",
       token,
       user: {
@@ -107,5 +89,7 @@ exports.login = (req, res) => {
         role_id: user.role_id,
       },
     });
-  });
+  } catch {
+    return sendDatabaseError(res, "Lỗi đăng nhập");
+  }
 };

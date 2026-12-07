@@ -6,7 +6,7 @@ const respondError = (res, error) => {
   if (error instanceof AnalyticsValidationError || error instanceof AnalyticsConflictError) {
     return res.status(error.status || 400).json({ error: { code: error.code || "VALIDATION_ERROR", message: error.message, details: error.details } });
   }
-  console.error("Recommendation analytics error:", error.message);
+  console.error("Không thể xử lý yêu cầu Analytics.");
   return res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Không thể xử lý analytics lúc này" } });
 };
 
