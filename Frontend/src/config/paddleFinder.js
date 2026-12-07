@@ -58,7 +58,7 @@ export const FINDER_QUESTIONS = Object.freeze([
   {
     key: "weight_preference",
     title: "Bạn thích cảm giác trọng lượng nào?",
-    hint: "Không cần biết số gram. Trọng lượng tĩnh không đồng nghĩa với quán tính vung.",
+    hint: "Đây là nhóm ưu tiên, không phải giới hạn theo gram. Trọng lượng tĩnh không đồng nghĩa với quán tính vung.",
     options: [
       ["LIGHTER", "Nhẹ hơn", "Ưu tiên mức trọng lượng tĩnh nhẹ"],
       ["MEDIUM", "Trung bình", "Ưu tiên mức trọng lượng phổ biến trong dữ liệu hiện có"],

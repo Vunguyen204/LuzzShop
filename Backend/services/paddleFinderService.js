@@ -70,6 +70,7 @@ const recommend = async ({ answers, top_k: topK }) => {
     },
     results,
     limitations: [
+      "Nhóm trọng lượng chỉ là ưu tiên xếp hạng. Finder chưa lọc theo giới hạn gram tuyệt đối.",
       "Các band hình học và trọng lượng là heuristic v1.0, chưa phải kết quả thực nghiệm.",
       "Radar, vật liệu, độ dày lõi và advanced metrics không tham gia xếp hạng.",
       "Điểm phù hợp không phải xác suất hoặc đánh giá chất lượng tuyệt đối của sản phẩm.",

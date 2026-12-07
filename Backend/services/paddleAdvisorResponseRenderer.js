@@ -87,8 +87,11 @@ const renderAdvisorResponse = ({ validated, recommendation, providerMode = "MOCK
       fields: claim.fields || [], evidence_ids: claim.evidence_ids || [],
     })),
   },
-  limitations: validated.claims.filter((claim) => claim.type === "LIMITATION").map((claim) =>
-    claim.missing_fields?.length ? customerExplanation(claim.text) : claimLine(claim)),
+  limitations: [
+    ...validated.claims.filter((claim) => claim.type === "LIMITATION").map((claim) =>
+      claim.missing_fields?.length ? customerExplanation(claim.text) : claimLine(claim)),
+    "Ưu tiên trọng lượng chỉ ảnh hưởng xếp hạng. Kết quả không xác nhận vợt nằm dưới một mức gram tuyệt đối.",
+  ],
   suggested_questions: validated.suggestedQuestions,
 });
 
