@@ -1,5 +1,7 @@
 # LuzzShop
 
+Advisor và Chatbot dùng quy tắc cục bộ, Template Fallback và tùy chọn Groq theo phạm vi demo đã duyệt. Backend khởi động được với `AI_ADVISOR_PROVIDER=none` mà không cần máy chủ mô hình cục bộ. Xem [nghiệm thu và giới hạn AI](docs/phase-7/phase-7.8t5-final-technical-acceptance-report.md).
+
 LuzzShop là website thương mại điện tử bán sản phẩm Pickleball, được xây dựng bằng **ReactJS**, **NodeJS/Express** và **MySQL**. Dự án hỗ trợ giao diện người dùng để xem sản phẩm, lọc sản phẩm, giỏ hàng, thanh toán, đăng nhập/đăng ký và khu vực quản trị dành cho Admin.
 
 ## Công nghệ sử dụng

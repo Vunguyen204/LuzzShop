@@ -11,8 +11,8 @@ if (!/^luzzshop_5e_uat_\d+_\d+$/.test(clone || "")) throw new Error("Clone requi
 require("../../Backend/node_modules/dotenv").config({ path: path.join(__dirname, "../../Backend/.env"), quiet: true });
 Object.assign(process.env, {
   DB_NAME: clone, JWT_SECRET: randomUUID(), CHATBOT_ENABLED: "true",
-  CHATBOT_OLLAMA_ENABLED: "false", AI_ADVISOR_ENABLED: "true",
-  AI_ADVISOR_PROVIDER: "none", AI_ADVISOR_OLLAMA_ENABLED: "false",
+  AI_ADVISOR_ENABLED: "true",
+  AI_ADVISOR_PROVIDER: "none",
 });
 const migration = (direction) => fs.readFileSync(path.join(__dirname, `../migrations/006_create_recommendation_history.${direction}.sql`), "utf8");
 const check = (label) => console.log("PASS " + label);

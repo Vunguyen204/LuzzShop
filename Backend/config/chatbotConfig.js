@@ -5,7 +5,6 @@ const positiveInt = (name, fallback) => {
 
 const CHATBOT_CONFIG = Object.freeze({
   enabled: process.env.CHATBOT_ENABLED === "true",
-  ollamaEnabled: process.env.CHATBOT_OLLAMA_ENABLED === "true",
   session: Object.freeze({
     idleTtlMs: 20 * 60_000,
     absoluteTtlMs: 60 * 60_000,

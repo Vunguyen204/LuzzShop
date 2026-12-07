@@ -8,8 +8,7 @@ const { buildFallback } = require("./paddleAdvisorFallbackService");
 const { AdvisorCircuitBreaker } = require("./paddleAdvisorCircuitBreaker");
 const { AdvisorBudgetGuard } = require("./paddleAdvisorBudgetGuard");
 const { MockAIProvider } = require("../providers/mockAIProvider");
-const { OllamaIntentProvider } = require("../providers/ollamaIntentProvider");
-const { AIProviderError } = require("../providers/aiProviderAdapter");
+const { AIProviderError, INTENTS } = require("../providers/aiProviderAdapter");
 const { routeAdvisorIntent } = require("./paddleAdvisorIntentRouter");
 const { backendProviderOutput } = require("./paddleAdvisorClaimSelector");
 
@@ -24,7 +23,6 @@ const configuredProvider = () => {
   if (ADVISOR_CONFIG.provider === "groq") return configuredGroq();
   const safeEnvironment = ["test", "development"].includes(process.env.NODE_ENV);
   if (ADVISOR_CONFIG.provider === "mock" && ADVISOR_CONFIG.allowMock && safeEnvironment) return new MockAIProvider();
-  if (ADVISOR_CONFIG.provider === "ollama" && ADVISOR_CONFIG.ollama.enabled) return new OllamaIntentProvider(ADVISOR_CONFIG.ollama);
   return null;
 };
 
@@ -78,12 +76,13 @@ const createAdvisorService = ({
       if (timeoutMs <= 0) { circuit.releaseProbe(); return buildFallback(recommendation, "TIMEOUT", { retryable: true }); }
       try {
         const result = await withTimeout((signal) => provider.classifyIntent({ question: input.question }, { signal }), timeoutMs);
-        const allowedIntents = new Set(["EXPLAIN_RANK", "COMPARE_ALLOWED", "EXPLAIN_FACT", "EXPLAIN_QUESTIONNAIRE", "STATE_LIMITATIONS", "OUT_OF_SCOPE"]);
-        if (!result || !allowedIntents.has(result.intent) || typeof result.clarification_required !== "boolean") {
+        if (!result || !INTENTS.includes(result.intent) || typeof result.clarification_required !== "boolean") {
           throw new AIProviderError("INVALID_OUTPUT", "Intent output không hợp lệ");
         }
-        routed = { resolved: true, intent: result.intent, clarification_required: result.clarification_required, source: provider.type || "OLLAMA" };
-        usage = result.usage || null; providerMode = provider.type === "GROQ" ? "GROQ_INTENT" : provider instanceof MockAIProvider ? "MOCK_INTENT" : "OLLAMA_INTENT"; circuit.success();
+        providerMode = provider.type === "GROQ" ? "GROQ_INTENT" : "MOCK_INTENT";
+        routed = { resolved: true, intent: result.intent, clarification_required: result.clarification_required, source: provider.type || "MOCK" };
+        usage = result.usage || null;
+        circuit.success();
       } catch (error) {
         const circuitFailure = error instanceof AIProviderError ? error.countsForCircuit : true;
         if (circuitFailure) circuit.failure(); else circuit.releaseProbe();

@@ -5,7 +5,6 @@ const { test } = require("node:test");
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const { createRateWindow } = require("../middleware/rateWindow");
-const { OllamaIntentProvider } = require("../providers/ollamaIntentProvider");
 
 async function start(t, mount) {
   const app = express();
@@ -105,39 +104,6 @@ test("real Chatbot route and store authorize reset and cap IP despite owner rota
   }
 });
 
-test("Ollama instances share one in-flight slot and release it after timeout", async () => {
-  const base = { endpoint: "http://127.0.0.1:11434", model: "fixture" };
-  const pending = new OllamaIntentProvider({
-    ...base, providerTimeoutMs: 25, fetchImpl: (_url, { signal }) => new Promise((_resolve, reject) => {
-      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-    }),
-  });
-  let calls = 0;
-  const available = new OllamaIntentProvider({
-    ...base, fetchImpl: async () => {
-      calls += 1;
-      return { ok: true, json: async () => ({ message: { content: '{"intent":"EXPLAIN_FACT","clarification_required":false}' } }) };
-    },
-  });
-  const keepAlive = setTimeout(() => {}, 100);
-  try {
-    const first = assert.rejects(pending.classifyIntent({}), { code: "TIMEOUT" });
-    await assert.rejects(available.classifyIntent({}), { code: "CONCURRENCY_LIMIT" });
-    assert.equal(calls, 0);
-    await first;
-    assert.equal((await available.classifyIntent({})).intent, "EXPLAIN_FACT");
-    const failures = [
-      [async () => { throw new Error("fixture transport failure"); }, "UNAVAILABLE"],
-      [async () => ({ ok: false, status: 503, json: async () => ({}) }), "UNAVAILABLE"],
-      [async () => ({ ok: true, json: async () => { throw new SyntaxError("fixture"); } }), "INVALID_JSON"],
-    ];
-    for (const [fetchImpl, code] of failures) {
-      const failing = new OllamaIntentProvider({ ...base, fetchImpl });
-      await assert.rejects(failing.classifyIntent({}), { code });
-      assert.equal((await available.classifyIntent({})).intent, "EXPLAIN_FACT");
-    }
-  } finally { clearTimeout(keepAlive); }
-});
 test("Analytics public route limits new IDs per IP and preserves deduplication and fail-open", async (t) => {
   const rows = new Map();
   let unavailable = false;

@@ -11,7 +11,6 @@ const { AdvisorBudgetGuard } = require("../services/paddleAdvisorBudgetGuard");
 const { MockAIProvider } = require("../providers/mockAIProvider");
 const { redactUntrustedText, classifyQuestion } = require("../services/paddleAdvisorPromptPolicy");
 const { routeAdvisorIntent } = require("../services/paddleAdvisorIntentRouter");
-const { OllamaIntentProvider } = require("../providers/ollamaIntentProvider");
 const { EventEmitter } = require("node:events");
 const { advisorBodyLimit, paddleAdvisorLimits, resetPaddleAdvisorLimitsForTests } = require("../middleware/paddleAdvisorLimits");
 
@@ -252,31 +251,6 @@ test("guarded router handles prompt injection and leaves ambiguous questions for
     resolved: true, intent: "OUT_OF_SCOPE", clarification_required: false, source: "DETERMINISTIC",
   });
   assert.equal(routeAdvisorIntent("Bạn nhận xét thế nào?").resolved, false);
-});
-
-test("Ollama adapter accepts only fixed loopback endpoint and strict intent schema", async () => {
-  assert.throws(() => new OllamaIntentProvider({ endpoint: "http://localhost:11434", model: "x" }));
-  const validFetch = async () => ({ ok: true, json: async () => ({
-    message: { content: JSON.stringify({ intent: "EXPLAIN_RANK", clarification_required: false }) },
-    prompt_eval_count: 10, eval_count: 2,
-  }) });
-  const provider = new OllamaIntentProvider({ endpoint: "http://127.0.0.1:11434", model: "qwen3:4b-instruct-2507-q4_K_M", fetchImpl: validFetch });
-  assert.deepEqual(await provider.classifyIntent({ question: "x" }), {
-    intent: "EXPLAIN_RANK", clarification_required: false, usage: { input_tokens: 10, output_tokens: 2 },
-  });
-  const invalid = new OllamaIntentProvider({ endpoint: "http://127.0.0.1:11434", model: "x",
-    fetchImpl: async () => ({ ok: true, json: async () => ({ message: { content: JSON.stringify({ intent: "DELETE_RANK", clarification_required: false }) } }) }) });
-  await assert.rejects(() => invalid.classifyIntent({ question: "x" }), (error) => error.code === "INVALID_OUTPUT");
-});
-
-test("Ollama adapter concurrency guard rejects a second active request without retry", async () => {
-  let release;
-  const pending = new Promise((resolve) => { release = resolve; });
-  const provider = new OllamaIntentProvider({ endpoint: "http://127.0.0.1:11434", model: "x",
-    fetchImpl: async () => { await pending; return { ok: true, json: async () => ({ message: { content: JSON.stringify({ intent: "EXPLAIN_RANK", clarification_required: false }) } }) }; } });
-  const first = provider.classifyIntent({ question: "x" });
-  await assert.rejects(() => provider.classifyIntent({ question: "y" }), (error) => error.code === "CONCURRENCY_LIMIT");
-  release(); await first;
 });
 
 test("Advisor body, rate and concurrency limits fail closed and release slots", () => {

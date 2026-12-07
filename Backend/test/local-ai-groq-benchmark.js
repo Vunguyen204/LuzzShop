@@ -72,7 +72,7 @@ async function run() {
   const config = { apiKey: live ? env.GROQ_API_KEY : "fixture", model: env.GROQ_MODEL, fetchImpl: transport };
   const track = () => {
     const provider = new GroqIntentProvider({ ...config, timeoutMs: live ? 4_500 : 200 });
-    return { async classifyIntent(...args) {
+    return { type: "GROQ", model: provider.model, async classifyIntent(...args) {
       const result = await provider.classifyIntent(...args);
       observed = result.intent;
       return result;
@@ -83,7 +83,7 @@ async function run() {
     config: { ...ADVISOR_CONFIG, enabled: true, limits: { ...ADVISOR_CONFIG.limits, providerTimeoutMs: 4_500, endpointDeadlineMs: 4_800 } },
   });
   const chatbot = createChatbotService({
-    config: { ...CHATBOT_CONFIG, enabled: true, ollamaEnabled: true },
+    config: { ...CHATBOT_CONFIG, enabled: true },
     intentProvider: track(), store: new ChatbotSessionStore(CHATBOT_CONFIG.session),
     catalogService: { catalog: async () => [], search: () => [], resolve: () => [] },
     recommend: async () => structuredClone(recommendation), analytics: {},
@@ -149,11 +149,11 @@ async function run() {
     const chatRefs = recovered.body.references?.claim_ids ?? [];
     assert.ok(chatRefs.every((id) => claims.has(id)), "Ungrounded Chatbot claim");
     const providerReached = providerCalls === priorCalls + 1;
-    const chatPass = providerReached && observed === "EXPLAIN_RANK" && recovered.body.mode === "LOCAL_AI" &&
+    const chatPass = providerReached && observed === "EXPLAIN_RANK" && recovered.body.mode === "CLOUD_AI" &&
       recovered.body.status === "OK" && chatRefs.length > 0 && recovered.ms < 5_000;
     if (!live) assert.ok(chatPass);
     console.log(JSON.stringify({ id: "chat-after-slot", providerReached, intent: observed,
-      source: recovered.body.mode === "LOCAL_AI" ? live ? "groq" : "fixture" : "fallback",
+      source: recovered.body.mode === "CLOUD_AI" ? live ? "groq" : "fixture" : "fallback",
       status: recovered.body.status, fallback: recovered.body.fallback?.reason, ms: recovered.ms,
       claims: chatRefs.length, pass: chatPass }));
     if (!live) {

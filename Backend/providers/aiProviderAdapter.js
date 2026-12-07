@@ -10,4 +10,6 @@ class AIProviderAdapter {
   async generateStructured() { throw new Error("generateStructured must be implemented"); }
 }
 
-module.exports = { AIProviderAdapter, AIProviderError };
+const INTENTS = Object.freeze(["EXPLAIN_RANK", "COMPARE_ALLOWED", "EXPLAIN_FACT", "EXPLAIN_QUESTIONNAIRE", "STATE_LIMITATIONS", "OUT_OF_SCOPE"]);
+
+module.exports = { AIProviderAdapter, AIProviderError, INTENTS };

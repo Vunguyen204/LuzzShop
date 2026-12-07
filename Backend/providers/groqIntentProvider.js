@@ -1,5 +1,4 @@
-const { AIProviderAdapter, AIProviderError } = require("./aiProviderAdapter");
-const { INTENTS } = require("./ollamaIntentProvider");
+const { AIProviderAdapter, AIProviderError, INTENTS } = require("./aiProviderAdapter");
 
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 const MODEL = "openai/gpt-oss-20b";
