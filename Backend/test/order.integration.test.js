@@ -590,7 +590,7 @@ test("checkout rate limit rejects excessive create-order requests", async () => 
 
 const addressPath = "/api/me/addresses";
 const addressTestOptions = { skip: !isolatedAddressPort ? "Requires an isolated MariaDB instance" : false };
-const savedRecipient = { full_name: "Recipient fixture", phone: "0900000001", address: "42 Fixture address" };
+const savedRecipient = { full_name: "Recipient fixture", phone: "0".repeat(10), address: "42 Fixture address" };
 const addressRequest = (method, token, id = "", data) => request(addressPath + id, {
   method, headers: token ? auth(token) : {}, body: data === undefined ? undefined : JSON.stringify(data),
 });
